@@ -1,7 +1,9 @@
 @php
     $rupiah = fn ($n) => 'Rp '.number_format($n, 0, ',', '.');
     $tabs = ['berjalan' => 'Berjalan', 'riwayat' => 'Riwayat', 'draft' => 'Draft'];
-    $filter = ['belanja' => 'Belanja', 'jual' => 'Jualan', 'setor' => 'Setor'];
+    $filter = isset($mitra) && $mitra
+        ? ['setor_masuk' => 'Order Masuk', 'belanja' => 'Belanja', 'jual' => 'Jualan', 'setor' => 'Setor']
+        : ['belanja' => 'Belanja', 'jual' => 'Jualan', 'setor' => 'Setor'];
     $url = fn ($t, $ff) => route('aktivitas', array_filter(['tab' => $t, 'f' => $ff]));
     $label = fn ($tgl) => $tgl->isToday() ? 'Hari ini' : ($tgl->isYesterday() ? 'Kemarin' : $tgl->locale('id')->translatedFormat('j M'));
     $ilustrasi = function ($listing) {
@@ -42,6 +44,25 @@
     </header>
 
     <main class="pb-28">
+        @if (isset($mitra) && $mitra)
+            <section class="mx-4 mt-4 rounded-2xl border border-loop bg-loop-soft p-3.5">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-bold uppercase tracking-wide text-loop-dark">Mitra Pengepul</p>
+                        <p class="truncate text-sm font-bold text-ink">Order Setor Masuk</p>
+                        <p class="mt-0.5 text-xs text-slate-600">
+                            <span class="font-semibold text-amber-700">{{ $ringkasanMitra['menunggu'] ?? 0 }} menunggu</span>
+                            · {{ $ringkasanMitra['diproses'] ?? 0 }} diproses
+                        </p>
+                    </div>
+                    <a href="{{ route('mitra.order-setor.index') }}"
+                       class="shrink-0 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white transition hover:bg-ink/90">
+                        Kelola Order
+                    </a>
+                </div>
+            </section>
+        @endif
+
         @forelse ($grup as $tgl => $baris)
             <h2 class="mt-3 px-4 py-2 text-xs font-medium text-slate-500">{{ $label($baris->first()['waktu']) }}, {{ $baris->first()['waktu']->format('H.i') }}</h2>
             <ul class="space-y-3 px-4">
@@ -108,6 +129,56 @@
                                 <a href="{{ route('setor.show', $s->order_number) }}" class="rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white">Detail</a>
                             </div>
                         </li>
+                    @elseif ($b['jenis'] === 'setor_masuk')
+                        @php
+                            $s = $b['order_setor'];
+                            $teksStatus = match($s->status) {
+                                \App\Models\OrderSetor::STATUS_MENUNGGU => 'Menunggu konfirmasi',
+                                \App\Models\OrderSetor::STATUS_DITERIMA => 'Diterima · Siap diproses',
+                                \App\Models\OrderSetor::STATUS_DITIMBANG => 'Ditimbang & dibayar',
+                                \App\Models\OrderSetor::STATUS_SELESAI => 'Setoran selesai',
+                                \App\Models\OrderSetor::STATUS_DITOLAK => 'Order ditolak',
+                                default => 'Dibatalkan penyetor',
+                            };
+                            $warnaStatus = match($s->status) {
+                                \App\Models\OrderSetor::STATUS_MENUNGGU => 'text-amber-600',
+                                \App\Models\OrderSetor::STATUS_DITERIMA, \App\Models\OrderSetor::STATUS_DITIMBANG, \App\Models\OrderSetor::STATUS_SELESAI => 'text-brand-700',
+                                \App\Models\OrderSetor::STATUS_DITOLAK => 'text-red-600',
+                                default => 'text-slate-500',
+                            };
+                            $ikonStatus = match($s->status) {
+                                \App\Models\OrderSetor::STATUS_SELESAI => $ikonCek,
+                                \App\Models\OrderSetor::STATUS_DIBATALKAN, \App\Models\OrderSetor::STATUS_DITOLAK => $ikonX,
+                                default => $ikonJam,
+                            };
+                            $slug = $s->category?->slug;
+                            $hasImg = $slug && file_exists(public_path('assets/illust/categories/'.$slug.'.png'));
+                            $berjalanMitra = in_array($s->status, [\App\Models\OrderSetor::STATUS_MENUNGGU, \App\Models\OrderSetor::STATUS_DITERIMA, \App\Models\OrderSetor::STATUS_DITIMBANG], true);
+                        @endphp
+                        <li class="rounded-2xl border {{ $s->isMenunggu() ? 'border-amber-200 bg-white shadow-sm' : 'border-slate-200' }} p-4">
+                            <div class="flex gap-3">
+                                @if ($hasImg)
+                                    <img src="{{ asset('assets/illust/categories/'.$slug.'.png') }}" class="size-12 shrink-0 rounded-lg bg-slate-50 p-1 object-contain" width="48" height="48" alt="">
+                                @else
+                                    <span class="grid size-12 shrink-0 place-items-center rounded-lg bg-loop-soft text-lg">♻️</span>
+                                @endif
+                                <div class="min-w-0 flex-1 space-y-1">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="shrink-0 rounded-full bg-loop-soft px-2 py-0.5 text-[10px] font-bold text-loop-dark">Order Masuk</span>
+                                        <p class="truncate font-semibold">{{ $s->category?->name }} · {{ $s->berat_aktual ?: $s->perkiraan_berat }} kg</p>
+                                    </div>
+                                    <p class="flex items-center gap-1.5 text-xs {{ $warnaStatus }}"><svg class="size-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">{!! $ikonStatus !!}</svg>{{ $teksStatus }}</p>
+                                    <p class="flex items-center gap-1.5 text-xs text-slate-500"><svg class="size-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">{!! $ikonOrang !!}</svg>Penyetor: {{ $s->user?->name }}</p>
+                                </div>
+                            </div>
+                            <div class="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+                                <div>
+                                    <p class="font-semibold">{{ $rupiah($s->total_final ?: $s->total_estimasi) }}</p>
+                                    <p class="text-[11px] text-slate-500">{{ $s->metodeLabel() }}</p>
+                                </div>
+                                <a href="{{ route('mitra.order-setor.show', $s->order_number) }}" class="rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white">{{ $berjalanMitra ? 'Proses' : 'Detail' }}</a>
+                            </div>
+                        </li>
                     @else
                         @php
                             $o = $b['order'];
@@ -133,9 +204,15 @@
             </ul>
         @empty
             <div class="flex min-h-[calc(100dvh-270px)] flex-col items-center justify-center px-6 text-center">
-                <p class="text-base font-semibold">{{ $f === 'setor' ? 'Setor belum tersedia' : 'Belum ada aktivitas di sini' }}</p>
-                <p class="mt-1 text-sm text-slate-500">{{ $f === 'setor' ? 'Belum ada riwayat setor sampah aktif.' : 'Belanja barang bekas atau jual barangmu, aktivitasmu muncul di sini.' }}</p>
-                <a href="{{ $f === 'setor' ? route('pengepul.index') : route('cari') }}" class="mt-5 inline-block rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white">{{ $f === 'setor' ? 'Cari mitra pengepul' : 'Mulai jelajah' }}</a>
+                @if ($f === 'setor_masuk')
+                    <p class="text-base font-semibold">Belum ada order setor masuk</p>
+                    <p class="mt-1 text-sm text-slate-500">Order setoran dari pengguna di area layananmu akan muncul di sini.</p>
+                    <a href="{{ route('mitra.order-setor.index') }}" class="mt-5 inline-block rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white">Buka Dashboard Pengepul</a>
+                @else
+                    <p class="text-base font-semibold">{{ $f === 'setor' ? 'Setor belum tersedia' : 'Belum ada aktivitas di sini' }}</p>
+                    <p class="mt-1 text-sm text-slate-500">{{ $f === 'setor' ? 'Belum ada riwayat setor sampah aktif.' : 'Belanja barang bekas atau jual barangmu, aktivitasmu muncul di sini.' }}</p>
+                    <a href="{{ $f === 'setor' ? route('pengepul.index') : route('cari') }}" class="mt-5 inline-block rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white">{{ $f === 'setor' ? 'Cari mitra pengepul' : 'Mulai jelajah' }}</a>
+                @endif
             </div>
         @endforelse
     </main>
