@@ -8,6 +8,7 @@ use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\CariController;
 use App\Http\Controllers\KategorisasiController;
 use App\Http\Controllers\LokasiController;
+use App\Http\Controllers\MitraOrderSetorController;
 use App\Http\Controllers\MitraPengaturanController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderSetorController;
@@ -124,6 +125,15 @@ Route::middleware(['auth', 'peran:admin'])->prefix('admin')->name('admin.')->gro
 Route::middleware(['auth', 'peran:pengepul'])->prefix('mitra')->name('mitra.')->group(function () {
     Route::get('/pengaturan', [MitraPengaturanController::class, 'edit'])->name('pengaturan');
     Route::put('/pengaturan', [MitraPengaturanController::class, 'update'])->name('pengaturan.update');
+
+    // 9.2.2 · Backend proses order setor sisi pengepul (PPLTIMB-189)
+    Route::get('/order-setor', [MitraOrderSetorController::class, 'index'])->name('order-setor.index');
+    Route::get('/order-setor/{orderNumber}', [MitraOrderSetorController::class, 'show'])->name('order-setor.show');
+    Route::post('/order-setor/{orderNumber}/terima', [MitraOrderSetorController::class, 'terima'])->name('order-setor.terima');
+    Route::post('/order-setor/{orderNumber}/tolak', [MitraOrderSetorController::class, 'tolak'])->name('order-setor.tolak');
+    Route::post('/order-setor/{orderNumber}/jadwal', [MitraOrderSetorController::class, 'jadwal'])->name('order-setor.jadwal');
+    Route::post('/order-setor/{orderNumber}/timbang', [MitraOrderSetorController::class, 'timbang'])->name('order-setor.timbang');
+    Route::post('/order-setor/{orderNumber}/selesai', [MitraOrderSetorController::class, 'selesai'])->name('order-setor.selesai');
 });
 
 Route::get('/', function () {
