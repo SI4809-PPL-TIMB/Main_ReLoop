@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>ReLoop · Dashboard Pengepul</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="js/config.js"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="bg-[#e9ebe8] text-ink antialiased">
+<!--
+  9.2.1 · Desain UI/UX proses order setor — Dashboard Pengepul (PPLTIMB-188 / PPLTIMB-178)
+  Menampilkan daftar order setor masuk untuk mitra pengepul.
+  Parameter uji:
+    ?status=semua|menunggu|diterima|ditimbang|selesai|ditolak
+    ?metode=semua|jemput|antar
+    ?state=ok|empty|loading
+-->
+<div class="relative mx-auto min-h-screen max-w-[420px] overflow-x-hidden bg-white pb-12">
+
+  <!-- Header Dashboard Pengepul -->
+  <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3.5">
+    <img src="../public/assets/illust/collectors/hijau-lestari.png" alt="Bank Sampah Hijau Lestari"
+         class="size-10 shrink-0 rounded-xl border border-slate-200 bg-[#fbfdfa] p-1 object-contain">
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center gap-1.5">
+        <h1 class="truncate text-base font-bold leading-tight">Order Setor Masuk</h1>
+        <span class="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700 ring-1 ring-inset ring-brand-200">Mitra</span>
+      </div>
+      <p class="truncate text-xs text-slate-500">Bank Sampah Hijau Lestari · Beji, Depok</p>
+    </div>
+    <a href="pengaturan-mitra.html?status=terverifikasi" aria-label="Pengaturan Mitra" title="Pengaturan Mitra"
+       class="grid size-10 shrink-0 place-items-center rounded-full border border-slate-200 text-ink transition hover:bg-slate-50">
+      <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </a>
+  </header>
+
+  <main class="space-y-4 px-4 pt-4">
+    <!-- Ringkasan Antrean -->
+    <section aria-label="Ringkasan order setor" class="grid grid-cols-3 gap-2.5">
+      <button type="button" data-quick-status="menunggu"
+              class="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-left transition hover:brightness-95">
+        <p class="text-[11px] font-semibold text-amber-800">Perlu Konfirmasi</p>
+        <p class="mt-1 text-2xl font-extrabold leading-none text-amber-900">2</p>
+        <p class="mt-1 text-[11px] text-amber-700">Order baru</p>
+      </button>
+      <button type="button" data-quick-status="diterima"
+              class="rounded-2xl border border-loop bg-loop-soft p-3 text-left transition hover:brightness-95">
+        <p class="text-[11px] font-semibold text-loop-dark">Diproses</p>
+        <p class="mt-1 text-2xl font-extrabold leading-none text-ink">2</p>
+        <p class="mt-1 text-[11px] text-slate-600">Jemput &amp; timbang</p>
+      </button>
+      <button type="button" data-quick-status="selesai"
+              class="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition hover:bg-slate-100">
+        <p class="text-[11px] font-semibold text-slate-500">Selesai</p>
+        <p class="mt-1 text-2xl font-extrabold leading-none text-ink">14</p>
+        <p class="mt-1 text-[11px] text-slate-500">86,5 kg bulan ini</p>
+      </button>
+    </section>
+
+    <!-- Pencarian Order -->
+    <label class="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 focus-within:border-ink">
+      <svg class="size-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+      </svg>
+      <input id="cari-order" type="search" placeholder="Cari nomor order, penyetor, atau sampah"
+             class="w-full bg-transparent py-2.5 text-sm outline-none placeholder:text-slate-400">
+    </label>
+
+    <!-- Filter Status -->
+    <nav id="filter-status" aria-label="Filter status order" class="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+      <button type="button" data-status-val="semua"
+              class="shrink-0 rounded-full border border-ink bg-ink px-3.5 py-1.5 text-xs font-semibold text-white transition">
+        Semua <span class="ml-1 opacity-75">6</span>
+      </button>
+      <button type="button" data-status-val="menunggu"
+              class="shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition">
+        Menunggu <span class="ml-1 text-amber-600">2</span>
+      </button>
+      <button type="button" data-status-val="diterima"
+              class="shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition">
+        Diterima <span class="ml-1 text-slate-400">1</span>
+      </button>
+      <button type="button" data-status-val="ditimbang"
+              class="shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition">
+        Ditimbang <span class="ml-1 text-slate-400">1</span>
+      </button>
+      <button type="button" data-status-val="selesai"
+              class="shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition">
+        Selesai <span class="ml-1 text-slate-400">1</span>
+      </button>
+      <button type="button" data-status-val="ditolak"
+              class="shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition">
+        Ditolak <span class="ml-1 text-slate-400">1</span>
+      </button>
+    </nav>
+
+    <!-- Filter Metode Penyerahan -->
+    <div id="filter-metode" class="flex items-center justify-between gap-2">
+      <p id="jumlah-tampil" class="text-xs font-medium text-slate-500">Menampilkan 6 order setor</p>
+      <div class="inline-flex rounded-full border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold">
+        <button type="button" data-metode-val="semua" class="rounded-full bg-white px-2.5 py-1 text-ink shadow-sm">Semua</button>
+        <button type="button" data-metode-val="jemput" class="rounded-full px-2.5 py-1 text-slate-500">Jemput</button>
+        <button type="button" data-metode-val="antar" class="rounded-full px-2.5 py-1 text-slate-500">Antar</button>
+      </div>
+    </div>
+
+    <!-- State: Empty (?state=empty) -->
+    <div data-state="empty" hidden
+         data-blank="Belum ada order setor masuk"
+         data-desc="Order setoran dari pengguna di area layananmu akan muncul otomatis di sini."
+         data-cta="Cek Pengaturan Mitra"
+         data-href="pengaturan-mitra.html?status=terverifikasi"></div>
+
+    <!-- State: Normal Daftar Order -->
+    <div data-state="ok" id="daftar-order" class="space-y-3">
+
+      <!-- Order 1: Menunggu Konfirmasi · Jemput ke Rumah -->
+      <article class="order-card rounded-2xl border border-amber-200 bg-white p-4 shadow-sm transition hover:border-ink/40"
+               data-order-status="menunggu"
+               data-order-metode="jemput"
+               data-search="st-20261130-0042 rina wijaya plastik jemput kukusan beji">
+        <a href="proses-order-setor.html?step=1&metode=jemput&id=ST-20261130-0042" class="block">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-xs font-bold text-slate-500">#ST-20261130-0042</span>
+            <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
+              Menunggu konfirmasi
+            </span>
+          </div>
+
+          <div class="mt-3 flex items-start gap-3">
+            <img src="../public/assets/illust/categories/plastik.png" alt="Plastik"
+                 class="size-11 shrink-0 rounded-xl border border-slate-100 bg-slate-50 p-1 object-contain">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline justify-between gap-2">
+                <h2 class="truncate text-sm font-bold text-ink">Plastik · ~5 kg</h2>
+                <span class="shrink-0 text-sm font-bold text-brand-700">Rp 17.500</span>
+              </div>
+              <p class="mt-0.5 text-xs text-slate-500">Harga terkunci Rp 3.500/kg · Estimasi</p>
+              <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="inline-flex items-center gap-1 rounded-full bg-loop-soft px-2.5 py-0.5 font-semibold text-loop-dark">
+                  <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 17h14M5 17a2 2 0 1 0 4 0m6 0a2 2 0 1 0 4 0M3 7h11v10H3zm11 3h4l3 3v4h-7"/></svg>
+                  Jemput ke Rumah
+                </span>
+                <span class="text-slate-400">·</span>
+                <span class="truncate text-slate-600 font-medium">Rina Wijaya</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            <span class="truncate">Kukusan, Kec. Beji · Jl. Margonda Raya No. 45</span>
+            <span class="shrink-0 text-[11px] text-slate-400">10 mnt lalu</span>
+          </div>
+        </a>
+
+        <div class="mt-3 flex gap-2 border-t border-slate-100 pt-3">
+          <a href="proses-order-setor.html?step=1&metode=jemput&aksi=tolak"
+             class="flex-1 rounded-full border border-red-200 py-2 text-center text-xs font-semibold text-red-600 transition hover:bg-red-50">
+            Tolak
+          </a>
+          <a href="proses-order-setor.html?step=1&metode=jemput&aksi=terima"
+             class="flex-[1.5] rounded-full bg-ink py-2 text-center text-xs font-semibold text-white transition hover:bg-ink/90">
+            Terima Order
+          </a>
+        </div>
+      </article>
+
+      <!-- Order 2: Menunggu Konfirmasi · Antar Sendiri -->
+      <article class="order-card rounded-2xl border border-amber-200 bg-white p-4 shadow-sm transition hover:border-ink/40"
+               data-order-status="menunggu"
+               data-order-metode="antar"
+               data-search="st-20261130-0039 budi santoso kertas kardus antar pancoran mas">
+        <a href="proses-order-setor.html?step=1&metode=antar&id=ST-20261130-0039" class="block">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-xs font-bold text-slate-500">#ST-20261130-0039</span>
+            <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
+              Menunggu konfirmasi
+            </span>
+          </div>
+
+          <div class="mt-3 flex items-start gap-3">
+            <span class="grid size-11 shrink-0 place-items-center rounded-xl border border-slate-100 bg-loop-soft text-lg" aria-hidden="true">📄</span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline justify-between gap-2">
+                <h2 class="truncate text-sm font-bold text-ink">Kertas &amp; Kardus · ~12 kg</h2>
+                <span class="shrink-0 text-sm font-bold text-brand-700">Rp 24.000</span>
+              </div>
+              <p class="mt-0.5 text-xs text-slate-500">Harga terkunci Rp 2.000/kg · Estimasi</p>
+              <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-700">
+                  Antar Sendiri
+                </span>
+                <span class="text-slate-400">·</span>
+                <span class="truncate text-slate-600 font-medium">Budi Santoso</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            <span class="truncate">Diantar ke lapak · Jam buka 08.00–16.00</span>
+            <span class="shrink-0 text-[11px] text-slate-400">35 mnt lalu</span>
+          </div>
+        </a>
+
+        <div class="mt-3 flex gap-2 border-t border-slate-100 pt-3">
+          <a href="proses-order-setor.html?step=1&metode=antar&aksi=tolak"
+             class="flex-1 rounded-full border border-red-200 py-2 text-center text-xs font-semibold text-red-600 transition hover:bg-red-50">
+            Tolak
+          </a>
+          <a href="proses-order-setor.html?step=1&metode=antar&aksi=terima"
+             class="flex-[1.5] rounded-full bg-ink py-2 text-center text-xs font-semibold text-white transition hover:bg-ink/90">
+            Terima Order
+          </a>
+        </div>
+      </article>
+
+      <!-- Order 3: Diterima · Siap Dijemput & Ditimbang -->
+      <article class="order-card rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-ink/40"
+               data-order-status="diterima"
+               data-order-metode="jemput"
+               data-search="st-20261130-0035 siti rahma logam besi jemput kemiri muka beji">
+        <a href="proses-order-setor.html?step=2&metode=jemput&id=ST-20261130-0035" class="block">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-xs font-bold text-slate-500">#ST-20261130-0035</span>
+            <span class="rounded-full bg-loop-soft px-2.5 py-0.5 text-[11px] font-semibold text-loop-dark ring-1 ring-inset ring-loop">
+              Diterima · Terjadwal
+            </span>
+          </div>
+
+          <div class="mt-3 flex items-start gap-3">
+            <span class="grid size-11 shrink-0 place-items-center rounded-xl border border-slate-100 bg-loop-soft text-lg" aria-hidden="true">⚙️</span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline justify-between gap-2">
+                <h2 class="truncate text-sm font-bold text-ink">Logam &amp; Besi · ~4 kg</h2>
+                <span class="shrink-0 text-sm font-bold text-brand-700">Rp 32.000</span>
+              </div>
+              <p class="mt-0.5 text-xs text-slate-500">Harga terkunci Rp 8.000/kg · Estimasi</p>
+              <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="inline-flex items-center gap-1 rounded-full bg-loop-soft px-2.5 py-0.5 font-semibold text-loop-dark">
+                  Jemput ke Rumah
+                </span>
+                <span class="text-slate-400">·</span>
+                <span class="truncate text-slate-600 font-medium">Siti Rahma</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 flex items-center justify-between gap-2 rounded-xl bg-brand-50/70 px-3 py-2 text-xs text-brand-800">
+            <span class="truncate font-medium">Jadwal jemput: Hari ini, 14.00–16.00</span>
+            <span class="shrink-0 font-bold text-ink">Timbang ›</span>
+          </div>
+        </a>
+      </article>
+
+      <!-- Order 4: Ditimbang & Menunggu Pembayaran Tuntas -->
+      <article class="order-card rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-ink/40"
+               data-order-status="ditimbang"
+               data-order-metode="jemput"
+               data-search="st-20261130-0031 dimas pratama plastik jemput beji timur">
+        <a href="proses-order-setor.html?step=3&metode=jemput&id=ST-20261130-0031" class="block">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-xs font-bold text-slate-500">#ST-20261130-0031</span>
+            <span class="rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700 ring-1 ring-inset ring-brand-200">
+              Ditimbang &amp; Dibayar
+            </span>
+          </div>
+
+          <div class="mt-3 flex items-start gap-3">
+            <img src="../public/assets/illust/categories/plastik.png" alt="Plastik"
+                 class="size-11 shrink-0 rounded-xl border border-slate-100 bg-slate-50 p-1 object-contain">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline justify-between gap-2">
+                <h2 class="truncate text-sm font-bold text-ink">Plastik · 5,2 kg aktual</h2>
+                <span class="shrink-0 text-sm font-bold text-brand-700">Rp 18.200</span>
+              </div>
+              <p class="mt-0.5 text-xs text-slate-500">Perkiraan awal 5 kg · Nilai bayar final</p>
+              <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="inline-flex items-center gap-1 rounded-full bg-loop-soft px-2.5 py-0.5 font-semibold text-loop-dark">
+                  Jemput ke Rumah
+                </span>
+                <span class="text-slate-400">·</span>
+                <span class="truncate text-slate-600 font-medium">Dimas Pratama</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            <span class="truncate">Beji Timur, Kec. Beji · Tunai di tempat</span>
+            <span class="shrink-0 font-bold text-ink">Selesaikan ›</span>
+          </div>
+        </a>
+      </article>
+
+      <!-- Order 5: Selesai -->
+      <article class="order-card rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-ink/40"
+               data-order-status="selesai"
+               data-order-metode="antar"
+               data-search="st-20261129-0028 dewi lestari kertas antar beji">
+        <a href="proses-order-setor.html?step=4&metode=antar&id=ST-20261129-0028" class="block">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-xs font-bold text-slate-500">#ST-20261129-0028</span>
+            <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+              Selesai
+            </span>
+          </div>
+
+          <div class="mt-3 flex items-start gap-3">
+            <span class="grid size-11 shrink-0 place-items-center rounded-xl border border-slate-100 bg-slate-50 text-lg" aria-hidden="true">📄</span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline justify-between gap-2">
+                <h2 class="truncate text-sm font-bold text-ink">Kertas &amp; Kardus · 8,5 kg</h2>
+                <span class="shrink-0 text-sm font-bold text-ink">Rp 17.000</span>
+              </div>
+              <p class="mt-0.5 text-xs text-slate-500">Dibayar penuh · 29 Nov, 15.20</p>
+              <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-600">
+                  Antar Sendiri
+                </span>
+                <span class="text-slate-400">·</span>
+                <span class="truncate text-slate-600 font-medium">Dewi Lestari</span>
+              </div>
+            </div>
+          </div>
+        </a>
+      </article>
+
+      <!-- Order 6: Ditolak -->
+      <article class="order-card rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-ink/40"
+               data-order-status="ditolak"
+               data-order-metode="jemput"
+               data-search="st-20261129-0021 ahmad fauzi kaca jemput sukmajaya">
+        <a href="proses-order-setor.html?state=ditolak&metode=jemput&id=ST-20261129-0021" class="block">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-xs font-bold text-slate-500">#ST-20261129-0021</span>
+            <span class="rounded-full bg-red-50 px-2.5 py-0.5 text-[11px] font-semibold text-red-700 ring-1 ring-inset ring-red-200">
+              Ditolak
+            </span>
+          </div>
+
+          <div class="mt-3 flex items-start gap-3">
+            <span class="grid size-11 shrink-0 place-items-center rounded-xl border border-slate-100 bg-slate-50 text-lg" aria-hidden="true">🍾</span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline justify-between gap-2">
+                <h2 class="truncate text-sm font-bold text-ink">Kaca · ~3 kg</h2>
+                <span class="shrink-0 text-sm font-semibold text-slate-400 line-through">Rp 1.500</span>
+              </div>
+              <p class="mt-0.5 text-xs text-red-600">Alasan: Kuota penjemputan hari ini sudah penuh.</p>
+              <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-600">
+                  Jemput ke Rumah
+                </span>
+                <span class="text-slate-400">·</span>
+                <span class="truncate text-slate-600 font-medium">Ahmad Fauzi</span>
+              </div>
+            </div>
+          </div>
+        </a>
+      </article>
+
+      <!-- Empty Filter State -->
+      <div id="filter-kosong" hidden class="rounded-2xl border border-dashed border-slate-200 px-6 py-10 text-center">
+        <p class="text-sm font-bold text-ink">Tidak ada order yang cocok</p>
+        <p class="mt-1 text-xs text-slate-500">Coba ubah filter status, metode, atau kata kunci pencarian.</p>
+        <button type="button" id="reset-filter"
+                class="mt-4 rounded-full border border-slate-300 px-4 py-2 text-xs font-semibold text-ink hover:bg-slate-50">
+          Tampilkan Semua Order
+        </button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/app.js?v=3"></script>
+<script>
+  (() => {
+    const q = new URLSearchParams(location.search);
+    const cards = [...document.querySelectorAll('.order-card')];
+    const statusBtns = [...document.querySelectorAll('[data-status-val]')];
+    const metodeBtns = [...document.querySelectorAll('[data-metode-val]')];
+    const searchInput = document.getElementById('cari-order');
+    const countLabel = document.getElementById('jumlah-tampil');
+    const emptyBox = document.getElementById('filter-kosong');
+
+    let activeStatus = q.get('status') || 'semua';
+    let activeMetode = q.get('metode') || 'semua';
+
+    function renderFilter() {
+      const term = (searchInput.value || '').trim().toLowerCase();
+      let visible = 0;
+
+      cards.forEach((card) => {
+        const matchStatus = activeStatus === 'semua' || card.dataset.orderStatus === activeStatus;
+        const matchMetode = activeMetode === 'semua' || card.dataset.orderMetode === activeMetode;
+        const matchSearch = !term || (card.dataset.search || '').includes(term);
+        const show = matchStatus && matchMetode && matchSearch;
+        card.hidden = !show;
+        if (show) visible++;
+      });
+
+      statusBtns.forEach((btn) => {
+        const on = btn.dataset.statusVal === activeStatus;
+        btn.className = on
+          ? 'shrink-0 rounded-full border border-ink bg-ink px-3.5 py-1.5 text-xs font-semibold text-white transition'
+          : 'shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50';
+      });
+
+      metodeBtns.forEach((btn) => {
+        const on = btn.dataset.metodeVal === activeMetode;
+        btn.className = on
+          ? 'rounded-full bg-white px-2.5 py-1 text-ink shadow-sm'
+          : 'rounded-full px-2.5 py-1 text-slate-500 hover:text-ink';
+      });
+
+      countLabel.textContent = `Menampilkan ${visible} order setor`;
+      emptyBox.hidden = visible > 0;
+    }
+
+    statusBtns.forEach((btn) => btn.addEventListener('click', () => {
+      activeStatus = btn.dataset.statusVal;
+      renderFilter();
+    }));
+
+    document.querySelectorAll('[data-quick-status]').forEach((btn) => btn.addEventListener('click', () => {
+      activeStatus = btn.dataset.quickStatus;
+      renderFilter();
+      document.getElementById('filter-status')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }));
+
+    metodeBtns.forEach((btn) => btn.addEventListener('click', () => {
+      activeMetode = btn.dataset.metodeVal;
+      renderFilter();
+    }));
+
+    searchInput?.addEventListener('input', renderFilter);
+
+    document.getElementById('reset-filter')?.addEventListener('click', () => {
+      activeStatus = 'semua';
+      activeMetode = 'semua';
+      searchInput.value = '';
+      renderFilter();
+    });
+
+    renderFilter();
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>ReLoop · Proses Order Setor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="js/config.js"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="bg-[#e9ebe8] text-ink antialiased">
+<!--
+  9.2.1 · Desain UI/UX proses order setor — Detail & Aksi Pengepul (PPLTIMB-188 / PPLTIMB-178)
+  Mencakup:
+    - Detail order setor masuk (info penyetor, lokasi/metode, rincian sampah, harga terkunci)
+    - Dialog Terima Order & Dialog Tolak Order (wajib alasan)
+    - Dialog Jadwal Penjemputan (tanggal, rentang waktu, catatan)
+    - Form Timbang Berat Aktual & Nilai Bayar Final (kalkulasi otomatis, bebas komisi)
+  Parameter uji:
+    ?step=1|2|3|4        (1=Menunggu, 2=Diterima, 3=Ditimbang, 4=Selesai)
+    ?state=ok|ditolak
+    ?metode=jemput|antar
+    ?aksi=terima|tolak|jadwal
+-->
+<div class="relative mx-auto min-h-screen max-w-[420px] overflow-x-hidden bg-white pb-36">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3.5">
+    <a href="dashboard-pengepul.html" aria-label="Kembali ke Dashboard Pengepul"
+       class="grid size-10 shrink-0 place-items-center rounded-full border border-slate-200 transition hover:bg-slate-50">
+      <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m15 18-6-6 6-6"/>
+      </svg>
+    </a>
+    <div class="min-w-0 flex-1">
+      <h1 class="truncate text-lg font-bold leading-tight">Detail Order Setor</h1>
+      <p id="header-order-id" class="font-mono text-xs text-slate-500">#ST-20261130-0042</p>
+    </div>
+    <span id="header-badge" class="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
+      Menunggu
+    </span>
+  </header>
+
+  <main data-flow="1" class="space-y-4 px-4 pt-4">
+
+    <!-- State: Ditolak (?state=ditolak) -->
+    <section data-state="ditolak" hidden class="rounded-2xl border border-red-200 bg-red-50 p-4">
+      <div class="flex items-start gap-3">
+        <svg class="mt-0.5 size-7 shrink-0 text-red-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>
+        </svg>
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-bold uppercase tracking-wide text-red-700">Order Ditolak</p>
+          <p class="mt-0.5 text-sm font-bold text-ink">Setoran tidak dapat diproses</p>
+          <div class="mt-2 rounded-xl border border-red-200/80 bg-white p-3 text-xs text-slate-700">
+            <span class="font-semibold text-red-700">Alasan penolakan:</span>
+            <p id="tampil-alasan-tolak" class="mt-0.5">Kuota penjemputan hari ini sudah penuh.</p>
+          </div>
+          <p class="mt-2 text-[11px] text-red-700/80">Penyetor telah menerima pemberitahuan beserta alasan ini.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- State Normal: Banner Status per Langkah -->
+    <div data-state="ok" class="space-y-4">
+      <!-- Step 1: Menunggu Konfirmasi -->
+      <section data-at="1" class="flex items-start gap-3.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
+        <svg class="mt-0.5 size-7 shrink-0 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+        </svg>
+        <div>
+          <p class="text-sm font-bold">Order Baru · Perlu Konfirmasi</p>
+          <p class="mt-0.5 text-xs text-amber-800">Tinjau rincian sampah dan lokasi penyetor, lalu terima atau tolak order ini.</p>
+        </div>
+      </section>
+
+      <!-- Step 2: Diterima Mitra -->
+      <section data-at="2" hidden class="flex items-start gap-3.5 rounded-2xl border border-loop bg-loop-soft p-4">
+        <svg class="mt-0.5 size-7 shrink-0 text-loop-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>
+        </svg>
+        <div>
+          <p class="text-sm font-bold text-ink">Order Diterima · Siap Diproses</p>
+          <p class="mt-0.5 text-xs text-slate-600">
+            <span data-metode-only="jemput">Atur jadwal penjemputan dan isi berat aktual saat sampah ditimbang di lokasi.</span>
+            <span data-metode-only="antar">Penyetor akan mengantar sampah ke lapak. Isi berat aktual saat penimbangan.</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- Step 3: Ditimbang & Dibayar -->
+      <section data-at="3" hidden class="flex items-start gap-3.5 rounded-2xl border border-brand-200 bg-brand-50 p-4">
+        <svg class="mt-0.5 size-7 shrink-0 text-brand-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>
+        </svg>
+        <div>
+          <p class="text-sm font-bold text-brand-900">Sudah Ditimbang &amp; Dihitung</p>
+          <p class="mt-0.5 text-xs text-brand-800">
+            Berat aktual <strong id="banner-berat">5,2 kg</strong> · Nilai bayar <strong id="banner-total">Rp 18.200</strong> (<span id="banner-bayar">Tunai di tempat</span>). Pastikan pembayaran sudah diserahkan lalu selesaikan order.
+          </p>
+        </div>
+      </section>
+
+      <!-- Step 4: Selesai -->
+      <section data-at="4" hidden class="flex items-start gap-3.5 rounded-2xl border border-loop bg-loop-soft p-4">
+        <svg class="mt-0.5 size-7 shrink-0 text-loop-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="m5 12 5 5 9-10"/>
+        </svg>
+        <div>
+          <p class="text-sm font-bold text-ink">Setoran Selesai</p>
+          <p class="mt-0.5 text-xs text-slate-600">Pembayaran penuh telah diterima penyetor dan tercatat dalam riwayat transaksi mitra.</p>
+        </div>
+      </section>
+
+      <!-- Linimasa Progres -->
+      <section class="rounded-2xl border border-slate-200 p-4">
+        <h2 class="text-sm font-bold">Progres Order</h2>
+        <ol class="mt-3.5 space-y-3.5 text-sm">
+          <li data-tl="1" class="group flex gap-3 data-[s=todo]:text-slate-400">
+            <span class="grid size-7 shrink-0 place-items-center rounded-full border-2 border-slate-200 group-data-[s=now]:border-ink group-data-[s=done]:border-ink group-data-[s=done]:bg-ink group-data-[s=done]:text-white">
+              <svg class="hidden size-4 group-data-[s=done]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg>
+              <span class="hidden size-2 rounded-full bg-ink group-data-[s=now]:block"></span>
+            </span>
+            <div>
+              <p class="font-semibold">Order Masuk</p>
+              <p class="text-xs text-slate-500">30 Nov, 14.15 · Menunggu konfirmasi mitra</p>
+            </div>
+          </li>
+
+          <li data-tl="2" class="group flex gap-3 data-[s=todo]:text-slate-400">
+            <span class="grid size-7 shrink-0 place-items-center rounded-full border-2 border-slate-200 group-data-[s=now]:border-ink group-data-[s=done]:border-ink group-data-[s=done]:bg-ink group-data-[s=done]:text-white">
+              <svg class="hidden size-4 group-data-[s=done]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg>
+              <span class="hidden size-2 rounded-full bg-ink group-data-[s=now]:block"></span>
+            </span>
+            <div>
+              <p class="font-semibold">Diterima &amp; Jadwal</p>
+              <p data-at="1" class="text-xs text-amber-600">Menunggu keputusan terima atau tolak</p>
+              <p data-at="2 3 4" class="text-xs text-slate-500"><span id="tl-jadwal-teks">30 Nov, 14.22 · Diterima, jemput 14.00–17.00</span></p>
+            </div>
+          </li>
+
+          <li data-tl="3" class="group flex gap-3 data-[s=todo]:text-slate-400">
+            <span class="grid size-7 shrink-0 place-items-center rounded-full border-2 border-slate-200 group-data-[s=now]:border-ink group-data-[s=done]:border-ink group-data-[s=done]:bg-ink group-data-[s=done]:text-white">
+              <svg class="hidden size-4 group-data-[s=done]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg>
+              <span class="hidden size-2 rounded-full bg-ink group-data-[s=now]:block"></span>
+            </span>
+            <div>
+              <p class="font-semibold">Timbang Aktual &amp; Bayar</p>
+              <p data-at="1 2" class="text-xs">Input berat hasil timbangan dan nilai bayar</p>
+              <p data-at="3 4" class="text-xs text-slate-500"><span id="tl-timbang-teks">5,2 kg × Rp 3.500 = Rp 18.200</span></p>
+            </div>
+          </li>
+
+          <li data-tl="4" class="group flex gap-3 data-[s=todo]:text-slate-400">
+            <span class="grid size-7 shrink-0 place-items-center rounded-full border-2 border-slate-200 group-data-[s=now]:border-ink group-data-[s=now]:bg-ink group-data-[s=now]:text-white">
+              <svg class="hidden size-4 group-data-[s=now]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg>
+            </span>
+            <div>
+              <p class="font-semibold">Selesai</p>
+              <p data-at="1 2 3" class="text-xs">Pembayaran tuntas, streak penyetor bertambah</p>
+              <p data-at="4" class="text-xs text-slate-500">30 Nov, 15.15 · Transaksi selesai</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- Kartu Jadwal Penjemputan (khusus metode Jemput, muncul mulai Step 2) -->
+      <section data-at="2 3 4" data-metode-only="jemput" hidden class="rounded-2xl border border-slate-200 bg-[#fbfdfa] p-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-loop-soft text-loop-dark" aria-hidden="true">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+              </svg>
+            </span>
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Jadwal Penjemputan</p>
+              <p id="jadwal-ringkas" class="mt-0.5 text-sm font-bold text-ink">Belum dijadwalkan</p>
+              <p id="jadwal-catatan-tampil" class="mt-0.5 text-xs text-slate-500">Tentukan hari &amp; rentang waktu agar penyetor siap di rumah.</p>
+            </div>
+          </div>
+          <button type="button" data-at="2" data-open="dlg-jadwal" id="btn-ubah-jadwal"
+                  class="shrink-0 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-slate-50">
+            Atur Jadwal
+          </button>
+        </div>
+      </section>
+
+      <!-- Form Timbang Berat Aktual dan Nilai Bayar (tampil di Step 2 saat siap ditimbang) -->
+      <section id="sec-timbang" data-at="2" hidden class="rounded-2xl border-2 border-ink bg-white p-4 shadow-card">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="inline-block rounded-full bg-loop-soft px-2.5 py-0.5 text-[11px] font-bold text-loop-dark">Langkah Penimbangan</span>
+            <h2 class="mt-1.5 text-base font-bold text-ink">Timbang Berat Aktual &amp; Nilai Bayar</h2>
+            <p class="mt-0.5 text-xs text-slate-500">Masukkan berat hasil timbangan asli di hadapan penyetor.</p>
+          </div>
+        </div>
+
+        <form id="form-timbang" class="mt-4 space-y-4">
+          <!-- Pembanding Perkiraan & Harga Terkunci -->
+          <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs">
+            <div>
+              <p class="text-slate-500">Perkiraan Penyetor</p>
+              <p class="mt-0.5 font-bold text-ink">5,0 kg <span class="font-normal text-slate-500">(Rp 17.500)</span></p>
+            </div>
+            <div class="border-l border-slate-200 pl-3">
+              <p class="text-slate-500">Harga Terkunci</p>
+              <p class="mt-0.5 font-bold text-brand-700">Rp 3.500 / kg</p>
+            </div>
+          </div>
+
+          <!-- Input Berat Aktual -->
+          <div>
+            <div class="flex items-baseline justify-between">
+              <label for="input-berat-aktual" class="text-sm font-semibold text-ink">Berat Aktual *</label>
+              <span id="selisih-berat" class="text-xs font-semibold text-brand-700">+0,2 kg dari perkiraan</span>
+            </div>
+            <div class="mt-2 flex items-center gap-2">
+              <button type="button" id="btn-kurang-berat" aria-label="Kurangi 0,5 kg"
+                      class="grid size-12 shrink-0 place-items-center rounded-xl border border-slate-200 text-lg font-bold text-ink hover:bg-slate-50">−</button>
+              <div class="flex flex-1 items-center rounded-xl border border-slate-300 px-3.5 py-2.5 focus-within:border-ink">
+                <input id="input-berat-aktual" type="number" step="0.1" min="0.1" max="500" value="5.2" required inputmode="decimal"
+                       class="w-full text-center text-xl font-extrabold text-ink outline-none tabular-nums">
+                <span class="ml-1 text-sm font-semibold text-slate-500">kg</span>
+              </div>
+              <button type="button" id="btn-tambah-berat" aria-label="Tambah 0,5 kg"
+                      class="grid size-12 shrink-0 place-items-center rounded-xl border border-slate-200 text-lg font-bold text-ink hover:bg-slate-50">+</button>
+            </div>
+          </div>
+
+          <!-- Kalkulasi Otomatis Nilai Bayar Final -->
+          <div class="rounded-2xl border border-loop bg-loop-soft p-3.5">
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-600">Nilai Bayar Final</span>
+              <span id="kalkulasi-rumus" class="text-xs text-slate-500 tabular-nums">5,2 kg × Rp 3.500</span>
+            </div>
+            <p id="nilai-bayar-final" class="mt-1 text-2xl font-extrabold text-ink tabular-nums">Rp 18.200</p>
+            <p class="mt-1 text-[11px] font-medium text-loop-dark">Bebas komisi platform · Dibayar penuh ke penyetor.</p>
+          </div>
+
+          <!-- Metode Pembayaran ke Penyetor -->
+          <fieldset>
+            <legend class="text-sm font-semibold text-ink">Metode Bayar ke Penyetor *</legend>
+            <div class="mt-2 grid grid-cols-2 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="metode_bayar" value="Tunai di tempat" checked class="peer sr-only">
+                <span class="block rounded-xl border border-slate-200 px-3 py-2.5 text-center text-xs font-semibold text-slate-700 transition peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white">
+                  Tunai di tempat
+                </span>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="metode_bayar" value="Transfer" class="peer sr-only">
+                <span class="block rounded-xl border border-slate-200 px-3 py-2.5 text-center text-xs font-semibold text-slate-700 transition peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white">
+                  Transfer
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- Catatan Penimbangan -->
+          <label class="block">
+            <span class="text-sm font-semibold text-ink">Catatan Penimbangan <span class="font-normal text-slate-400">(opsional)</span></span>
+            <input id="catatan-timbang" type="text" maxlength="200" placeholder="mis. Botol plastik bersih dan sudah dipilah"
+                   class="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-ink">
+          </label>
+
+          <button type="submit"
+                  class="w-full rounded-full bg-ink py-3 text-sm font-semibold text-white transition hover:bg-ink/90 active:scale-[.98]">
+            Simpan Timbangan &amp; Hitung Bayar
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <!-- Info Penyetor (Customer) -->
+    <section class="rounded-2xl border border-slate-200 p-4">
+      <h2 class="text-xs font-bold uppercase tracking-wide text-slate-400">Informasi Penyetor</h2>
+      <div class="mt-3 flex items-center gap-3">
+        <div class="grid size-11 shrink-0 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-800" aria-hidden="true">RW</div>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-bold text-ink">Rina Wijaya</p>
+          <p class="text-xs text-slate-500">0812-8899-4411 · Kukusan, Beji</p>
+        </div>
+        <button type="button" data-copy="081288994411" data-toast="Nomor HP penyetor disalin" aria-label="Salin nomor HP"
+                class="grid size-9 shrink-0 place-items-center rounded-full border border-slate-200 text-slate-600 hover:bg-slate-50">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+        </button>
+        <button type="button" data-toast="Membuka chat dengan Rina Wijaya" aria-label="Chat penyetor"
+                class="grid size-9 shrink-0 place-items-center rounded-full border border-slate-200 text-ink hover:bg-slate-50">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Lokasi & Metode Penyerahan -->
+    <section class="rounded-2xl border border-slate-200 p-4 text-sm space-y-2">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-bold uppercase tracking-wide text-slate-400">Metode &amp; Lokasi</h2>
+        <span data-metode-only="jemput" class="rounded-full bg-loop-soft px-2.5 py-0.5 text-[11px] font-semibold text-loop-dark">Jemput ke Rumah</span>
+        <span data-metode-only="antar" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">Antar Sendiri</span>
+      </div>
+
+      <div data-metode-only="jemput" class="space-y-1.5">
+        <p class="font-semibold text-ink">Jl. Margonda Raya No. 45, RT 03/RW 05, Kukusan, Kec. Beji, Kota Depok</p>
+        <p class="text-xs text-slate-600"><strong class="text-ink">Patokan:</strong> Pagar hitam depan pos satpam, rumah kedua dari gang.</p>
+        <p class="text-xs text-slate-500"><strong class="text-slate-700">Catatan penyetor:</strong> Sampah sudah dimasukkan dalam 2 karung besar di teras.</p>
+      </div>
+
+      <div data-metode-only="antar" class="space-y-1.5">
+        <p class="font-semibold text-ink">Penyetor akan mengantar langsung ke lapakmu</p>
+        <p class="text-xs text-slate-600">Lapak: Jl. Kukusan Raya No. 18, Kec. Beji · Jam buka 08.00–16.00.</p>
+        <p class="text-xs text-slate-500"><strong class="text-slate-700">Catatan penyetor:</strong> Rencana diantar sore sekitar pukul 15.00.</p>
+      </div>
+    </section>
+
+    <!-- Rincian Sampah & Nilai Transaksi -->
+    <section class="rounded-2xl border border-slate-200 p-4 space-y-3 text-sm">
+      <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+        <img src="../public/assets/illust/categories/plastik.png" alt="Plastik"
+             class="size-11 shrink-0 rounded-xl border border-slate-100 bg-slate-50 p-1 object-contain">
+        <div class="min-w-0 flex-1">
+          <p class="text-base font-bold text-ink">Plastik</p>
+          <p class="text-xs text-slate-500">Botol, ember, kemasan plastik bersih</p>
+        </div>
+        <span class="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-700">Rp 3.500/kg</span>
+      </div>
+
+      <dl class="space-y-2">
+        <div class="flex justify-between">
+          <dt class="text-slate-500">Harga Terkunci</dt>
+          <dd class="font-semibold text-brand-700">Rp 3.500 / kg</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-slate-500">Perkiraan Berat</dt>
+          <dd class="font-semibold">5,0 kg</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-slate-500">Estimasi Awal</dt>
+          <dd class="font-semibold text-slate-700">Rp 17.500</dd>
+        </div>
+
+        <!-- Muncul setelah ditimbang (Step 3 & 4) -->
+        <div data-at="3 4" hidden class="space-y-2 border-t border-dashed border-slate-200 pt-2">
+          <div class="flex justify-between">
+            <dt class="text-slate-500">Berat Aktual (Timbangan)</dt>
+            <dd id="rincian-berat-aktual" class="font-bold text-ink">5,2 kg</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-slate-500">Metode Bayar</dt>
+            <dd id="rincian-metode-bayar" class="font-semibold text-ink">Tunai di tempat</dd>
+          </div>
+          <div class="flex justify-between text-base font-extrabold">
+            <dt class="text-ink">Total Nilai Bayar</dt>
+            <dd id="rincian-total-aktual" class="text-brand-700">Rp 18.200</dd>
+          </div>
+        </div>
+      </dl>
+
+      <p class="rounded-xl bg-[#f7f8f4] p-2.5 text-xs text-slate-600">
+        Harga per kg dikunci saat order dibuat. Pembayaran setoran bebas komisi platform.
+      </p>
+    </section>
+
+    <!-- Switcher Skenario Uji (khusus prototipe UI untuk review) -->
+    <details class="rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 p-3 text-xs text-slate-600">
+      <summary class="cursor-pointer font-semibold text-slate-700">Panel Simulasi Status (Review UI)</summary>
+      <div class="mt-2.5 flex flex-wrap gap-1.5">
+        <button type="button" data-sim-step="1" class="rounded-full border border-slate-300 bg-white px-3 py-1 font-semibold hover:border-ink">1. Menunggu</button>
+        <button type="button" data-sim-step="2" class="rounded-full border border-slate-300 bg-white px-3 py-1 font-semibold hover:border-ink">2. Diterima</button>
+        <button type="button" data-sim-step="3" class="rounded-full border border-slate-300 bg-white px-3 py-1 font-semibold hover:border-ink">3. Ditimbang</button>
+        <button type="button" data-sim-step="4" class="rounded-full border border-slate-300 bg-white px-3 py-1 font-semibold hover:border-ink">4. Selesai</button>
+        <button type="button" data-sim-tolak class="rounded-full border border-red-200 bg-red-50 px-3 py-1 font-semibold text-red-700">Ditolak</button>
+        <button type="button" data-sim-metode="jemput" class="rounded-full border border-slate-300 bg-white px-3 py-1 font-semibold hover:border-ink">Mode: Jemput</button>
+        <button type="button" data-sim-metode="antar" class="rounded-full border border-slate-300 bg-white px-3 py-1 font-semibold hover:border-ink">Mode: Antar</button>
+      </div>
+    </details>
+  </main>
+
+  <!-- Fixed Bottom Action Bar -->
+  <div data-state="ok" class="fixed bottom-0 left-1/2 z-30 w-full max-w-[420px] -translate-x-1/2 border-t border-slate-200 bg-white px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3">
+    <!-- Step 1: Terima / Tolak -->
+    <div data-at="1" class="flex gap-2">
+      <button type="button" data-open="dlg-tolak"
+              class="flex-1 rounded-full border border-red-200 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50">
+        Tolak Order
+      </button>
+      <button type="button" data-open="dlg-terima"
+              class="flex-[1.5] rounded-full bg-ink py-3 text-sm font-semibold text-white transition hover:bg-ink/90 active:scale-[.98]">
+        Terima Order
+      </button>
+    </div>
+
+    <!-- Step 2: Atur Jadwal & Fokus Form Timbang -->
+    <div data-at="2" hidden class="flex gap-2">
+      <button type="button" data-metode-only="jemput" data-open="dlg-jadwal"
+              class="flex-1 rounded-full border border-slate-300 py-3 text-sm font-semibold text-ink transition hover:bg-slate-50">
+        Jadwal Jemput
+      </button>
+      <button type="button" id="btn-ke-timbang"
+              class="flex-[1.4] rounded-full bg-ink py-3 text-sm font-semibold text-white transition hover:bg-ink/90 active:scale-[.98]">
+        Timbang &amp; Bayar
+      </button>
+    </div>
+
+    <!-- Step 3: Ubah Timbangan / Tandai Selesai -->
+    <div data-at="3" hidden class="flex gap-2">
+      <button type="button" id="btn-edit-timbang"
+              class="flex-1 rounded-full border border-slate-300 py-3 text-sm font-semibold text-ink transition hover:bg-slate-50">
+        Ubah Timbang
+      </button>
+      <button type="button" data-open="dlg-selesai"
+              class="flex-[1.5] rounded-full bg-ink py-3 text-sm font-semibold text-white transition hover:bg-ink/90 active:scale-[.98]">
+        Tandai Selesai
+      </button>
+    </div>
+
+    <!-- Step 4: Kembali ke Dashboard -->
+    <div data-at="4" hidden>
+      <a href="dashboard-pengepul.html"
+         class="block w-full rounded-full bg-ink py-3.5 text-center text-sm font-semibold text-white transition hover:bg-ink/90">
+        Kembali ke Daftar Order
+      </a>
+    </div>
+  </div>
+
+  <!-- Bottom Action Bar saat Ditolak -->
+  <div data-state="ditolak" hidden class="fixed bottom-0 left-1/2 z-30 w-full max-w-[420px] -translate-x-1/2 border-t border-slate-200 bg-white px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3">
+    <a href="dashboard-pengepul.html"
+       class="block w-full rounded-full bg-ink py-3.5 text-center text-sm font-semibold text-white">
+      Kembali ke Daftar Order
+    </a>
+  </div>
+
+  <!-- =========================================================
+       DIALOG 1: TERIMA ORDER
+       ========================================================= -->
+  <dialog id="dlg-terima" class="m-auto w-[min(92vw,380px)] rounded-3xl p-0">
+    <form id="form-terima" class="p-6">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-ink">Terima order setoran?</h2>
+          <p class="mt-1 text-xs text-slate-500">Penyetor akan mendapat notifikasi bahwa order telah dikonfirmasi.</p>
+        </div>
+        <button type="button" data-close aria-label="Tutup"
+                class="grid size-8 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-1.5 rounded-2xl bg-slate-50 p-3.5 text-xs">
+        <div class="flex justify-between"><span class="text-slate-500">Penyetor</span><span class="font-semibold text-ink">Rina Wijaya</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Sampah</span><span class="font-semibold text-ink">Plastik · ~5 kg</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Harga Terkunci</span><span class="font-semibold text-brand-700">Rp 3.500 / kg</span></div>
+      </div>
+
+      <label data-metode-only="jemput" class="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 p-3 text-xs">
+        <input id="chk-lanjut-jadwal" type="checkbox" checked class="mt-0.5 size-4 accent-[#15181c]">
+        <span>
+          <strong class="block text-ink">Lanjut atur jadwal penjemputan</strong>
+          <span class="text-slate-500">Langsung buka form hari &amp; jam jemput setelah menerima order.</span>
+        </span>
+      </label>
+
+      <label class="mt-3 block">
+        <span class="text-xs font-semibold text-ink">Pesan singkat ke penyetor <span class="font-normal text-slate-400">(opsional)</span></span>
+        <input id="pesan-terima" type="text" maxlength="160" placeholder="mis. Siap, kami proses hari ini"
+               class="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-ink">
+      </label>
+
+      <div class="mt-5 grid gap-2">
+        <button type="submit" class="rounded-full bg-ink py-3 text-sm font-semibold text-white hover:bg-ink/90">
+          Ya, Terima Order
+        </button>
+        <button type="button" data-close class="rounded-full border border-slate-300 py-3 text-sm font-semibold text-slate-700">
+          Batal
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- =========================================================
+       DIALOG 2: TOLAK ORDER (DENGAN ALASAN WAJIB)
+       ========================================================= -->
+  <dialog id="dlg-tolak" class="m-auto w-[min(92vw,380px)] rounded-3xl p-0">
+    <form id="form-tolak" class="p-6">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-ink">Tolak order ini?</h2>
+          <p class="mt-1 text-xs text-slate-500">Alasan penolakan wajib diisi dan akan ditampilkan ke penyetor.</p>
+        </div>
+        <button type="button" data-close aria-label="Tutup"
+                class="grid size-8 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500">✕</button>
+      </div>
+
+      <!-- Pilihan Cepat Alasan -->
+      <div class="mt-4">
+        <p class="text-xs font-semibold text-slate-500">Pilih alasan cepat</p>
+        <div id="chip-alasan" class="mt-2 flex flex-wrap gap-1.5">
+          <button type="button" data-alasan="Kuota penjemputan hari ini sudah penuh."
+                  class="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-ink">
+            Kuota hari ini penuh
+          </button>
+          <button type="button" data-alasan="Kendala armada penjemputan sementara tidak tersedia."
+                  class="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-ink">
+            Kendala armada
+          </button>
+          <button type="button" data-alasan="Permintaan berada di luar jam operasional lapak."
+                  class="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-ink">
+            Di luar jam buka
+          </button>
+          <button type="button" data-alasan="Jenis atau kondisi sampah belum sesuai kriteria penerimaan."
+                  class="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-ink">
+            Sampah tidak sesuai
+          </button>
+        </div>
+      </div>
+
+      <label class="mt-4 block">
+        <span class="text-sm font-semibold text-ink">Alasan penolakan *</span>
+        <textarea id="input-alasan-tolak" required rows="3" minlength="5"
+                  placeholder="Tulis alasan jelas untuk penyetor..."
+                  class="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-ink"></textarea>
+      </label>
+
+      <div class="mt-5 grid gap-2">
+        <button type="submit" class="rounded-full bg-red-600 py-3 text-sm font-semibold text-white hover:bg-red-700">
+          Tolak Order
+        </button>
+        <button type="button" data-close class="rounded-full border border-slate-300 py-3 text-sm font-semibold text-slate-700">
+          Kembali
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- =========================================================
+       DIALOG 3: JADWAL PENJEMPUTAN
+       ========================================================= -->
+  <dialog id="dlg-jadwal" class="m-auto w-[min(92vw,380px)] rounded-3xl p-0">
+    <form id="form-jadwal" class="p-6">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-ink">Atur Jadwal Penjemputan</h2>
+          <p class="mt-1 text-xs text-slate-500">Jadwal akan dikirim ke penyetor sebagai pengingat penjemputan.</p>
+        </div>
+        <button type="button" data-close aria-label="Tutup"
+                class="grid size-8 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500">✕</button>
+      </div>
+
+      <!-- Tanggal Penjemputan -->
+      <div class="mt-4">
+        <span class="text-sm font-semibold text-ink">Tanggal Penjemputan *</span>
+        <div class="mt-2 grid grid-cols-2 gap-2">
+          <button type="button" data-hari-cepat="hari-ini"
+                  class="rounded-xl border border-ink bg-ink py-2 text-xs font-semibold text-white">
+            Hari Ini (30 Nov)
+          </button>
+          <button type="button" data-hari-cepat="besok"
+                  class="rounded-xl border border-slate-200 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            Besok (1 Des)
+          </button>
+        </div>
+        <input id="input-tanggal-jemput" type="date" value="2026-11-30" required
+               class="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-ink">
+      </div>
+
+      <!-- Slot Waktu Jemput -->
+      <div class="mt-4">
+        <span class="text-sm font-semibold text-ink">Rentang Waktu Jemput *</span>
+        <div id="slot-waktu" class="mt-2 grid grid-cols-3 gap-1.5 text-xs">
+          <button type="button" data-slot="08:00|11:00"
+                  class="rounded-xl border border-slate-200 py-2 font-semibold text-slate-700 hover:bg-slate-50">
+            Pagi<span class="block text-[10px] font-normal text-slate-500">08.00–11.00</span>
+          </button>
+          <button type="button" data-slot="11:00|14:00"
+                  class="rounded-xl border border-slate-200 py-2 font-semibold text-slate-700 hover:bg-slate-50">
+            Siang<span class="block text-[10px] font-normal text-slate-500">11.00–14.00</span>
+          </button>
+          <button type="button" data-slot="14:00|17:00"
+                  class="rounded-xl border border-ink bg-slate-100 py-2 font-semibold text-ink">
+            Sore<span class="block text-[10px] font-normal text-slate-600">14.00–17.00</span>
+          </button>
+        </div>
+
+        <div class="mt-2.5 flex items-center gap-2">
+          <input id="input-jam-mulai" type="time" value="14:00" required
+                 class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-ink">
+          <span class="text-xs font-semibold text-slate-400">s/d</span>
+          <input id="input-jam-selesai" type="time" value="17:00" required
+                 class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-ink">
+        </div>
+      </div>
+
+      <!-- Catatan Petugas / Penjemputan -->
+      <label class="mt-4 block">
+        <span class="text-sm font-semibold text-ink">Catatan penjemputan <span class="font-normal text-slate-400">(opsional)</span></span>
+        <input id="input-catatan-jadwal" type="text" maxlength="160"
+               placeholder="mis. Petugas akan menelepon 15 menit sebelum tiba"
+               class="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-ink">
+      </label>
+
+      <div class="mt-5 grid gap-2">
+        <button type="submit" class="rounded-full bg-ink py-3 text-sm font-semibold text-white hover:bg-ink/90">
+          Simpan Jadwal Jemput
+        </button>
+        <button type="button" data-close class="rounded-full border border-slate-300 py-3 text-sm font-semibold text-slate-700">
+          Batal
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- =========================================================
+       DIALOG 4: KONFIRMASI SELESAIKAN SETORAN
+       ========================================================= -->
+  <dialog id="dlg-selesai" class="m-auto w-[min(92vw,360px)] rounded-3xl p-0">
+    <div class="p-6 text-center">
+      <div class="mx-auto grid size-12 place-items-center rounded-full bg-loop-soft text-loop-dark" aria-hidden="true">
+        <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg>
+      </div>
+      <h2 class="mt-3 text-lg font-bold text-ink">Selesaikan order setoran?</h2>
+      <p class="mt-1 text-xs text-slate-500">
+        Pastikan pembayaran sebesar <strong id="dlg-selesai-total" class="text-ink">Rp 18.200</strong> untuk berat aktual <strong id="dlg-selesai-berat" class="text-ink">5,2 kg</strong> sudah diterima oleh penyetor.
+      </p>
+      <div class="mt-5 grid gap-2">
+        <button type="button" id="btn-konfirmasi-selesai"
+                class="rounded-full bg-ink py-3 text-sm font-semibold text-white hover:bg-ink/90">
+          Ya, Pembayaran Tuntas
+        </button>
+        <button type="button" data-close class="rounded-full border border-slate-300 py-3 text-sm font-semibold text-slate-700">
+          Kembali
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+</div>
+
+<script src="js/app.js?v=3"></script>
+<script>
+  (() => {
+    const HARGA_PER_KG = 3500;
+    const PERKIRAAN_KG = 5.0;
+
+    const q = new URLSearchParams(location.search);
+    let metode = q.get('metode') === 'antar' ? 'antar' : 'jemput';
+
+    const idParam = q.get('id');
+    if (idParam) {
+      document.getElementById('header-order-id').textContent = idParam.startsWith('#') ? idParam : '#' + idParam;
+    }
+
+    const headerBadge = document.getElementById('header-badge');
+    const formatKg = (n) => Number(n).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' kg';
+    const formatRp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+
+    function syncMetode() {
+      document.querySelectorAll('[data-metode-only]').forEach((el) => {
+        const cocok = el.dataset.metodeOnly === metode;
+        el.classList.toggle('!hidden', !cocok);
+      });
+    }
+
+    function updateBadge(state, step) {
+      const styles = {
+        ditolak: ['Ditolak', 'bg-red-50 text-red-700 ring-red-200'],
+        1: ['Menunggu', 'bg-amber-50 text-amber-800 ring-amber-200'],
+        2: ['Diterima', 'bg-loop-soft text-loop-dark ring-loop'],
+        3: ['Ditimbang', 'bg-brand-50 text-brand-700 ring-brand-200'],
+        4: ['Selesai', 'bg-slate-100 text-slate-700 ring-slate-200'],
+      };
+      const [label, cls] = state === 'ditolak' ? styles.ditolak : (styles[step] || styles[1]);
+      headerBadge.textContent = label;
+      headerBadge.className = 'shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ' + cls;
+    }
+
+    function goStep(step) {
+      setState('ok');
+      setStep(step);
+      updateBadge('ok', Number(step));
+      syncMetode();
+    }
+
+    // ---- 1. Dialog Terima Order ----
+    const dlgTerima = document.getElementById('dlg-terima');
+    const dlgJadwal = document.getElementById('dlg-jadwal');
+    document.getElementById('form-terima').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const lanjutJadwal = metode === 'jemput' && document.getElementById('chk-lanjut-jadwal').checked;
+      dlgTerima.close();
+      goStep(2);
+      toast('Order diterima');
+      if (lanjutJadwal) {
+        setTimeout(() => dlgJadwal.showModal(), 220);
+      }
+    });
+
+    // ---- 2. Dialog Tolak Order (dengan alasan wajib) ----
+    const dlgTolak = document.getElementById('dlg-tolak');
+    const inputAlasan = document.getElementById('input-alasan-tolak');
+    document.querySelectorAll('#chip-alasan [data-alasan]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        inputAlasan.value = btn.dataset.alasan;
+        document.querySelectorAll('#chip-alasan [data-alasan]').forEach((b) => {
+          const on = b === btn;
+          b.className = on
+            ? 'rounded-full border border-ink bg-ink px-3 py-1.5 text-xs font-medium text-white'
+            : 'rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-ink';
+        });
+      });
+    });
+
+    document.getElementById('form-tolak').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!e.currentTarget.reportValidity()) return;
+      document.getElementById('tampil-alasan-tolak').textContent = inputAlasan.value.trim();
+      dlgTolak.close();
+      setState('ditolak');
+      updateBadge('ditolak', 0);
+      toast('Order ditolak dan alasan dikirim ke penyetor');
+      scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // ---- 3. Dialog Jadwal Penjemputan ----
+    const inputTgl = document.getElementById('input-tanggal-jemput');
+    const inputJamMulai = document.getElementById('input-jam-mulai');
+    const inputJamSelesai = document.getElementById('input-jam-selesai');
+    const inputCatatanJadwal = document.getElementById('input-catatan-jadwal');
+
+    document.querySelectorAll('[data-hari-cepat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        inputTgl.value = btn.dataset.hariCepat === 'hari-ini' ? '2026-11-30' : '2026-12-01';
+        document.querySelectorAll('[data-hari-cepat]').forEach((b) => {
+          const on = b === btn;
+          b.className = on
+            ? 'rounded-xl border border-ink bg-ink py-2 text-xs font-semibold text-white'
+            : 'rounded-xl border border-slate-200 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50';
+        });
+      });
+    });
+
+    document.querySelectorAll('#slot-waktu [data-slot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [mulai, selesai] = btn.dataset.slot.split('|');
+        inputJamMulai.value = mulai;
+        inputJamSelesai.value = selesai;
+        document.querySelectorAll('#slot-waktu [data-slot]').forEach((b) => {
+          const on = b === btn;
+          b.className = on
+            ? 'rounded-xl border border-ink bg-slate-100 py-2 font-semibold text-ink'
+            : 'rounded-xl border border-slate-200 py-2 font-semibold text-slate-700 hover:bg-slate-50';
+        });
+      });
+    });
+
+    document.getElementById('form-jadwal').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!e.currentTarget.reportValidity()) return;
+      const tglObj = new Date(inputTgl.value + 'T00:00:00');
+      const tglLabel = isNaN(tglObj)
+        ? inputTgl.value
+        : tglObj.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      const jamLabel = `${inputJamMulai.value.replace(':', '.')}–${inputJamSelesai.value.replace(':', '.')}`;
+      const catatan = inputCatatanJadwal.value.trim();
+
+      document.getElementById('jadwal-ringkas').textContent = `${tglLabel}, ${jamLabel}`;
+      document.getElementById('jadwal-catatan-tampil').textContent = catatan || 'Penyetor akan mendapat pengingat jadwal ini.';
+      document.getElementById('btn-ubah-jadwal').textContent = 'Ubah Jadwal';
+      document.getElementById('tl-jadwal-teks').textContent = `Diterima · Jadwal jemput ${tglLabel}, ${jamLabel}`;
+      dlgJadwal.close();
+      toast('Jadwal penjemputan disimpan');
+    });
+
+    // ---- 4. Form Timbang Berat Aktual & Nilai Bayar ----
+    const inputBerat = document.getElementById('input-berat-aktual');
+    const elNilaiBayar = document.getElementById('nilai-bayar-final');
+    const elRumus = document.getElementById('kalkulasi-rumus');
+    const elSelisih = document.getElementById('selisih-berat');
+
+    function hitungTimbangan() {
+      const kg = Math.max(0, parseFloat(inputBerat.value) || 0);
+      const total = kg * HARGA_PER_KG;
+      const diff = +(kg - PERKIRAAN_KG).toFixed(2);
+      elNilaiBayar.textContent = formatRp(total);
+      elRumus.textContent = `${formatKg(kg)} × ${formatRp(HARGA_PER_KG)}`;
+      if (diff > 0) {
+        elSelisih.textContent = `+${diff.toLocaleString('id-ID')} kg dari perkiraan`;
+        elSelisih.className = 'text-xs font-semibold text-brand-700';
+      } else if (diff < 0) {
+        elSelisih.textContent = `${diff.toLocaleString('id-ID')} kg dari perkiraan`;
+        elSelisih.className = 'text-xs font-semibold text-amber-700';
+      } else {
+        elSelisih.textContent = 'Sesuai perkiraan';
+        elSelisih.className = 'text-xs font-semibold text-slate-500';
+      }
+      return { kg, total };
+    }
+
+    inputBerat.addEventListener('input', hitungTimbangan);
+    document.getElementById('btn-kurang-berat').addEventListener('click', () => {
+      const next = Math.max(0.5, +((parseFloat(inputBerat.value) || 0) - 0.5).toFixed(1));
+      inputBerat.value = next;
+      hitungTimbangan();
+    });
+    document.getElementById('btn-tambah-berat').addEventListener('click', () => {
+      const next = Math.min(500, +((parseFloat(inputBerat.value) || 0) + 0.5).toFixed(1));
+      inputBerat.value = next;
+      hitungTimbangan();
+    });
+
+    document.getElementById('btn-ke-timbang').addEventListener('click', () => {
+      document.getElementById('sec-timbang').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => inputBerat.focus(), 300);
+    });
+
+    document.getElementById('form-timbang').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!e.currentTarget.reportValidity()) return;
+      const { kg, total } = hitungTimbangan();
+      const metodeBayar = document.querySelector('input[name="metode_bayar"]:checked')?.value || 'Tunai di tempat';
+
+      document.getElementById('banner-berat').textContent = formatKg(kg);
+      document.getElementById('banner-total').textContent = formatRp(total);
+      document.getElementById('banner-bayar').textContent = metodeBayar;
+      document.getElementById('rincian-berat-aktual').textContent = formatKg(kg);
+      document.getElementById('rincian-metode-bayar').textContent = metodeBayar;
+      document.getElementById('rincian-total-aktual').textContent = formatRp(total);
+      document.getElementById('tl-timbang-teks').textContent = `${formatKg(kg)} × ${formatRp(HARGA_PER_KG)} = ${formatRp(total)}`;
+      document.getElementById('dlg-selesai-berat').textContent = formatKg(kg);
+      document.getElementById('dlg-selesai-total').textContent = formatRp(total);
+
+      goStep(3);
+      toast('Hasil timbangan & nilai bayar disimpan');
+      scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('btn-edit-timbang').addEventListener('click', () => {
+      goStep(2);
+      setTimeout(() => {
+        document.getElementById('sec-timbang').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        inputBerat.focus();
+      }, 100);
+    });
+
+    document.getElementById('btn-konfirmasi-selesai').addEventListener('click', () => {
+      document.getElementById('dlg-selesai').close();
+      goStep(4);
+      toast('Setoran selesai! Transaksi tercatat.');
+      scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // ---- Panel Simulasi Status ----
+    document.querySelectorAll('[data-sim-step]').forEach((btn) => {
+      btn.addEventListener('click', () => goStep(Number(btn.dataset.simStep)));
+    });
+    document.querySelector('[data-sim-tolak]').addEventListener('click', () => {
+      setState('ditolak');
+      updateBadge('ditolak', 0);
+    });
+    document.querySelectorAll('[data-sim-metode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        metode = btn.dataset.simMetode;
+        syncMetode();
+        toast('Mode penyerahan: ' + (metode === 'jemput' ? 'Jemput ke Rumah' : 'Antar Sendiri'));
+      });
+    });
+
+    // ---- Inisialisasi awal ----
+    hitungTimbangan();
+    syncMetode();
+    const initialState = q.get('state') || 'ok';
+    const initialStep = Number(q.get('step') || 1);
+    updateBadge(initialState, initialStep);
+
+    if (initialState === 'ok' && initialStep >= 2) {
+      document.getElementById('jadwal-ringkas').textContent = 'Sen, 30 Nov 2026, 14.00–17.00';
+      document.getElementById('jadwal-catatan-tampil').textContent = 'Petugas akan menghubungi 15 menit sebelum tiba.';
+      document.getElementById('btn-ubah-jadwal').textContent = 'Ubah Jadwal';
+    }
+
+    const aksi = q.get('aksi');
+    if (aksi === 'terima' && initialStep === 1) dlgTerima.showModal();
+    if (aksi === 'tolak' && initialStep === 1) dlgTolak.showModal();
+    if (aksi === 'jadwal' && initialStep === 2) dlgJadwal.showModal();
+  })();
+</script>
+</body>
+</html>
