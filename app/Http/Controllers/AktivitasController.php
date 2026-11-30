@@ -20,8 +20,50 @@ class AktivitasController extends Controller
         $mitra = $user->isPengepul() ? $user->mitra : null;
 
         $tab = in_array($request->query('tab'), ['berjalan', 'riwayat', 'draft']) ? $request->query('tab') : 'berjalan';
-        $allowedFilters = $mitra ? ['belanja', 'jual', 'setor', 'setor_masuk'] : ['belanja', 'jual', 'setor'];
-        $f = in_array($request->query('f'), $allowedFilters) ? $request->query('f') : null;
+
+        if ($mitra) {
+            // 9.2 · Pengepul hanya memiliki aktivitas order setor masuk (tanpa belanja/jualan)
+            $filterPengepul = match ($tab) {
+                'berjalan' => [
+                    OrderSetor::STATUS_MENUNGGU  => 'Menunggu',
+                    OrderSetor::STATUS_DITERIMA  => 'Diterima',
+                    OrderSetor::STATUS_DITIMBANG => 'Ditimbang',
+                ],
+                'riwayat' => [
+                    OrderSetor::STATUS_SELESAI    => 'Selesai',
+                    OrderSetor::STATUS_DITOLAK    => 'Ditolak',
+                    OrderSetor::STATUS_DIBATALKAN => 'Dibatalkan',
+                ],
+                default => [],
+            };
+
+            $f = array_key_exists((string) $request->query('f'), $filterPengepul) ? $request->query('f') : null;
+
+            $item = collect();
+            if ($tab !== 'draft') {
+                $statusFilter = $f ? [$f] : array_keys($filterPengepul);
+                $item = OrderSetor::milikMitra($mitra)
+                    ->whereIn('status', $statusFilter)
+                    ->with('user', 'category')
+                    ->latest()
+                    ->get()
+                    ->map(fn ($s) => [
+                        'jenis'       => 'setor_masuk',
+                        'waktu'       => $s->created_at,
+                        'order_setor' => $s,
+                    ]);
+            }
+
+            return view('aktivitas', [
+                'tab'            => $tab,
+                'f'              => $f,
+                'grup'           => $item->groupBy(fn ($i) => $i['waktu']->toDateString()),
+                'mitra'          => $mitra,
+                'filterPengepul' => $filterPengepul,
+            ]);
+        }
+
+        $f = in_array($request->query('f'), ['belanja', 'jual', 'setor']) ? $request->query('f') : null;
 
         $item = collect();
         if ($tab === 'draft') {
@@ -35,7 +77,7 @@ class AktivitasController extends Controller
                 ->whereIn('status', $status)
                 ->where(fn ($q) => $q->when($f !== 'jual', fn ($q) => $q->orWhere('buyer_id', $user->id))
                                      ->when($f !== 'belanja', fn ($q) => $q->orWhere('seller_id', $user->id)))
-                ->when(in_array($f, ['setor', 'setor_masuk']), fn ($q) => $q->whereRaw('1 = 0'))
+                ->when($f === 'setor', fn ($q) => $q->whereRaw('1 = 0'))
                 ->latest()->get();
 
             $orderItems = $orders->map(fn ($o) => [
@@ -58,41 +100,13 @@ class AktivitasController extends Controller
                 ]);
             }
 
-            // 9.2 · Order setor masuk untuk akun pengepul tampil di halaman Aktivitas
-            $setorMasukItems = collect();
-            if ($mitra && in_array($f, [null, 'setor', 'setor_masuk'])) {
-                $masukStatus = $tab === 'berjalan'
-                    ? self::SETOR_BERJALAN
-                    : [OrderSetor::STATUS_SELESAI, OrderSetor::STATUS_DIBATALKAN, OrderSetor::STATUS_DITOLAK];
-                $masuk = OrderSetor::milikMitra($mitra)
-                    ->whereIn('status', $masukStatus)
-                    ->with('user', 'category')
-                    ->latest()
-                    ->get();
-                $setorMasukItems = $masuk->map(fn ($s) => [
-                    'jenis' => 'setor_masuk',
-                    'waktu' => $s->created_at,
-                    'order_setor' => $s,
-                ]);
-            }
-
-            $item = $orderItems->concat($setorItems)->concat($setorMasukItems)->sortByDesc('waktu');
-        }
-
-        $ringkasanMitra = null;
-        if ($mitra) {
-            $ringkasanMitra = [
-                'menunggu' => OrderSetor::milikMitra($mitra)->where('status', OrderSetor::STATUS_MENUNGGU)->count(),
-                'diproses' => OrderSetor::milikMitra($mitra)->whereIn('status', [OrderSetor::STATUS_DITERIMA, OrderSetor::STATUS_DITIMBANG])->count(),
-            ];
+            $item = $orderItems->concat($setorItems)->sortByDesc('waktu');
         }
 
         return view('aktivitas', [
-            'tab'            => $tab,
-            'f'              => $f,
-            'grup'           => $item->groupBy(fn ($i) => $i['waktu']->toDateString()),
-            'mitra'          => $mitra,
-            'ringkasanMitra' => $ringkasanMitra,
+            'tab'  => $tab,
+            'f'    => $f,
+            'grup' => $item->groupBy(fn ($i) => $i['waktu']->toDateString()),
         ]);
     }
 }
