@@ -207,17 +207,45 @@ class ProsesOrderSetorUiTest extends TestCase
         $this->assertSame('Kuota penjemputan hari ini sudah penuh.', $order->cancel_reason);
     }
 
-    public function test_menu_akun_menampilkan_order_setor_masuk_khusus_pengepul(): void
+    public function test_order_setor_masuk_tampil_di_aktivitas_pengepul_dan_tidak_di_akun(): void
     {
+        $orderBerjalan = $this->buatOrder($this->mitraA, ['status' => OrderSetor::STATUS_MENUNGGU]);
+        $orderSelesai = $this->buatOrder($this->mitraA, [
+            'status'       => OrderSetor::STATUS_SELESAI,
+            'berat_aktual' => 6.0,
+            'total_aktual' => 21000,
+        ]);
+        $orderMitraLain = $this->buatOrder($this->mitraB);
+
+        // Tidak tampil di halaman Akun (/profil)
         $this->actingAs($this->pengepulA)
             ->get(route('account'))
             ->assertOk()
-            ->assertSee('Order setor masuk')
-            ->assertSee(route('mitra.order-setor.index'));
-
-        $this->actingAs($this->customer)
-            ->get(route('account'))
-            ->assertOk()
             ->assertDontSee('Order setor masuk');
+
+        // Tampil di halaman Aktivitas pengepul (tab Berjalan & filter Order Masuk)
+        $this->actingAs($this->pengepulA)
+            ->get(route('aktivitas', ['tab' => 'berjalan', 'f' => 'setor_masuk']))
+            ->assertOk()
+            ->assertSee('Order Setor Masuk')
+            ->assertSee(route('mitra.order-setor.index'))
+            ->assertSee(route('mitra.order-setor.show', $orderBerjalan->order_number))
+            ->assertSee('Penyetor: Rina Wijaya')
+            ->assertDontSee(route('mitra.order-setor.show', $orderSelesai->order_number))
+            ->assertDontSee(route('mitra.order-setor.show', $orderMitraLain->order_number));
+
+        // Tab Riwayat pengepul menampilkan order selesai
+        $this->actingAs($this->pengepulA)
+            ->get(route('aktivitas', ['tab' => 'riwayat', 'f' => 'setor_masuk']))
+            ->assertOk()
+            ->assertSee(route('mitra.order-setor.show', $orderSelesai->order_number))
+            ->assertSee('Setoran selesai');
+
+        // Pengguna biasa tidak melihat bagian Order Setor Masuk pengepul di Aktivitas
+        $this->actingAs($this->customer)
+            ->get(route('aktivitas'))
+            ->assertOk()
+            ->assertDontSee('Order Setor Masuk')
+            ->assertDontSee(route('mitra.order-setor.index'));
     }
 }

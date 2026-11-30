@@ -48,7 +48,7 @@ Dokumen pencatatan hasil pengujian otomatis (*feature test*) untuk **Task 9.2.4:
 | 12 | **Alur lengkap metode Jemput** | `menunggu` → Terima (`diterima`) → Jadwal (`diterima`) → Timbang (`ditimbang`) → Selesai (`selesai`). | Setiap tahap mengubah status dan mengisi timestamp (`confirmed_at`, `weighed_at`, `completed_at`). | Seluruh transisi dan timestamp tercatat berurutan hingga `selesai`. | **PASS** |
 | 13 | **Alur lengkap metode Antar Sendiri** | `menunggu` → Terima (`diterima`) → Timbang (`ditimbang`) → Selesai (`selesai`) tanpa tahap jadwal. | Status berubah sesuai tahap hingga `selesai` tanpa perlu jadwal penjemputan. | Transisi berjalan mulus hingga `selesai`. | **PASS** |
 | 14 | **Proteksi loncat tahap & terminal state** | Coba langsung timbang/selesai saat `menunggu`, selesai saat `diterima`, atau memproses ulang order `ditolak`, `dibatalkan`, `selesai`. | Semua transisi ilegal ditolak (422) dan status di database tidak berubah. | Semua transisi ilegal mengembalikan 422 dan status tetap utuh. | **PASS** |
-| 15 | **Dashboard Pengepul & filter Livewire** | Render `/mitra/order-setor`, filter berdasarkan status, metode, dan pencarian; cek menu akun khusus pengepul. | Daftar terfilter akurat sesuai milik mitra; menu `Order setor masuk` hanya muncul untuk akun `pengepul`. | Filter dan visibilitas menu berjalan sesuai ekspektasi. | **PASS** |
+| 15 | **Dashboard Pengepul, filter Livewire & akses di Aktivitas** | Render `/mitra/order-setor`, filter status/metode/pencarian; cek order masuk tampil di halaman `/aktivitas` pengepul dan tidak di `/profil` (Akun). | Daftar terfilter akurat sesuai milik mitra; order setor masuk & tautan Dashboard tampil di `/aktivitas` khusus pengepul dan tidak tampil di `/profil`. | Filter, tampilan di `/aktivitas`, dan penghapusan dari `/profil` berjalan sesuai ekspektasi. | **PASS** |
 
 ---
 
@@ -81,7 +81,7 @@ Proses Order Setor Ui (Tests\Feature\ProsesOrderSetorUi)
  ✔ Halaman dashboard pengepul merender livewire dan memfilter order
  ✔ Livewire proses order terima jadwal timbang dan selesai
  ✔ Livewire dialog tolak mewajibkan alasan dan menampilkan status ditolak
- ✔ Menu akun menampilkan order setor masuk khusus pengepul
+ ✔ Order setor masuk tampil di aktivitas pengepul dan tidak di akun
 
 OK (22 tests, 234 assertions)
 ```
