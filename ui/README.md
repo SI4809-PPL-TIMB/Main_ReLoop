@@ -131,3 +131,29 @@ Sesuai kriteria penerimaan PPLTIMB-151 (Story 9.1):
    - Tombol chat pengepul dan rincian lengkap pesanan setoran.
 
 Gaya kartu, font Figtree, token warna `loop` & `brand`, responsif 420px selaras dengan design system `reloop-ecommerce-flow`.
+
+---
+
+# 9.2.1 Desain UI/UX proses order setor (PPLTIMB-188)
+
+Buka `dashboard-pengepul.html` (dashboard pengepul: daftar order setor masuk) lalu klik salah satu kartu order untuk masuk ke `proses-order-setor.html` (detail dan proses order setor sisi pengepul).
+
+Sesuai kriteria tugas PPLTIMB-188 / PPLTIMB-178 (Story 9.2):
+1. **Dashboard Pengepul (`dashboard-pengepul.html`)**:
+   - Header identitas mitra beserta akses ke `pengaturan-mitra.html`.
+   - Ringkasan antrean order (Perlu Konfirmasi, Diproses, Selesai).
+   - Pencarian nomor order/penyetor/jenis sampah, filter status (`?status=semua|menunggu|diterima|ditimbang|selesai|ditolak`), dan filter metode (`?metode=semua|jemput|antar`).
+   - Daftar order setor masuk dengan prioritas status Menunggu paling atas beserta aksi cepat Terima/Tolak, serta dukungan `?state=empty` dan `?state=loading`.
+2. **Detail Order Setor (`proses-order-setor.html`)**:
+   - Mendukung simulasi status melalui `?step=1|2|3|4`, `?state=ditolak`, `?metode=jemput|antar`, dan `?aksi=terima|tolak|jadwal`.
+   - Menampilkan banner status, linimasa progres 4 tahap, info penyetor (dengan salin nomor HP & tombol chat), lokasi/metode penyerahan, serta rincian sampah & harga per kg terkunci.
+3. **Dialog Terima & Tolak Order**:
+   - **Dialog Terima (`#dlg-terima`)**: ringkasan singkat order, opsi langsung lanjut mengatur jadwal penjemputan (khusus metode Jemput), dan pesan singkat ke penyetor.
+   - **Dialog Tolak (`#dlg-tolak`)**: pilihan cepat (*quick chips*) alasan penolakan serta textarea alasan penolakan wajib diisi yang tampil ke penyetor saat order ditolak.
+4. **Dialog Jadwal Penjemputan (`#dlg-jadwal`)**:
+   - Pengaturan tanggal penjemputan (pilihan cepat Hari Ini/Besok + date picker), slot rentang waktu (Pagi/Siang/Sore + jam spesifik), dan catatan penjemputan opsional.
+5. **Form Timbang Berat Aktual & Nilai Bayar**:
+   - Input berat aktual (kg) dengan kontrol cepat `−/+ 0,5 kg`, perbandingan terhadap perkiraan berat penyetor dan harga per kg terkunci.
+   - Kalkulasi otomatis nilai bayar final (`berat_aktual × harga_per_kg`) secara *real-time* tanpa potongan komisi platform, pemilihan metode bayar ke penyetor (Tunai di tempat / Transfer), catatan penimbangan, dan konfirmasi penyelesaian order.
+
+Gaya tampilan konsisten dengan design system Reloop (`config.js`, `app.css`, `app.js`, font Figtree, warna `ink` & `loop`, viewport 420px).
