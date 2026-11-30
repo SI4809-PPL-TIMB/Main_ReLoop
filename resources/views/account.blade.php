@@ -8,15 +8,12 @@
             ['Barang saya', route('barang.index'), '<path d="m12 3 9 5-9 5-9-5z"/><path d="M3 8v9l9 5 9-5V8M12 13v9M7.5 5.5l9 5"/>'],
             ['Pesanan saya', '#', '<path d="M6 4h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>'],
         ],
-        'Daur ulang' => array_values(array_filter([
+        'Daur ulang' => [
             ['Riwayat setoran', '#', '<path d="M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7"/><path d="M12 7v5l3 2"/>'],
-            $user->isPengepul()
-                ? ['Order setor masuk', route('mitra.order-setor.index'), '<path d="M6 4h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>']
-                : null,
             $user->isPengepul()
                 ? ['Pengaturan mitra', route('mitra.pengaturan'), '<path d="M3 9 5 4h14l2 5M3 9h18v11H3zM9 20v-6h6v6"/>']
                 : ['Jadi pengepul mitra', '#', '<path d="M3 9 5 4h14l2 5M3 9h18v11H3zM9 20v-6h6v6"/>'],
-        ])),
+        ],
         'Akun' => [
             ['Laporan saya', route('laporan.index'), '<path d="M5 21V4h11l-1.5 4L16 12H5"/>'],
             ['Lokasi & alamat', route('lokasi', ['from' => 'profil']), '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>'],

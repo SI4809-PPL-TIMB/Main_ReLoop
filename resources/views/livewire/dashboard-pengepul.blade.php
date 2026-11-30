@@ -27,7 +27,7 @@
 <div class="pb-12">
     {{-- Header Dashboard Pengepul --}}
     <header class="sticky top-0 z-20 flex items-center gap-2.5 border-b border-slate-200 bg-white px-4 py-3.5">
-        <a href="{{ route('account') }}" aria-label="Kembali ke Akun"
+        <a href="{{ route('aktivitas') }}" aria-label="Kembali ke Aktivitas"
            class="grid size-9 shrink-0 place-items-center rounded-full border border-slate-200 text-ink transition hover:bg-slate-50">
             <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m15 18-6-6 6-6"/>
