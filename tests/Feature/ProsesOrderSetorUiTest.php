@@ -141,7 +141,9 @@ class ProsesOrderSetorUiTest extends TestCase
             ->get(route('mitra.order-setor.show', $order->order_number))
             ->assertOk()
             ->assertSeeLivewire(ProsesOrderSetor::class)
-            ->assertSee($order->order_number);
+            ->assertSee($order->order_number)
+            ->assertSee('href="'.route('aktivitas', ['tab' => 'berjalan']).'"', false)
+            ->assertDontSee('href="'.route('mitra.order-setor.index').'"', false);
 
         $besok = now()->addDay()->toDateString();
 
