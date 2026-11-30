@@ -31,6 +31,12 @@
     $tampilFormTimbang = $order->status === OrderSetor::STATUS_DITERIMA
         || ($order->status === OrderSetor::STATUS_DITIMBANG && $sedangEditTimbang);
 
+    $kembaliUrl = route('aktivitas', [
+        'tab' => in_array($order->status, [OrderSetor::STATUS_SELESAI, OrderSetor::STATUS_DIBATALKAN, OrderSetor::STATUS_DITOLAK], true)
+            ? 'riwayat'
+            : 'berjalan',
+    ]);
+
     $pilihanAlasan = [
         'Kuota penjemputan hari ini sudah penuh.' => 'Kuota hari ini penuh',
         'Kendala armada penjemputan sementara tidak tersedia.' => 'Kendala armada',
@@ -42,7 +48,7 @@
 <div class="relative pb-36">
     {{-- Header --}}
     <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3.5">
-        <a href="{{ route('mitra.order-setor.index') }}" aria-label="Kembali ke Dashboard Pengepul"
+        <a href="{{ $kembaliUrl }}" aria-label="Kembali ke Aktivitas"
            class="grid size-10 shrink-0 place-items-center rounded-full border border-slate-200 transition hover:bg-slate-50">
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m15 18-6-6 6-6"/>
@@ -519,9 +525,9 @@
                 </button>
             </div>
         @else
-            <a href="{{ route('mitra.order-setor.index') }}"
+            <a href="{{ $kembaliUrl }}"
                class="block w-full rounded-full bg-ink py-3.5 text-center text-sm font-semibold text-white transition hover:bg-ink/90">
-                Kembali ke Daftar Order
+                Kembali ke Aktivitas
             </a>
         @endif
     </div>
