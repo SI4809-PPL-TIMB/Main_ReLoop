@@ -36,6 +36,14 @@ class OrderSetor extends Model
         self::METODE_ANTAR  => 'Antar Sendiri ke Lapak',
     ];
 
+    public const METODE_BAYAR_TUNAI = 'tunai';
+    public const METODE_BAYAR_TRANSFER = 'transfer';
+
+    public const METODE_BAYAR = [
+        self::METODE_BAYAR_TUNAI    => 'Tunai di tempat',
+        self::METODE_BAYAR_TRANSFER => 'Transfer',
+    ];
+
     protected $table = 'order_setor';
 
     protected $fillable = [
@@ -50,10 +58,17 @@ class OrderSetor extends Model
         'alamat_jemput',
         'patokan',
         'catatan',
+        'jadwal_jemput_tanggal',
+        'jadwal_jemput_mulai',
+        'jadwal_jemput_selesai',
+        'catatan_jemput',
         'status',
         'berat_aktual',
         'total_aktual',
+        'metode_bayar',
+        'catatan_timbang',
         'confirmed_at',
+        'weighed_at',
         'completed_at',
         'cancelled_at',
         'cancel_reason',
@@ -62,14 +77,16 @@ class OrderSetor extends Model
     protected function casts(): array
     {
         return [
-            'perkiraan_berat' => 'float',
-            'berat_aktual'    => 'float',
-            'harga_per_kg'    => 'integer',
-            'total_estimasi'  => 'integer',
-            'total_aktual'    => 'integer',
-            'confirmed_at'    => 'datetime',
-            'completed_at'    => 'datetime',
-            'cancelled_at'    => 'datetime',
+            'perkiraan_berat'       => 'float',
+            'berat_aktual'          => 'float',
+            'harga_per_kg'          => 'integer',
+            'total_estimasi'        => 'integer',
+            'total_aktual'          => 'integer',
+            'jadwal_jemput_tanggal' => 'date',
+            'confirmed_at'          => 'datetime',
+            'weighed_at'            => 'datetime',
+            'completed_at'          => 'datetime',
+            'cancelled_at'          => 'datetime',
         ];
     }
 
@@ -113,6 +130,14 @@ class OrderSetor extends Model
         return $query->whereIn('status', [self::STATUS_SELESAI, self::STATUS_DIBATALKAN, self::STATUS_DITOLAK]);
     }
 
+    /** 9.2.2 · Filter order setor milik mitra pengepul tertentu. */
+    public function scopeMilikMitra(Builder $query, MitraPengepul|int $mitra): Builder
+    {
+        $mitraId = $mitra instanceof MitraPengepul ? $mitra->id : $mitra;
+
+        return $query->where('mitra_id', $mitraId);
+    }
+
     public function isCustomer(User|int $user): bool
     {
         $id = $user instanceof User ? $user->id : $user;
@@ -130,6 +155,72 @@ class OrderSetor extends Model
     public function canBeCancelled(): bool
     {
         return $this->status === self::STATUS_MENUNGGU;
+    }
+
+    /** 9.2.2 · Order hanya bisa diterima pengepul saat masih menunggu konfirmasi. */
+    public function canBeAccepted(): bool
+    {
+        return $this->status === self::STATUS_MENUNGGU;
+    }
+
+    /** 9.2.2 · Order hanya bisa ditolak pengepul saat masih menunggu konfirmasi. */
+    public function canBeRejected(): bool
+    {
+        return $this->status === self::STATUS_MENUNGGU;
+    }
+
+    /** 9.2.2 · Jadwal penjemputan hanya untuk metode Jemput dan order sudah diterima. */
+    public function canSetPickupSchedule(): bool
+    {
+        return $this->metode === self::METODE_JEMPUT && $this->status === self::STATUS_DITERIMA;
+    }
+
+    /** 9.2.2 · Berat aktual dapat diinput saat status diterima (atau diperbarui saat ditimbang). */
+    public function canBeWeighed(): bool
+    {
+        return in_array($this->status, [self::STATUS_DITERIMA, self::STATUS_DITIMBANG], true);
+    }
+
+    /** 9.2.2 · Order dapat diselesaikan setelah ditimbang dan nilai bayar final tersedia. */
+    public function canBeCompleted(): bool
+    {
+        return $this->status === self::STATUS_DITIMBANG
+            && $this->berat_aktual !== null
+            && $this->total_aktual !== null;
+    }
+
+    public function isJemput(): bool
+    {
+        return $this->metode === self::METODE_JEMPUT;
+    }
+
+    /** 9.2.2 · Hitung nilai bayar memakai harga_per_kg terkunci dari 9.1 (tanpa potongan komisi). */
+    public function hitungNilaiBayar(float $beratAktual): int
+    {
+        return (int) round($beratAktual * $this->harga_per_kg);
+    }
+
+    public function jadwalJemputLabel(): ?string
+    {
+        if (! $this->jadwal_jemput_tanggal) {
+            return null;
+        }
+
+        $tanggal = $this->jadwal_jemput_tanggal->translatedFormat('d M Y');
+
+        if ($this->jadwal_jemput_mulai && $this->jadwal_jemput_selesai) {
+            $mulai = str_replace(':', '.', $this->jadwal_jemput_mulai);
+            $selesai = str_replace(':', '.', $this->jadwal_jemput_selesai);
+
+            return "{$tanggal}, {$mulai}–{$selesai}";
+        }
+
+        return $tanggal;
+    }
+
+    public function metodeBayarLabel(): ?string
+    {
+        return $this->metode_bayar ? (self::METODE_BAYAR[$this->metode_bayar] ?? $this->metode_bayar) : null;
     }
 
     public function isMenunggu(): bool
