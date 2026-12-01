@@ -5,6 +5,7 @@
     // Tautan '#' = halamannya belum dibuat di Sprint 1.
     $grup = [
         'Jual beli' => [
+            ['Streak harian', route('streak.show'), '<path d="M12 22c4.4 0 7-2.6 7-6.2 0-2.9-1.8-5.1-3.5-6.9.1 2.5-.9 3.1-1.8 3.4.3-3.7-1.4-6.6-4.1-8.3.3 3.1-.5 4.7-1.8 6.4C6.1 12.5 5 14 5 16c0 3.4 2.8 6 7 6Z"/>'],
             ['Barang saya', route('barang.index'), '<path d="m12 3 9 5-9 5-9-5z"/><path d="M3 8v9l9 5 9-5V8M12 13v9M7.5 5.5l9 5"/>'],
             ['Pesanan saya', '#', '<path d="M6 4h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>'],
         ],
@@ -26,6 +27,7 @@
     // 8.1 · Menu khusus admin
     if ($user->isAdmin()) {
         $grup = ['Admin' => [
+            ['Aturan streak', route('admin.streak.edit'), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
             ['Kelola mitra pengepul', route('admin.mitra.index'), '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="M9 12h6M12 9v6"/>'],
             ['Moderasi & sengketa', route('admin.moderasi.index'), '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>'],
         ]] + $grup;

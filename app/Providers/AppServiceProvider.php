@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use App\Support\CustomMigrator;
 use App\Models\MitraPengepul;
+use App\Models\Listing;
+use App\Models\Order;
+use App\Services\StreakService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -34,6 +37,25 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Listing::created(function (Listing $listing) {
+            if ($listing->status === Listing::AKTIF && $listing->published_at) {
+                app(StreakService::class)->record($listing->user_id, StreakService::LISTING);
+            }
+        });
+        Listing::updated(function (Listing $listing) {
+            if ($listing->wasChanged('published_at') && $listing->published_at && $listing->status === Listing::AKTIF) {
+                app(StreakService::class)->record($listing->user_id, StreakService::LISTING);
+            }
+        });
+        Order::updated(function (Order $order) {
+            if ($order->wasChanged('status') && $order->status === Order::STATUS_SELESAI) {
+                $users = array_unique([$order->buyer_id, $order->seller_id]);
+                sort($users);
+                foreach ($users as $userId) {
+                    app(StreakService::class)->record($userId, StreakService::ORDER);
+                }
+            }
+        });
         Route::model('mitra', MitraPengepul::class);
 
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
