@@ -174,7 +174,7 @@
                         <div>
                             <p class="font-semibold">Selesai</p>
                             <p class="text-xs {{ $step === 4 ? 'text-slate-500' : '' }}">
-                                {{ $step === 4 ? 'Transaksi tuntas, uang diterima customer' : 'Uang diterima penuh, streak bertambah' }}
+                                {{ $step === 4 ? 'Transaksi tuntas, uang diterima customer' : 'Uang diterima penuh' }}
                             </p>
                         </div>
                     </li>
