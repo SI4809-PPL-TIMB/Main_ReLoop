@@ -151,4 +151,18 @@ class DailyStreakTest extends TestCase
         $this->assertSame('0 0 * * *', $event->expression);
         $this->assertSame('Asia/Jakarta', $event->timezone);
     }
+
+    public function test_admin_sees_rules_without_access_to_personal_streak(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['role' => User::ADMIN])->save();
+        $this->actingAs($admin)->get(route('account'))->assertOk()->assertSee('Aturan streak')->assertDontSee('Level dan pencapaian')->assertDontSee('Streak harian');
+        $this->get(route('aktivitas'))->assertOk()->assertDontSee('Streak, badge, dan level');
+        $this->get(route('streak'))->assertForbidden();
+        $this->get(route('admin.streak.edit'))->assertOk();
+
+        $user = User::factory()->create();
+        $this->actingAs($user)->get(route('aktivitas'))->assertOk()->assertSee('Streak, badge, dan level');
+        $this->get(route('streak'))->assertOk();
+    }
 }

@@ -5,7 +5,6 @@ namespace App\Console\Commands;
 use App\Models\Listing;
 use App\Models\Order;
 use App\Models\Payment;
-use App\Services\DailyStreak;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -98,11 +97,6 @@ class ProcessOrdersAutoStatus extends Command
                 if ($order->status !== Order::STATUS_DISERAHKAN) {
                     return;
                 }
-                foreach ([$order->buyer, $order->seller] as $participant) {
-                    if ($participant) {
-                        app(DailyStreak::class)->record($participant, 'order_completed', $order->id);
-                    }
-                }
                 $order->update([
                     'status' => Order::STATUS_SELESAI,
                     'buyer_confirmed_at' => now(),
@@ -111,7 +105,7 @@ class ProcessOrdersAutoStatus extends Command
                 // Update status barang menjadi terjual
                 $order->listing?->update(['status' => Listing::TERJUAL]);
 
-                // Tambah penjualan dan streak penjual
+                // Tambah penjualan dan poin penjual; streak dicatat saat status selesai.
                 if ($order->seller?->profile) {
                     $order->seller->profile->increment('total_sold');
 
@@ -119,7 +113,7 @@ class ProcessOrdersAutoStatus extends Command
 
                 }
 
-                // Tambah streak & poin pembeli
+                // Tambah poin pembeli.
                 if ($order->buyer?->profile) {
 
                     $order->buyer->profile->increment('total_points', 30);

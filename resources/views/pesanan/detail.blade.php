@@ -94,9 +94,9 @@
                         <p class="text-2xl font-bold">{{ $rupiah($order->agreed_price) }}</p>
                         <p class="mt-0.5 text-xs text-slate-600">
                             @if ($isBuyer)
-                                Dana sudah diteruskan ke penjual. Streak +1
+                                Dana sudah diteruskan ke penjual. Aktivitas pesanan selesai tercatat sesuai aturan streak.
                             @else
-                                {{ $rupiah($netSellerAmount) }} masuk saldomu (setelah komisi 3%). Streak +1
+                                {{ $rupiah($netSellerAmount) }} masuk saldomu (setelah komisi 3%). Aktivitas pesanan selesai tercatat sesuai aturan streak.
                             @endif
                         </p>
                     </div>
@@ -346,7 +346,7 @@
                     </a>
                     <div class="mt-1 flex">
                         <button type="button" onclick="document.getElementById('modal-batal').showModal()" class="flex-1 py-2 text-center text-sm font-semibold text-slate-500 hover:text-red-600">Batalkan pesanan</button>
-                        <a href="https://wa.me/6281200000000?text=Halo%20Admin%20Reloop,%20saya%20butuh%20bantuan%20pesanan%20{{ $order->order_number }}" target="_blank" class="flex-1 py-2 text-center text-sm font-semibold text-red-500">Laporkan</a>
+                        <a href="{{ route('lapor.create', ['tipe' => 'order', 'id' => $order->id]) }}" class="flex-1 py-2 text-center text-sm font-semibold text-red-500">Laporkan</a>
                     </div>
                 @else
                     <button type="button" onclick="document.getElementById('modal-serah').showModal()" class="w-full rounded-full bg-ink py-3.5 text-center font-semibold text-white shadow hover:bg-slate-800 transition">
@@ -363,7 +363,7 @@
                     <button type="button" onclick="document.getElementById('modal-konfirmasi').showModal()" class="w-full rounded-full bg-ink py-3.5 text-center font-semibold text-white shadow hover:bg-slate-800 transition">
                         Barang sudah diterima
                     </button>
-                    <a href="https://wa.me/6281200000000?text=Ada%20masalah%20dengan%20pesanan%20{{ $order->order_number }}" target="_blank" class="mt-1 block w-full py-2 text-center text-sm font-semibold text-red-500">
+                    <a href="{{ route('lapor.create', ['tipe' => 'order', 'id' => $order->id]) }}" class="mt-1 block w-full py-2 text-center text-sm font-semibold text-red-500">
                         Ada masalah? Laporkan
                     </a>
                 @else
@@ -375,11 +375,24 @@
                     </a>
                 @endif
             @elseif ($order->status === \App\Models\Order::STATUS_SELESAI)
+                @php
+                    $userReview = $order->reviews->firstWhere('reviewer_id', auth()->id());
+                @endphp
                 {{-- Status Selesai --}}
                 @if ($isBuyer)
-                    <button type="button" onclick="document.getElementById('modal-rating').showModal()" class="block w-full rounded-full bg-ink py-3.5 text-center font-semibold text-white shadow hover:bg-slate-800 transition">
-                        Beri ulasan
-                    </button>
+                    @if ($userReview)
+                        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-center">
+                            <p class="text-xs font-semibold text-emerald-800">Ulasanmu telah terkirim</p>
+                            <p class="mt-1 text-sm font-bold text-amber-500">★ {{ $userReview->rating }}/5</p>
+                            @if ($userReview->body)
+                                <p class="mt-1 text-xs text-slate-600 italic">"{{ $userReview->body }}"</p>
+                            @endif
+                        </div>
+                    @else
+                        <a href="{{ route('ulasan.create', $order->order_number) }}" class="block w-full rounded-full bg-ink py-3.5 text-center font-semibold text-white shadow hover:bg-slate-800 transition">
+                            Beri ulasan
+                        </a>
+                    @endif
                     <a href="{{ route('cari') }}" class="mt-1 block w-full py-2 text-center text-sm font-semibold text-slate-500">
                         Cari barang lain
                     </a>
@@ -489,17 +502,20 @@
                     <svg class="size-7" viewBox="0 0 24 24" fill="currentColor"><path d="m12 17.27 4.15 2.51c.76.46 1.69-.22 1.49-1.08l-1.1-4.72 3.67-3.18c.67-.58.31-1.68-.57-1.75l-4.83-.41-1.89-4.46c-.34-.81-1.5-.81-1.84 0L9.19 8.63l-4.83.41c-.88.07-1.24 1.17-.57 1.75l3.67 3.18-1.1 4.72c-.2.86.73 1.54 1.49 1.08l4.15-2.5Z"/></svg>
                 </div>
                 <h3 class="mt-3 text-xl font-bold">Pesanan selesai!</h3>
-                <p class="mt-1 text-xs text-slate-500">Dana telah diteruskan ke penjual. Streak +1!</p>
+                <p class="mt-1 text-xs text-slate-500">Dana telah diteruskan ke penjual.</p>
                 <p class="mt-4 text-xs font-semibold text-slate-700">Beri rating untuk {{ $order->seller?->name ?? 'penjual' }}</p>
                 <div class="mt-2 flex justify-center gap-1.5 text-3xl text-amber-400">
-                    <a href="{{ route('aktivitas') }}" title="1 bintang" class="hover:scale-110 transition">★</a>
-                    <a href="{{ route('aktivitas') }}" title="2 bintang" class="hover:scale-110 transition">★</a>
-                    <a href="{{ route('aktivitas') }}" title="3 bintang" class="hover:scale-110 transition">★</a>
-                    <a href="{{ route('aktivitas') }}" title="4 bintang" class="hover:scale-110 transition">★</a>
-                    <a href="{{ route('aktivitas') }}" title="5 bintang" class="hover:scale-110 transition">★</a>
+                    <a href="{{ route('ulasan.create', ['orderNumber' => $order->order_number, 'rating' => 1]) }}" title="1 bintang" class="hover:scale-110 transition">★</a>
+                    <a href="{{ route('ulasan.create', ['orderNumber' => $order->order_number, 'rating' => 2]) }}" title="2 bintang" class="hover:scale-110 transition">★</a>
+                    <a href="{{ route('ulasan.create', ['orderNumber' => $order->order_number, 'rating' => 3]) }}" title="3 bintang" class="hover:scale-110 transition">★</a>
+                    <a href="{{ route('ulasan.create', ['orderNumber' => $order->order_number, 'rating' => 4]) }}" title="4 bintang" class="hover:scale-110 transition">★</a>
+                    <a href="{{ route('ulasan.create', ['orderNumber' => $order->order_number, 'rating' => 5]) }}" title="5 bintang" class="hover:scale-110 transition">★</a>
                 </div>
-                <button type="button" onclick="document.getElementById('modal-rating').close()" class="mt-5 w-full rounded-full bg-ink py-2.5 text-xs font-semibold text-white">
-                    Tutup
+                <a href="{{ route('ulasan.create', $order->order_number) }}" class="mt-4 block w-full rounded-full bg-ink py-2.5 text-xs font-semibold text-white">
+                    Tulis ulasan
+                </a>
+                <button type="button" onclick="document.getElementById('modal-rating').close()" class="mt-2 w-full py-2 text-xs font-semibold text-slate-500">
+                    Nanti saja
                 </button>
             </div>
         </dialog>

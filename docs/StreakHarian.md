@@ -15,7 +15,7 @@ Transaksi dan penguncian baris pengguna menyelaraskan pembaruan simultan.
 - Menyimpan draft, mengedit listing yang sudah terbit, login, dan chat tidak dihitung.
 - Tanpa aktivitas kemarin: streak nol; aktivitas berikutnya memulai streak satu.
 - Riwayat hari tetap disimpan setelah reset sehingga kalender dan rekor tidak hilang.
-- Jumlah streak lama pada profil bukan bukti tanggal aktivitas, sehingga tidak dibuatkan riwayat palsu. Riwayat baru dimulai dari ledger ini.
+- Riwayat pada streak_activities disalin ke ledger baru tanpa menghapus tabel lama. Nilai profil dan peran lama tetap dipertahankan; tanggal yang tidak tercatat tidak direka ulang.
 
 ## Integrasi setoran 9.3
 
@@ -27,15 +27,12 @@ app(\App\Services\DailyStreak::class)->record($pemilik, 'deposit_completed', $se
 
 Panggil dalam transaksi penyelesaian setoran, setelah validasi status dan kepemilikan.
 Tidak ada endpoint publik untuk mengirim jenis aktivitas, tanggal, atau jumlah streak.
-Adapter setoran belum dipasang karena modul 9.3 belum tersedia di checkout ini.
+Adapter setoran belum dipasang; sambungkan saat titik penyelesaian 9.3 disepakati.
 
 ## Admin dan aturan
 
-`/admin/aturan-streak` menggunakan `auth` dan `role:admin`.
-Checkout ini belum memiliki middleware 8.1, maka `RequireRole` dan kolom `users.role`
-ditambahkan sebagai dasar akses. Role tidak ada di fillable atau form profil/registrasi.
-Pemberian role dilakukan oleh pengelola lewat prosedur administrasi tepercaya, bukan pengguna.
-Saat 8.1 digabung, sesuaikan alias `role` ke middleware kanonis proyek.
+`/admin/aturan-streak` menggunakan `auth` dan middleware `peran:admin` dari 8.1.
+Role tidak tersedia pada form registrasi atau profil pengguna.
 
 Admin dapat memilih jenis aktivitas sah. Target level tetap 15 hari aktif sesuai acuan;
 pengaturan level berada di luar cakupan aturan streak harian.

@@ -42,7 +42,7 @@ class KategorisasiTest extends TestCase
         $this->post('/pilih-kategori', ['tipe' => 'bekas'])
             ->assertRedirect(route('barang.create', ['tipe' => 'bekas']));
         $this->post('/pilih-kategori', ['tipe' => 'daur_ulang'])
-            ->assertRedirect(route('pengepul.sementara', ['tipe' => 'daur_ulang']));
+            ->assertRedirect(route('pengepul.index')); // 8.3: langsung ke cari pengepul
     }
 
     public function test_pilihan_tidak_valid_ditolak(): void
@@ -69,7 +69,7 @@ class KategorisasiTest extends TestCase
         $this->getJson('/pasang-barang?tipe=daur_ulang')->assertOk()
             ->assertJsonPath('tipe', 'bekas')
             ->assertJsonPath('status', 'menunggu_form_4_2')
-            ->assertJsonCount(8, 'kategori')
+            ->assertJsonCount(7, 'kategori') // Gadget digabung ke Elektronik (PPLTIMB-136)
             ->assertJsonPath('kategori.0.name', 'Perabot diperbarui');
         $this->getJson('/pengepul/sementara?tipe=bekas')->assertOk()
             ->assertJsonPath('tipe', 'daur_ulang')

@@ -46,6 +46,15 @@ class DailyStreak
                 'user_id' => $user->id, 'activity_date' => $date,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
+            if ($added) {
+                $profile = Profile::firstOrCreate(['user_id' => $user->id]);
+                $last = $profile->streak_last_at?->toDateString();
+                $yesterday = CarbonImmutable::now(self::TIMEZONE)->subDay()->toDateString();
+                $profile->update([
+                    'streak_count' => $last === $date ? max(1, $profile->streak_count) : ($last === $yesterday ? $profile->streak_count + 1 : 1),
+                    'streak_last_at' => $date,
+                ]);
+            }
             $this->sync($user);
 
             return (bool) $added;
@@ -65,7 +74,19 @@ class DailyStreak
             $best = max($best, $run);
             $previous = $date;
         }
-        $streak = $previous && $previous->gte($today->subDay()) ? $run : 0;
+        $profile = $user->profile()->first();
+        $profileLast = $profile?->streak_last_at?->toDateString();
+        if ($profileLast && (! $previous || $profileLast === $previous->toDateString())) {
+            $best = max($best, (int) $profile->streak_count);
+            if ($profileLast >= $today->subDay()->toDateString() && $profileLast <= $today->toDateString()) {
+                $run = max($run, (int) $profile->streak_count);
+            }
+        }
+        $latest = $previous?->toDateString();
+        if ($profileLast && (! $latest || $profileLast > $latest)) {
+            $latest = $profileLast;
+        }
+        $streak = $latest && $latest >= $today->subDay()->toDateString() && $latest <= $today->toDateString() ? $run : 0;
         $goal = (int) $this->rules()->days_per_level;
         $level = intdiv($days->count(), $goal) + 1;
         $progress = $days->count() % $goal;
@@ -87,12 +108,17 @@ class DailyStreak
         unset($badge);
 
         return compact('today', 'days', 'streak', 'best', 'level', 'goal', 'progress', 'badges') + [
-            'last' => $previous, 'doneToday' => $days->contains($today->toDateString()),
-            'broken' => $previous !== null && $streak === 0,
+            'last' => $latest ? CarbonImmutable::parse($latest, self::TIMEZONE) : null, 'doneToday' => $days->contains($today->toDateString()) || $profileLast === $today->toDateString(),
+            'broken' => $latest !== null && $streak === 0,
             'badgeCount' => count(array_filter($badges, fn ($b) => $b[3] >= $b[2])),
             'points' => (int) ($user->profile?->total_points ?? 0),
             'rules' => $this->rules(),
         ];
+    }
+
+    public function current(?Profile $profile): int
+    {
+        return $profile ? $this->summary($profile->user)['streak'] : 0;
     }
 
     public function sync(User $user): void

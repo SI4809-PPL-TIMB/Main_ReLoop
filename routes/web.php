@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\MitraController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BarangController;
@@ -7,8 +8,12 @@ use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\CariController;
 use App\Http\Controllers\KategorisasiController;
 use App\Http\Controllers\LokasiController;
+use App\Http\Controllers\MitraOrderSetorController;
+use App\Http\Controllers\MitraPengaturanController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderSetorController;
 use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\PengepulController;
 use App\Http\Controllers\ProfilController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +35,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/pilih-kategori', [KategorisasiController::class, 'pilih'])->name('kategori.pilih');
     Route::get('/pasang-barang', [KategorisasiController::class, 'pasangBarang'])->name('barang.pasang');
     Route::get('/pengepul/sementara', [KategorisasiController::class, 'pengepul'])->name('pengepul.sementara');
+    // 8.3 · Cari pengepul per daerah dan jenis sampah (PPLTIMB-150)
+    Route::get('/pengepul', [PengepulController::class, 'index'])->name('pengepul.index');
+    Route::get('/pengepul/{mitra}', [PengepulController::class, 'show'])->whereNumber('mitra')->name('pengepul.show');
+    // 9.1 · Buat order setor: Jemput atau Antar Sendiri (PPLTIMB-151)
+    Route::get('/pengepul/{mitra}/setor', [OrderSetorController::class, 'create'])->whereNumber('mitra')->name('setor.create');
+    Route::post('/pengepul/{mitra}/setor', [OrderSetorController::class, 'store'])->whereNumber('mitra')->name('setor.store');
+    Route::get('/setor/{orderNumber}', [OrderSetorController::class, 'show'])->name('setor.show');
+    Route::post('/setor/{orderNumber}/batal', [OrderSetorController::class, 'cancel'])->name('setor.batal');
     Route::get('/profil', [ProfilController::class, 'show'])->name('account');
     Route::get('/profil/ubah', [ProfilController::class, 'edit'])->name('account.edit');
     Route::match(['post', 'put'], '/profil', [ProfilController::class, 'update'])->name('account.update');
@@ -39,10 +52,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/cari', [CariController::class, 'index'])->name('cari');
     Route::get('/aktivitas', [\App\Http\Controllers\AktivitasController::class, 'index'])->name('aktivitas');
     Route::get('/streak', [\App\Http\Controllers\StreakController::class, 'show'])->name('streak');
-    Route::middleware('role:admin')->group(function () {
-        Route::get('/admin/aturan-streak', [\App\Http\Controllers\StreakController::class, 'edit'])->name('admin.streak.edit');
-        Route::put('/admin/aturan-streak', [\App\Http\Controllers\StreakController::class, 'update'])->name('admin.streak.update');
-    });
     Route::get('/barang-saya', [BarangController::class, 'index'])->name('barang.index');
     Route::get('/jual', [BarangController::class, 'create'])->name('barang.create');
     Route::post('/jual', [BarangController::class, 'store'])->name('barang.store');
@@ -77,12 +86,57 @@ Route::middleware('auth')->group(function () {
     Route::post('/pesanan/{orderNumber}/terima', [OrderController::class, 'markDiterima'])->name('order.terima');
     Route::post('/pesanan/{orderNumber}/batal', [OrderController::class, 'cancel'])->name('order.batal');
 
+    // 10.1 · Rating dan ulasan penjual setelah pesanan selesai (PPLTIMB-148)
+    Route::get('/pesanan/{orderNumber}/ulasan', [\App\Http\Controllers\ReviewController::class, 'create'])->name('ulasan.create');
+    Route::post('/pesanan/{orderNumber}/ulasan', [\App\Http\Controllers\ReviewController::class, 'store'])->name('ulasan.store');
+
+    // 11.1 · Lapor masalah (pengguna)
+    Route::get('/laporan', [\App\Http\Controllers\ReportController::class, 'index'])->name('laporan.index');
+    Route::get('/laporkan', [\App\Http\Controllers\ReportController::class, 'create'])->name('lapor.create');
+    Route::post('/laporkan', [\App\Http\Controllers\ReportController::class, 'store'])->name('lapor.store');
+
     Route::get('/lokasi', [LokasiController::class, 'edit'])->name('lokasi');
     Route::post('/lokasi', [LokasiController::class, 'update'])->name('lokasi.update');
     Route::post('/lokasi/gps', [LokasiController::class, 'gps'])->middleware('throttle:20,1')->name('lokasi.gps');
     Route::get('/wilayah/cari', [LokasiController::class, 'cari'])->name('wilayah.cari');
     Route::get('/wilayah/{level}', [LokasiController::class, 'anak'])->name('wilayah.anak');
     Route::post('/keluar', [AuthController::class, 'destroy'])->name('logout');
+});
+
+// 8.1 · Data pengepul mitra (PPLTIMB-147) & 11.1 · Moderasi Laporan (PPLTIMB-152)
+Route::middleware(['auth', 'peran:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/aturan-streak', [\App\Http\Controllers\StreakController::class, 'edit'])->name('streak.edit');
+    Route::put('/aturan-streak', [\App\Http\Controllers\StreakController::class, 'update'])->name('streak.update');
+    Route::get('/mitra', [MitraController::class, 'index'])->name('mitra.index');
+    Route::get('/mitra/tambah', [MitraController::class, 'create'])->name('mitra.create');
+    Route::post('/mitra', [MitraController::class, 'store'])->name('mitra.store');
+    Route::get('/mitra/{mitra}', [MitraController::class, 'show'])->name('mitra.show');
+    Route::get('/mitra/{mitra}/ubah', [MitraController::class, 'edit'])->name('mitra.edit');
+    Route::put('/mitra/{mitra}', [MitraController::class, 'update'])->name('mitra.update');
+    Route::post('/mitra/{mitra}/verifikasi', [MitraController::class, 'verifikasi'])->name('mitra.verifikasi');
+    Route::delete('/mitra/{mitra}', [MitraController::class, 'destroy'])->name('mitra.destroy');
+
+    // 11.1 · Moderasi & Sengketa Admin
+    Route::get('/moderasi', [\App\Http\Controllers\Admin\ModerasiController::class, 'index'])->name('moderasi.index');
+    Route::get('/moderasi/{report}', [\App\Http\Controllers\Admin\ModerasiController::class, 'show'])->name('moderasi.show');
+    Route::post('/moderasi/{report}/nonaktifkan-barang', [\App\Http\Controllers\Admin\ModerasiController::class, 'deactiveListing'])->name('moderasi.deactive_listing');
+    Route::post('/moderasi/{report}/nonaktifkan-akun', [\App\Http\Controllers\Admin\ModerasiController::class, 'deactiveUser'])->name('moderasi.deactive_user');
+    Route::post('/moderasi/{report}/putusan-sengketa', [\App\Http\Controllers\Admin\ModerasiController::class, 'resolveDispute'])->name('moderasi.resolve_dispute');
+    Route::post('/moderasi/{report}/abaikan', [\App\Http\Controllers\Admin\ModerasiController::class, 'dismiss'])->name('moderasi.dismiss');
+});
+
+Route::middleware(['auth', 'peran:pengepul'])->prefix('mitra')->name('mitra.')->group(function () {
+    Route::get('/pengaturan', [MitraPengaturanController::class, 'edit'])->name('pengaturan');
+    Route::put('/pengaturan', [MitraPengaturanController::class, 'update'])->name('pengaturan.update');
+
+    // 9.2.2 · Backend proses order setor sisi pengepul (PPLTIMB-189)
+    Route::get('/order-setor', [MitraOrderSetorController::class, 'index'])->name('order-setor.index');
+    Route::get('/order-setor/{orderNumber}', [MitraOrderSetorController::class, 'show'])->name('order-setor.show');
+    Route::post('/order-setor/{orderNumber}/terima', [MitraOrderSetorController::class, 'terima'])->name('order-setor.terima');
+    Route::post('/order-setor/{orderNumber}/tolak', [MitraOrderSetorController::class, 'tolak'])->name('order-setor.tolak');
+    Route::post('/order-setor/{orderNumber}/jadwal', [MitraOrderSetorController::class, 'jadwal'])->name('order-setor.jadwal');
+    Route::post('/order-setor/{orderNumber}/timbang', [MitraOrderSetorController::class, 'timbang'])->name('order-setor.timbang');
+    Route::post('/order-setor/{orderNumber}/selesai', [MitraOrderSetorController::class, 'selesai'])->name('order-setor.selesai');
 });
 
 Route::get('/', function () {
