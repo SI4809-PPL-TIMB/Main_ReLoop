@@ -100,10 +100,6 @@
             </section>
         @endforeach
 
-        @if ($user->role === 'admin')
-            <a href="{{ route('admin.streak.edit') }}" class="block rounded-2xl border border-slate-200 p-4 text-sm font-medium">Aturan streak</a>
-        @endif
-
         <ul class="rounded-2xl border border-slate-200">
             <li>
                 <button type="button" data-open="keluar" class="flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm font-semibold text-red-500">
