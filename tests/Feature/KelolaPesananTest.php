@@ -356,4 +356,18 @@ class KelolaPesananTest extends TestCase
         $this->assertEquals(Order::STATUS_DIBATALKAN, $order->fresh()->status);
         $this->assertEquals(Listing::AKTIF, $this->listing->fresh()->status);
     }
+    public function test_manual_and_auto_completed_orders_share_one_daily_streak(): void
+    {
+        $first = $this->createOrder(Order::STATUS_DISERAHKAN);
+        $second = $this->createOrder(Order::STATUS_DISERAHKAN);
+        $second->update(['auto_complete_at' => now()->subMinute()]);
+        $this->actingAs($this->pembeli)->post(route('order.terima', $first->order_number))->assertRedirect();
+        $this->artisan('orders:process-auto')->assertSuccessful();
+        $this->artisan('orders:process-auto')->assertSuccessful();
+        foreach ([$this->pembeli, $this->penjual] as $user) {
+            $this->assertSame(1, app(\App\Services\DailyStreak::class)->summary($user)['streak']);
+            $this->assertSame(1, \Illuminate\Support\Facades\DB::table('streak_days')->where('user_id', $user->id)->count());
+            $this->assertSame(2, \Illuminate\Support\Facades\DB::table('streak_events')->where('user_id', $user->id)->count());
+        }
+    }
 }

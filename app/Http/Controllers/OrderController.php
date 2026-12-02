@@ -46,7 +46,7 @@ class OrderController extends Controller
         // Cek tawaran yang disepakati (offer diterima)
         $acceptedOffer = Offer::whereHas('conversation', function ($q) use ($listing, $user) {
             $q->where('listing_id', $listing->id)
-              ->where('buyer_id', $user->id);
+                ->where('buyer_id', $user->id);
         })->whereIn('status', ['diterima', 'accepted'])->latest()->first();
 
         $isOffer = false;
@@ -132,23 +132,23 @@ class OrderController extends Controller
 
                 // Buat record pesanan
                 $order = Order::create([
-                    'order_number'     => Order::generateOrderNumber(),
-                    'listing_id'       => $lockedListing->id,
-                    'buyer_id'         => $user->id,
-                    'seller_id'        => $lockedListing->user_id,
-                    'agreed_price'     => $agreedPrice,
-                    'delivery_method'  => $request->input('delivery_method'),
+                    'order_number' => Order::generateOrderNumber(),
+                    'listing_id' => $lockedListing->id,
+                    'buyer_id' => $user->id,
+                    'seller_id' => $lockedListing->user_id,
+                    'agreed_price' => $agreedPrice,
+                    'delivery_method' => $request->input('delivery_method'),
                     'delivery_address' => $request->input('delivery_address'),
-                    'status'           => Order::STATUS_MENUNGGU_BAYAR,
+                    'status' => Order::STATUS_MENUNGGU_BAYAR,
                 ]);
 
                 // Inisialisasi payment dengan komisi platform 3%
                 $platformFee = round($agreedPrice * Payment::KOMISI_RATE);
                 Payment::create([
-                    'order_id'     => $order->id,
-                    'amount'       => $agreedPrice,
+                    'order_id' => $order->id,
+                    'amount' => $agreedPrice,
                     'platform_fee' => $platformFee,
-                    'status'       => Payment::STATUS_MENUNGGU,
+                    'status' => Payment::STATUS_MENUNGGU,
                 ]);
 
                 return $order;
@@ -166,7 +166,7 @@ class OrderController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'message' => 'Pesanan berhasil dibuat, barang telah dikunci.',
-                'order'   => $order,
+                'order' => $order,
             ], 201);
         }
 
@@ -223,9 +223,9 @@ class OrderController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'order_number' => $order->order_number,
-                'status'       => $order->status,
-                'is_paid'      => $order->status === Order::STATUS_DIBAYAR,
-                'order'        => $order,
+                'status' => $order->status,
+                'is_paid' => $order->status === Order::STATUS_DIBAYAR,
+                'order' => $order,
             ]);
         }
 
@@ -257,9 +257,9 @@ class OrderController extends Controller
             $snapData = $midtransService->createSnapToken($order);
 
             return response()->json([
-                'token'        => $snapData['token'],
+                'token' => $snapData['token'],
                 'redirect_url' => $snapData['redirect_url'],
-                'client_key'   => config('services.midtrans.client_key'),
+                'client_key' => config('services.midtrans.client_key'),
             ]);
         } catch (\Throwable $e) {
             return response()->json([
@@ -297,9 +297,9 @@ class OrderController extends Controller
 
         DB::transaction(function () use ($order) {
             $order->update([
-                'status'              => Order::STATUS_DISERAHKAN,
+                'status' => Order::STATUS_DISERAHKAN,
                 'seller_confirmed_at' => now(),
-                'auto_complete_at'    => now()->addDays(3),
+                'auto_complete_at' => now()->addDays(3),
             ]);
         });
 
@@ -308,7 +308,7 @@ class OrderController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'message' => 'Barang berhasil ditandai diserahkan. Menunggu konfirmasi pembeli.',
-                'order'   => $order,
+                'order' => $order,
             ]);
         }
 
@@ -345,8 +345,12 @@ class OrderController extends Controller
         }
 
         DB::transaction(function () use ($order) {
+            $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($order->status !== Order::STATUS_DISERAHKAN) {
+                return;
+            }
             $order->update([
-                'status'             => Order::STATUS_SELESAI,
+                'status' => Order::STATUS_SELESAI,
                 'buyer_confirmed_at' => now(),
             ]);
 
@@ -356,12 +360,16 @@ class OrderController extends Controller
             // Tambah riwayat penjualan dan poin penjual; streak dicatat saat status selesai.
             if ($order->seller?->profile) {
                 $order->seller->profile->increment('total_sold');
+
                 $order->seller->profile->increment('total_points', 50);
+
             }
 
             // Tambah poin pembeli.
             if ($order->buyer?->profile) {
+
                 $order->buyer->profile->increment('total_points', 30);
+
             }
         });
 
@@ -370,7 +378,7 @@ class OrderController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'message' => 'Pesanan selesai! Dana telah dicairkan ke penjual.',
-                'order'   => $order,
+                'order' => $order,
             ]);
         }
 
@@ -408,11 +416,11 @@ class OrderController extends Controller
         DB::transaction(function () use ($request, $order, $user) {
             $defaultReason = $user->id === $order->buyer_id ? 'Dibatalkan oleh pembeli' : 'Dibatalkan oleh penjual';
             $inputReason = trim((string) $request->input('reason'));
-            $reason = !empty($inputReason) ? $inputReason : $defaultReason;
+            $reason = ! empty($inputReason) ? $inputReason : $defaultReason;
 
             $order->update([
-                'status'        => Order::STATUS_DIBATALKAN,
-                'cancelled_at'  => now(),
+                'status' => Order::STATUS_DIBATALKAN,
+                'cancelled_at' => now(),
                 'cancel_reason' => $reason,
             ]);
 
@@ -430,7 +438,7 @@ class OrderController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'message' => 'Pesanan berhasil dibatalkan.',
-                'order'   => $order,
+                'order' => $order,
             ]);
         }
 
@@ -438,4 +446,3 @@ class OrderController extends Controller
             ->with('success', 'Pesanan berhasil dibatalkan.');
     }
 }
-

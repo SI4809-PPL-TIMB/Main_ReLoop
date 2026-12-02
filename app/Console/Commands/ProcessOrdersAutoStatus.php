@@ -49,7 +49,7 @@ class ProcessOrdersAutoStatus extends Command
             ->where('status', Order::STATUS_MENUNGGU_BAYAR)
             ->where(function ($q) {
                 $q->where('created_at', '<=', now()->subHours(24))
-                  ->orWhereHas('payment', fn ($pq) => $pq->whereNotNull('expired_at')->where('expired_at', '<=', now()));
+                    ->orWhereHas('payment', fn ($pq) => $pq->whereNotNull('expired_at')->where('expired_at', '<=', now()));
             })
             ->get();
 
@@ -58,8 +58,8 @@ class ProcessOrdersAutoStatus extends Command
         foreach ($unpaidOrders as $order) {
             DB::transaction(function () use ($order) {
                 $order->update([
-                    'status'        => Order::STATUS_DIBATALKAN,
-                    'cancelled_at'  => now(),
+                    'status' => Order::STATUS_DIBATALKAN,
+                    'cancelled_at' => now(),
                     'cancel_reason' => 'Dibatalkan otomatis oleh sistem karena melewati batas waktu pembayaran 24 jam.',
                 ]);
 
@@ -93,8 +93,12 @@ class ProcessOrdersAutoStatus extends Command
 
         foreach ($ordersToComplete as $order) {
             DB::transaction(function () use ($order) {
+                $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+                if ($order->status !== Order::STATUS_DISERAHKAN) {
+                    return;
+                }
                 $order->update([
-                    'status'             => Order::STATUS_SELESAI,
+                    'status' => Order::STATUS_SELESAI,
                     'buyer_confirmed_at' => now(),
                 ]);
 
@@ -104,12 +108,16 @@ class ProcessOrdersAutoStatus extends Command
                 // Tambah penjualan dan poin penjual; streak dicatat saat status selesai.
                 if ($order->seller?->profile) {
                     $order->seller->profile->increment('total_sold');
+
                     $order->seller->profile->increment('total_points', 50);
+
                 }
 
                 // Tambah poin pembeli.
                 if ($order->buyer?->profile) {
+
                     $order->buyer->profile->increment('total_points', 30);
+
                 }
             });
 

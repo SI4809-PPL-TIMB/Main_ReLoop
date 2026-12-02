@@ -205,4 +205,19 @@ class BarangTest extends TestCase
             ->assertSee('Aktif (1)', false)->assertSee('Terjual (1)', false);
         $this->get('/barang-saya?tab=terjual')->assertSee('Milikku terjual');
     }
+    public function test_streak_counts_publication_once_and_ignores_drafts_and_edits(): void
+    {
+        $this->actingAs($this->user)->post('/jual', $this->payload(['action' => 'draft', 'photos' => []]))->assertRedirect();
+        $draft = Listing::where('user_id', $this->user->id)->latest('id')->firstOrFail();
+        $this->assertDatabaseCount('streak_days', 0);
+        $this->put('/barang/'.$draft->id, $this->payload())->assertRedirect();
+        $this->assertDatabaseCount('streak_days', 1);
+        $this->assertDatabaseHas('streak_events', ['kind' => 'listing_published', 'source_id' => (string) $draft->id]);
+        $this->travel(1)->days();
+        $this->put('/barang/'.$draft->id, $this->payload(['photos' => []]))->assertRedirect();
+        $this->assertDatabaseCount('streak_days', 1);
+        $this->post('/jual', $this->payload())->assertRedirect();
+        $this->assertDatabaseCount('streak_days', 2);
+        $this->assertSame(2, app(\App\Services\DailyStreak::class)->summary($this->user)['streak']);
+    }
 }

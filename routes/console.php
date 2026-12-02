@@ -11,8 +11,13 @@ Artisan::command('inspire', function () {
 // 7.2.2 — Jadwal otomatisasi status pesanan: pembatalan tak dibayar dan penyelesaian otomatis (PPLTIMB-99)
 Schedule::command('orders:process-auto')->hourly();
 
-Artisan::command('streak:reset-expired', function (\App\Services\StreakService $streak) {
-    $this->info('Streak kedaluwarsa direset: '.$streak->resetExpired());
-})->purpose('Reset streak setelah satu hari tanpa aktivitas sah');
+Artisan::command('streak:reset', function () {
+    \App\Models\User::whereHas('profile')->chunkById(200, function ($users) {
+        foreach ($users as $user) {
+            app(\App\Services\DailyStreak::class)->sync($user);
+        }
+    });
+    $this->info('Streak harian diselaraskan.');
+})->purpose('Reset streak yang melewatkan hari aktif berdasarkan tanggal WIB');
 
-Schedule::command('streak:reset-expired')->dailyAt('00:00')->timezone(\App\Services\StreakService::TIMEZONE)->withoutOverlapping();
+Schedule::command('streak:reset')->dailyAt('00:00')->timezone('Asia/Jakarta')->withoutOverlapping();
