@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ListingRequest;
 use App\Models\Category;
 use App\Models\Listing;
+use App\Services\DailyStreak;
 use App\Support\ListingPhotos;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -21,7 +23,7 @@ class BarangController extends Controller
         $tab = array_key_exists($request->query('tab'), self::TAB) ? $request->query('tab') : 'aktif';
 
         return view('barang.index', [
-            'tab'    => $tab,
+            'tab' => $tab,
             'jumlah' => collect(self::TAB)->map(fn ($status) => $semua->whereIn('status', $status)->count()),
             'barang' => $semua->whereIn('status', self::TAB[$tab]),
         ]);
@@ -39,12 +41,18 @@ class BarangController extends Controller
             return back()->withInput()->withErrors(['kelurahan_id' => 'Atur lokasimu dulu supaya pembeli tahu daerah barang ini.']);
         }
 
-        $listing = $request->user()->listings()->create($this->data($request) + [
-            'kelurahan_id' => $lokasi,
-            'status'       => $request->isDraft() ? Listing::DRAFT : Listing::AKTIF,
-            'published_at' => $request->isDraft() ? null : now(),
-        ]);
-        ListingPhotos::simpan($listing, $request->file('photos', []));
+        DB::transaction(function () use ($request, $lokasi) {
+            $listing = $request->user()->listings()->create($this->data($request) + [
+                'kelurahan_id' => $lokasi,
+                'status' => $request->isDraft() ? Listing::DRAFT : Listing::AKTIF,
+                'published_at' => $request->isDraft() ? null : now(),
+            ]);
+            ListingPhotos::simpan($listing, $request->file('photos', []));
+
+            if (! $request->isDraft()) {
+                app(DailyStreak::class)->record($request->user(), 'listing_published', $listing->id);
+            }
+        });
 
         return redirect()->route('barang.index')->with('success', $request->isDraft() ? 'Draft tersimpan.' : 'Barangmu sudah tayang!');
     }
@@ -60,11 +68,20 @@ class BarangController extends Controller
     {
         Gate::authorize('update', $listing);
 
-        $listing->update($this->data($request) + ($listing->status === Listing::DRAFT && ! $request->isDraft()
-            ? ['status' => Listing::AKTIF, 'published_at' => now()] : []));
+        DB::transaction(function () use ($request, $listing) {
+            $listing = Listing::whereKey($listing->id)->lockForUpdate()->firstOrFail();
+            $publishing = $listing->status === Listing::DRAFT && ! $request->isDraft();
 
-        $listing->photos()->whereIn('id', $request->input('remove_photos', []))->get()->each(fn ($f) => ListingPhotos::hapus($f));
-        ListingPhotos::simpan($listing, $request->file('photos', []));
+            $listing->update($this->data($request) + ($listing->status === Listing::DRAFT && ! $request->isDraft()
+                ? ['status' => Listing::AKTIF, 'published_at' => now()] : []));
+
+            $listing->photos()->whereIn('id', $request->input('remove_photos', []))->get()->each(fn ($f) => ListingPhotos::hapus($f));
+            ListingPhotos::simpan($listing, $request->file('photos', []));
+
+            if ($publishing) {
+                app(DailyStreak::class)->record($request->user(), 'listing_published', $listing->id);
+            }
+        });
 
         return redirect()->route('barang.index')->with('success', 'Perubahan tersimpan.');
     }

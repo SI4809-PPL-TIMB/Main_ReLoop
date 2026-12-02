@@ -38,6 +38,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/beranda', [BerandaController::class, 'index'])->name('beranda');
     Route::get('/cari', [CariController::class, 'index'])->name('cari');
     Route::get('/aktivitas', [\App\Http\Controllers\AktivitasController::class, 'index'])->name('aktivitas');
+    Route::get('/streak', [\App\Http\Controllers\StreakController::class, 'show'])->name('streak');
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/aturan-streak', [\App\Http\Controllers\StreakController::class, 'edit'])->name('admin.streak.edit');
+        Route::put('/admin/aturan-streak', [\App\Http\Controllers\StreakController::class, 'update'])->name('admin.streak.update');
+    });
     Route::get('/barang-saya', [BarangController::class, 'index'])->name('barang.index');
     Route::get('/jual', [BarangController::class, 'create'])->name('barang.create');
     Route::post('/jual', [BarangController::class, 'store'])->name('barang.store');

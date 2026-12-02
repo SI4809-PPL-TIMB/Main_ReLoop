@@ -35,6 +35,13 @@ class BerandaTest extends TestCase
         $this->seed([WilayahSeeder::class, CategorySeeder::class]);
         $user = User::factory()->create();
         $user->profile()->create(['kelurahan_id' => WilayahKelurahan::where('nama', 'Katulampa')->value('id'), 'total_points' => 1240, 'level' => 2]);
+        // Level comes from recorded active days, not a manually supplied profile value.
+        for ($day = 14; $day >= 0; $day--) {
+            \Illuminate\Support\Facades\DB::table('streak_days')->insert([
+                'user_id' => $user->id,
+                'activity_date' => now('Asia/Jakarta')->subDays($day)->toDateString(),
+            ]);
+        }
 
         $this->actingAs($user)->get('/beranda')->assertOk()
             ->assertSee('Katulampa')

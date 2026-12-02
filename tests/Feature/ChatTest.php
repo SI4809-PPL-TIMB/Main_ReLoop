@@ -217,5 +217,17 @@ class ChatTest extends TestCase
 
         $this->assertDatabaseCount('messages', 0);
     }
+    public function test_sending_chat_does_not_add_streak(): void
+    {
+        $conversation = Conversation::create([
+            'listing_id' => $this->barang->id,
+            'buyer_id' => $this->pembeli->id,
+            'seller_id' => $this->penjual->id,
+        ]);
+        $this->actingAs($this->pembeli)->post('/pesan/'.$conversation->id, ['body' => 'Masih tersedia?'])->assertRedirect();
+        $this->assertDatabaseHas('messages', ['body' => 'Masih tersedia?']);
+        $this->assertDatabaseCount('streak_events', 0);
+        $this->assertDatabaseCount('streak_days', 0);
+    }
 }
 
