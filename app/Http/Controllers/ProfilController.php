@@ -18,7 +18,9 @@ class ProfilController extends Controller
         $user    = Auth::user()->load('profile.kelurahan');
         $profil  = $user->profile;
 
-        return view('account', compact('user', 'profil'));
+        $achievement = app(\App\Services\StreakService::class)->summary($user);
+
+        return view('account', compact('user', 'profil', 'achievement'));
     }
 
     /**
