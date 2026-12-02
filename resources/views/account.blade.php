@@ -57,6 +57,27 @@
             <div role="alert" class="rounded-2xl border border-brand-200 bg-brand-50 p-4 text-sm font-medium text-brand-800">{{ session('sukses') }}</div>
         @endif
 
+        <section aria-label="Level dan pencapaian" class="rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="font-bold">Level {{ $achievement['level'] }}</h2>
+                <span class="text-xs text-slate-500">{{ $achievement['progress'] }} dari {{ $achievement['goal'] }} aktivitas</span>
+            </div>
+            <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Progres level" aria-valuenow="{{ $achievement['progress'] }}" aria-valuemin="0" aria-valuemax="{{ $achievement['goal'] }}">
+                <div class="h-full rounded-full bg-loop" style="width: {{ $achievement['progress'] / $achievement['goal'] * 100 }}%"></div>
+            </div>
+            <p class="mt-1 text-xs text-slate-500">{{ $achievement['goal'] - $achievement['progress'] }} aktivitas lagi ke Level {{ $achievement['level'] + 1 }}</p>
+            <div class="mt-4 grid grid-cols-2 divide-x divide-slate-100 border-t border-slate-100 pt-3 text-center">
+                <a href="{{ route('streak.show') }}">
+                    <p class="text-xl font-bold">{{ $achievement['count'] }} hari</p>
+                    <p class="text-xs text-slate-500">Streak</p>
+                </a>
+                <a href="{{ route('streak.show') }}">
+                    <p class="text-xl font-bold">{{ $achievement['badgeCount'] }}</p>
+                    <p class="text-xs text-slate-500">Badge</p>
+                </a>
+            </div>
+        </section>
+
         @foreach ($grup as $judul => $menu)
             <section>
                 <h2 class="px-1 pb-2 text-xs font-medium text-slate-500">{{ $judul }}</h2>

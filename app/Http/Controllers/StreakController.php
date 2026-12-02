@@ -19,7 +19,7 @@ class StreakController extends Controller
             ->pluck('activity_date')->all();
         $rules = DB::table('streak_rules')->where('id', 1)->first();
 
-        return view('streak.show', [
+        return view('streak.show', $streak->summary($request->user()) + [
             'count' => $streak->current($request->user()->profile),
             'today' => $today, 'days' => $days, 'activeDates' => $activeDates, 'rules' => $rules,
         ]);
