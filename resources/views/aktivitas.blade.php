@@ -27,9 +27,11 @@
     <header class="px-4 pt-5">
         <div class="flex items-center justify-between">
             <h1 class="text-2xl font-bold">Aktivitas</h1>
+            @if (auth()->user()->role !== 'admin')
             <a href="{{ route('streak') }}" class="grid size-9 place-items-center rounded-full border border-slate-200" aria-label="Streak dan level">
                 <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
             </a>
+            @endif
         </div>
 
         <div role="tablist" class="mt-4 grid grid-cols-3 border-b border-slate-200 text-center text-sm font-medium">
@@ -45,6 +47,7 @@
             @endforeach
         </div>
 
+        @if (auth()->user()->role !== 'admin')
         <a href="{{ route('streak') }}" class="mt-3 flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium">
             <span class="flex items-center gap-2">
                 <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/></svg>
@@ -52,6 +55,7 @@
             </span>
             <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
         </a>
+        @endif
     </header>
 
     <main class="pb-28">

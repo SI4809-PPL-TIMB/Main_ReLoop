@@ -89,6 +89,7 @@
         </section>
 
         {{-- Streak (mode daur ulang) --}}
+        @if (auth()->user()->role !== 'admin')
         <section data-mode="daur" hidden class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
             <a href="{{ route('streak') }}" class="flex items-center gap-2 text-base font-bold">Kamu sudah aktif {{ $streak }} hari</a>
             <ul class="mt-3 grid grid-cols-7 gap-1.5">
@@ -104,6 +105,7 @@
             </ul>
             <a href="#" class="mt-4 block rounded-full bg-ink py-3 text-center font-semibold text-white">Setor sekarang</a>
         </section>
+        @endif
 
         {{-- Barang di sekitarmu --}}
         <section data-mode="jual" class="pt-2">
