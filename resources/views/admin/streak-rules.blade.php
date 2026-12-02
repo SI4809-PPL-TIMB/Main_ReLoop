@@ -1,18 +1,50 @@
-<x-app-layout>
-    <x-slot name="title">Reloop · Aturan streak</x-slot>
+<x-app-layout title="Reloop · Aturan streak" nav="user">
     <x-top-bar title="Aturan streak" :back="route('account')" />
-    <main class="space-y-4 px-4 pb-8 pt-4">
-        @if (session('sukses'))<div role="status" class="rounded-2xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-800">{{ session('sukses') }}</div>@endif
-        <div><h1 class="text-lg font-bold">Aktivitas sah</h1><p class="mt-1 text-sm text-slate-500">Pilih aktivitas yang menambah streak harian pengguna. Perubahan berlaku untuk aktivitas berikutnya.</p></div>
-        <form method="POST" action="{{ route('admin.streak.update') }}" class="space-y-4">
-            @csrf @method('PUT')
-            <div class="divide-y divide-slate-100 rounded-2xl border border-slate-200 px-4">
-                @foreach (['listing_enabled' => 'Pasang barang baru', 'order_enabled' => 'Pesanan barang bekas selesai', 'deposit_enabled' => 'Setoran selesai'] as $field => $label)
-                    <label class="flex items-center gap-3 py-4"><span class="flex-1 text-sm font-semibold">{{ $label }}@if ($field === 'deposit_enabled')<span class="mt-1 block text-xs font-normal text-slate-500">Belum tersedia untuk dicatat.</span>@endif</span><input type="checkbox" name="{{ $field }}" value="1" @checked(old($field, $rules->$field)) class="size-5 accent-green-600"></label>
+
+    <main class="space-y-5 px-4 pb-8 pt-5">
+        @if (session('sukses'))
+            <p role="status" class="rounded-2xl border border-brand-200 bg-brand-50 p-4 text-sm font-medium text-brand-800">{{ session('sukses') }}</p>
+        @endif
+        @if ($errors->any())
+            <p role="alert" class="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">{{ $errors->first() }}</p>
+        @endif
+
+        <section>
+            <p class="text-xs font-semibold uppercase tracking-wide text-loop-dark">Pengaturan admin</p>
+            <h2 class="mt-1 text-xl font-bold">Aktivitas yang dihitung</h2>
+            <p class="mt-2 text-sm text-slate-500">Aktifkan aktivitas yang boleh menjaga streak harian pengguna. Perubahan berlaku untuk aktivitas berikutnya.</p>
+        </section>
+
+        <form method="POST" action="{{ route('admin.streak.update') }}" class="space-y-5">
+            @csrf
+            @method('PUT')
+            <fieldset class="overflow-hidden rounded-2xl border border-slate-200">
+                <legend class="sr-only">Aktivitas sah untuk streak</legend>
+                @foreach ([
+                    'listing_enabled' => ['Pasang barang baru', 'Saat barang pertama kali diterbitkan. Draft dan edit tidak dihitung.'],
+                    'order_enabled' => ['Pesanan barang bekas selesai', 'Berlaku untuk pembeli dan penjual setelah pesanan selesai.'],
+                    'deposit_enabled' => ['Setoran selesai', 'Akan mulai tercatat setelah penyelesaian setoran 9.3 tersambung.'],
+                ] as $key => [$label, $description])
+                    <label class="flex cursor-pointer items-start gap-3 border-b border-slate-100 px-4 py-4 last:border-b-0">
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-sm font-semibold">{{ $label }}</span>
+                            <span class="mt-1 block text-xs leading-relaxed text-slate-500">{{ $description }}</span>
+                        </span>
+                        <input type="hidden" name="{{ $key }}" value="0">
+                        <input type="checkbox" name="{{ $key }}" value="1" class="mt-0.5 size-5 shrink-0 accent-green-600" @checked(old($key, $rules->$key))>
+                    </label>
                 @endforeach
-            </div>
-            @if ($errors->any())<p role="alert" class="text-sm text-red-600">Periksa kembali aturan yang dipilih.</p>@endif
-            <div class="rounded-2xl bg-slate-50 p-4 text-sm text-slate-600"><p class="font-semibold text-ink">Ketentuan harian</p><p class="mt-2">Maksimal satu kali per hari. Streak kembali nol setelah satu hari terlewat. Login dan chat tidak dihitung.</p></div>
+            </fieldset>
+
+            <section class="rounded-2xl bg-loop-soft p-4 text-sm">
+                <h3 class="font-bold">Cara streak dihitung</h3>
+                <ul class="mt-2 space-y-2 text-slate-600">
+                    <li>• Maksimal satu hari aktif per pengguna, meskipun beberapa aktivitas selesai pada hari yang sama.</li>
+                    <li>• Hari berganti pukul 00.00 WIB. Jika satu hari terlewat, streak kembali ke nol.</li>
+                    <li>• Login dan chat tidak pernah dihitung. Riwayat yang sudah tercatat tetap tersimpan.</li>
+                </ul>
+            </section>
+
             <button type="submit" class="w-full rounded-full bg-ink py-3.5 text-sm font-semibold text-white">Simpan aturan</button>
         </form>
     </main>
