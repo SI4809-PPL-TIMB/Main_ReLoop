@@ -94,9 +94,9 @@
                         <p class="text-2xl font-bold">{{ $rupiah($order->agreed_price) }}</p>
                         <p class="mt-0.5 text-xs text-slate-600">
                             @if ($isBuyer)
-                                Dana sudah diteruskan ke penjual. Streak +1
+                                Dana sudah diteruskan ke penjual. Aktivitas pesanan selesai tercatat sesuai aturan streak.
                             @else
-                                {{ $rupiah($netSellerAmount) }} masuk saldomu (setelah komisi 3%). Streak +1
+                                {{ $rupiah($netSellerAmount) }} masuk saldomu (setelah komisi 3%). Aktivitas pesanan selesai tercatat sesuai aturan streak.
                             @endif
                         </p>
                     </div>
@@ -502,7 +502,7 @@
                     <svg class="size-7" viewBox="0 0 24 24" fill="currentColor"><path d="m12 17.27 4.15 2.51c.76.46 1.69-.22 1.49-1.08l-1.1-4.72 3.67-3.18c.67-.58.31-1.68-.57-1.75l-4.83-.41-1.89-4.46c-.34-.81-1.5-.81-1.84 0L9.19 8.63l-4.83.41c-.88.07-1.24 1.17-.57 1.75l3.67 3.18-1.1 4.72c-.2.86.73 1.54 1.49 1.08l4.15-2.5Z"/></svg>
                 </div>
                 <h3 class="mt-3 text-xl font-bold">Pesanan selesai!</h3>
-                <p class="mt-1 text-xs text-slate-500">Dana telah diteruskan ke penjual. Streak +1!</p>
+                <p class="mt-1 text-xs text-slate-500">Dana telah diteruskan ke penjual.</p>
                 <p class="mt-4 text-xs font-semibold text-slate-700">Beri rating untuk {{ $order->seller?->name ?? 'penjual' }}</p>
                 <div class="mt-2 flex justify-center gap-1.5 text-3xl text-amber-400">
                     <a href="{{ route('ulasan.create', ['orderNumber' => $order->order_number, 'rating' => 1]) }}" title="1 bintang" class="hover:scale-110 transition">★</a>

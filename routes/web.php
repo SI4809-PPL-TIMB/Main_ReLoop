@@ -49,6 +49,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/profil/avatar', [ProfilController::class, 'uploadAvatar'])->name('account.avatar.upload');
     Route::delete('/profil/avatar', [ProfilController::class, 'hapusAvatar'])->name('account.avatar.delete');
     Route::get('/beranda', [BerandaController::class, 'index'])->name('beranda');
+    Route::get('/streak', [\App\Http\Controllers\StreakController::class, 'show'])->name('streak.show');
     Route::get('/cari', [CariController::class, 'index'])->name('cari');
     Route::get('/aktivitas', [\App\Http\Controllers\AktivitasController::class, 'index'])->name('aktivitas');
     Route::get('/barang-saya', [BarangController::class, 'index'])->name('barang.index');
@@ -104,6 +105,8 @@ Route::middleware('auth')->group(function () {
 
 // 8.1 · Data pengepul mitra (PPLTIMB-147) & 11.1 · Moderasi Laporan (PPLTIMB-152)
 Route::middleware(['auth', 'peran:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/aturan-streak', [\App\Http\Controllers\Admin\StreakRuleController::class, 'edit'])->name('streak.edit');
+    Route::put('/aturan-streak', [\App\Http\Controllers\Admin\StreakRuleController::class, 'update'])->name('streak.update');
     Route::get('/mitra', [MitraController::class, 'index'])->name('mitra.index');
     Route::get('/mitra/tambah', [MitraController::class, 'create'])->name('mitra.create');
     Route::post('/mitra', [MitraController::class, 'store'])->name('mitra.store');

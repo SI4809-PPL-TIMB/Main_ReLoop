@@ -35,7 +35,7 @@ class BerandaController extends Controller
             'lokasi'     => $profile?->kelurahan?->nama,
             'poin'       => $profile?->total_points ?? 0,
             'level'      => $profile?->level ?? 1,
-            'streak'     => $profile?->streak_count ?? 0,
+            'streak'     => app(\App\Services\StreakService::class)->current($profile),
             'kategori'   => Category::forSelect(Category::TYPE_BEKAS)->take(7),
             'barang'     => $barang->isNotEmpty() ? $barang : $this->contohBarang(),
             'pengepul'   => $this->pengepulTerdekat($profile),
