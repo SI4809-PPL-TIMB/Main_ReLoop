@@ -10,6 +10,7 @@ class StreakController extends Controller
 {
     public function show(Request $request, DailyStreak $streak)
     {
+        abort_if($request->user()->role === 'admin', 403);
         $streak->sync($request->user());
 
         return view('streak', $streak->summary($request->user()));

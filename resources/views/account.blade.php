@@ -44,6 +44,7 @@
             <div role="alert" class="rounded-2xl border border-brand-200 bg-brand-50 p-4 text-sm font-medium text-brand-800">{{ session('sukses') }}</div>
         @endif
 
+        @if ($user->role !== 'admin' && $user->role !== 'pengepul')
         <section aria-label="Level dan pencapaian" class="rounded-2xl border border-slate-200 p-4 shadow-sm">
             <div class="flex items-center justify-between gap-3">
                 <h2 class="font-bold">Level {{ $achievement['level'] }}</h2>
@@ -64,6 +65,7 @@
                 </a>
             </div>
         </section>
+        @endif
 
         @foreach ($grup as $judul => $menu)
             <section>
