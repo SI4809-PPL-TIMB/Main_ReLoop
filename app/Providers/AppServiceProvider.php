@@ -4,9 +4,6 @@ namespace App\Providers;
 
 use App\Support\CustomMigrator;
 use App\Models\MitraPengepul;
-use App\Models\Listing;
-use App\Models\Order;
-use App\Services\StreakService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -37,22 +34,23 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Listing::created(function (Listing $listing) {
-            if ($listing->status === Listing::AKTIF && $listing->published_at) {
-                app(StreakService::class)->record($listing->user_id, StreakService::LISTING);
+        \App\Models\Listing::created(function (\App\Models\Listing $listing) {
+            if ($listing->status === \App\Models\Listing::AKTIF && $listing->published_at) {
+                app(\App\Services\DailyStreak::class)->record($listing->user, 'listing_published', $listing->id);
             }
         });
-        Listing::updated(function (Listing $listing) {
-            if ($listing->wasChanged('published_at') && $listing->published_at && $listing->status === Listing::AKTIF) {
-                app(StreakService::class)->record($listing->user_id, StreakService::LISTING);
+        \App\Models\Listing::updated(function (\App\Models\Listing $listing) {
+            if ($listing->wasChanged('published_at') && $listing->published_at && $listing->status === \App\Models\Listing::AKTIF) {
+                app(\App\Services\DailyStreak::class)->record($listing->user, 'listing_published', $listing->id);
             }
         });
-        Order::updated(function (Order $order) {
-            if ($order->wasChanged('status') && $order->status === Order::STATUS_SELESAI) {
-                $users = array_unique([$order->buyer_id, $order->seller_id]);
-                sort($users);
-                foreach ($users as $userId) {
-                    app(StreakService::class)->record($userId, StreakService::ORDER);
+        \App\Models\Order::updated(function (\App\Models\Order $order) {
+            if ($order->wasChanged('status') && $order->status === \App\Models\Order::STATUS_SELESAI) {
+                $ids = array_unique([$order->buyer_id, $order->seller_id]);
+                sort($ids);
+                foreach ($ids as $id) {
+                    $user = \App\Models\User::find($id);
+                    if ($user) app(\App\Services\DailyStreak::class)->record($user, 'order_completed', $order->id);
                 }
             }
         });

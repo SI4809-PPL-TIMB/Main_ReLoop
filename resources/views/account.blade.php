@@ -5,7 +5,6 @@
     // Tautan '#' = halamannya belum dibuat di Sprint 1.
     $grup = [
         'Jual beli' => [
-            ['Streak harian', route('streak.show'), '<path d="M12 22c4.4 0 7-2.6 7-6.2 0-2.9-1.8-5.1-3.5-6.9.1 2.5-.9 3.1-1.8 3.4.3-3.7-1.4-6.6-4.1-8.3.3 3.1-.5 4.7-1.8 6.4C6.1 12.5 5 14 5 16c0 3.4 2.8 6 7 6Z"/>'],
             ['Barang saya', route('barang.index'), '<path d="m12 3 9 5-9 5-9-5z"/><path d="M3 8v9l9 5 9-5V8M12 13v9M7.5 5.5l9 5"/>'],
             ['Pesanan saya', '#', '<path d="M6 4h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>'],
         ],
@@ -23,6 +22,10 @@
             ['Syarat & privasi', '#', '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'],
         ],
     ];
+
+    if (! $user->isAdmin()) {
+        array_unshift($grup['Jual beli'], ['Streak harian', route('streak'), '<path d="M12 22c4.4 0 7-2.6 7-6.2 0-2.9-1.8-5.1-3.5-6.9.1 2.5-.9 3.1-1.8 3.4.3-3.7-1.4-6.6-4.1-8.3.3 3.1-.5 4.7-1.8 6.4C6.1 12.5 5 14 5 16c0 3.4 2.8 6 7 6Z"/>']);
+    }
 
     // 8.1 · Menu khusus admin
     if ($user->isAdmin()) {
@@ -57,6 +60,7 @@
             <div role="alert" class="rounded-2xl border border-brand-200 bg-brand-50 p-4 text-sm font-medium text-brand-800">{{ session('sukses') }}</div>
         @endif
 
+        @if ($user->role !== 'admin' && $user->role !== 'pengepul')
         <section aria-label="Level dan pencapaian" class="rounded-2xl border border-slate-200 p-4 shadow-sm">
             <div class="flex items-center justify-between gap-3">
                 <h2 class="font-bold">Level {{ $achievement['level'] }}</h2>
@@ -67,16 +71,17 @@
             </div>
             <p class="mt-1 text-xs text-slate-500">{{ $achievement['goal'] - $achievement['progress'] }} aktivitas lagi ke Level {{ $achievement['level'] + 1 }}</p>
             <div class="mt-4 grid grid-cols-2 divide-x divide-slate-100 border-t border-slate-100 pt-3 text-center">
-                <a href="{{ route('streak.show') }}">
-                    <p class="text-xl font-bold">{{ $achievement['count'] }} hari</p>
+                <a href="{{ route('streak') }}">
+                    <p class="text-xl font-bold">{{ $achievement['streak'] }} hari</p>
                     <p class="text-xs text-slate-500">Streak</p>
                 </a>
-                <a href="{{ route('streak.show') }}">
+                <a href="{{ route('streak') }}">
                     <p class="text-xl font-bold">{{ $achievement['badgeCount'] }}</p>
                     <p class="text-xs text-slate-500">Badge</p>
                 </a>
             </div>
         </section>
+        @endif
 
         @foreach ($grup as $judul => $menu)
             <section>
@@ -94,6 +99,10 @@
                 </ul>
             </section>
         @endforeach
+
+        @if ($user->role === 'admin')
+            <a href="{{ route('admin.streak.edit') }}" class="block rounded-2xl border border-slate-200 p-4 text-sm font-medium">Aturan streak</a>
+        @endif
 
         <ul class="rounded-2xl border border-slate-200">
             <li>

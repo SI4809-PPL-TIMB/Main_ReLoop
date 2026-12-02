@@ -21,9 +21,9 @@
             <fieldset class="overflow-hidden rounded-2xl border border-slate-200">
                 <legend class="sr-only">Aktivitas sah untuk streak</legend>
                 @foreach ([
-                    'listing_enabled' => ['Pasang barang baru', 'Saat barang pertama kali diterbitkan. Draft dan edit tidak dihitung.'],
-                    'order_enabled' => ['Pesanan barang bekas selesai', 'Berlaku untuk pembeli dan penjual setelah pesanan selesai.'],
-                    'deposit_enabled' => ['Setoran selesai', 'Akan mulai tercatat setelah penyelesaian setoran 9.3 tersambung.'],
+                    'listing_published' => ['Pasang barang baru', 'Saat barang pertama kali diterbitkan. Draft dan edit tidak dihitung.'],
+                    'order_completed' => ['Pesanan barang bekas selesai', 'Berlaku untuk pembeli dan penjual setelah pesanan selesai.'],
+                    'deposit_completed' => ['Setoran selesai', 'Akan mulai tercatat setelah fitur setoran 9.3 tersambung.'],
                 ] as $key => [$label, $description])
                     <label class="flex cursor-pointer items-start gap-3 border-b border-slate-100 px-4 py-4 last:border-b-0">
                         <span class="min-w-0 flex-1">

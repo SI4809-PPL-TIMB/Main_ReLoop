@@ -3,6 +3,8 @@
 
     @php
         $rupiah = fn ($n) => 'Rp '.number_format($n, 0, ',', '.');
+        $poinHari = [20, 20, 20, 40, 20, 20, 40];
+        $selesai = $streakDoneToday && $streak > 0 ? (($streak - 1) % 7) + 1 : $streak % 7;
         $ikonLokasi = '<path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>';
         $cari = '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>';
     @endphp
@@ -87,11 +89,23 @@
         </section>
 
         {{-- Streak (mode daur ulang) --}}
+        @if (auth()->user()->role !== 'admin')
         <section data-mode="daur" hidden class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
-            <a href="{{ route('streak.show') }}" class="flex items-center gap-2 text-base font-bold">Streak harianmu {{ $streak }} hari</a>
-            <p class="mt-2 text-sm text-slate-500">Lihat aktivitas harian dan cara menjaga streak-mu.</p>
-            <a href="{{ route('streak.show') }}" class="mt-4 block rounded-full bg-ink py-3 text-center font-semibold text-white">Lihat streak</a>
+            <a href="{{ route('streak') }}" class="flex items-center gap-2 text-base font-bold">Kamu sudah aktif {{ $streak }} hari</a>
+            <ul class="mt-3 grid grid-cols-7 gap-1.5">
+                @foreach ($poinHari as $i => $p)
+                    @if ($i < $selesai)
+                        <li class="flex flex-col items-center gap-1 rounded-xl bg-loop-soft pb-1.5 text-center opacity-60"><span class="block pb-0.5 pt-1 text-[10px] font-medium text-slate-500">{{ $streakDoneToday && $i === $selesai - 1 ? 'Hari ini' : 'Hari '.($i + 1) }}</span><span class="mt-1.5 grid size-5 place-items-center rounded-full bg-brand-600"><svg class="size-3 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><span class="text-xs font-bold text-brand-600">{{ $p }}</span></li>
+                    @elseif ($i === $selesai && ! $streakDoneToday)
+                        <li class="flex flex-col overflow-hidden rounded-lg bg-brand-600 text-center"><span class="block pb-0.5 pt-1 text-[10px] font-bold text-white">Hari ini</span><span class="flex flex-1 flex-col items-center gap-1 rounded-lg border-2 border-brand-600 bg-white pb-1.5 pt-2"><img src="{{ asset('assets/illust/'.($p > 20 ? 'coin-stack-poin' : 'coin-poin').'.png') }}" class="{{ $p > 20 ? 'h-5 w-7' : 'size-5' }} shrink-0 object-contain" alt="" title="{{ $p }} poin"><span class="text-xs font-bold text-brand-600">{{ $p }}</span></span></li>
+                    @else
+                        <li class="flex flex-col items-center gap-1 rounded-xl bg-slate-50 pb-1.5 text-center"><span class="block pb-0.5 pt-1 text-[10px] font-medium text-slate-500">Hari {{ $i + 1 }}</span><img src="{{ asset('assets/illust/'.($p > 20 ? 'coin-stack-poin' : 'coin-poin').'.png') }}" class="mt-1.5 {{ $p > 20 ? 'h-5 w-7' : 'size-5' }} shrink-0 object-contain" alt="" title="{{ $p }} poin"><span class="text-xs font-bold text-brand-600">{{ $p }}</span></li>
+                    @endif
+                @endforeach
+            </ul>
+            <a href="#" class="mt-4 block rounded-full bg-ink py-3 text-center font-semibold text-white">Setor sekarang</a>
         </section>
+        @endif
 
         {{-- Barang di sekitarmu --}}
         <section data-mode="jual" class="pt-2">

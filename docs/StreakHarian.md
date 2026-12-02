@@ -1,11 +1,92 @@
-# Streak harian (10.2)
+# PPLTIMB-179 10.2 · Streak harian
 
-Streak memakai tanggal Asia/Jakarta. Aktivitas diterbitkan dan pesanan selesai dicatat maksimal sekali per pengguna per tanggal; pembeli dan penjual menerima catatan masing-masing. Draft, login dan pesan chat tidak dihitung. Pencatatan dilakukan dalam transaksi dengan kunci pengguna dan batas unik database. Pembatalan transaksi pesanan juga membatalkan catatan streak.
+## Aturan dan penyimpanan
 
-Admin dapat mengaktifkan jenis aktivitas untuk kejadian berikutnya melalui `/admin/aturan-streak`. Perubahan aturan tidak mengubah catatan historis. Saat migrasi 10.2 pertama kali dijalankan, seluruh hitungan streak lama direset ke nol dan tanggal aktivitas terakhir dikosongkan karena riwayat harian lama tidak tersedia. Aktivitas sah berikutnya memulai streak dari satu. Reset ini tidak dapat dipulihkan dengan rollback migrasi; simpan cadangan database bila angka lama masih diperlukan.
+`DailyStreak` adalah sumber perhitungan untuk Akun, Beranda, dan Streak.
+Hari aktif menggunakan zona waktu Asia/Jakarta, 00.00–23.59 WIB.
+Satu baris `streak_days` per pengguna/tanggal, dijaga unique constraint.
+`streak_events` menyimpan sumber aktivitas dengan kunci unik pengguna/jenis/ID sumber;
+pengiriman ulang event yang sama, termasuk hari berikutnya, tidak menambah streak.
+Beberapa pesanan, listing, atau kombinasi aktivitas dalam satu hari tetap satu hari aktif.
+Transaksi dan penguncian baris pengguna menyelaraskan pembaruan simultan.
 
-Jadwal `streak:reset-expired` berjalan setiap hari pukul 00.00 WIB. Scheduler Laravel perlu dijalankan setiap menit di server menggunakan `php artisan schedule:run`; contoh cron: `* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1`. Tampilan tetap menghitung streak kedaluwarsa sebagai nol meskipun scheduler terlambat. Perintah reset dapat dijalankan ulang dengan aman.
+- Konfirmasi pesanan manual dan `orders:process-auto` mencatat pembeli dan penjual.
+- Listing baru yang diterbitkan dan draft yang pertama kali diterbitkan dihitung.
+- Menyimpan draft, mengedit listing yang sudah terbit, login, dan chat tidak dihitung.
+- Tanpa aktivitas kemarin: streak nol; aktivitas berikutnya memulai streak satu.
+- Riwayat hari tetap disimpan setelah reset sehingga kalender dan rekor tidak hilang.
+- Riwayat pada streak_activities disalin ke ledger baru tanpa menghapus tabel lama. Nilai profil dan peran lama tetap dipertahankan; tanggal yang tidak tercatat tidak direka ulang.
 
-Setoran belum terhubung karena 10.2 mensyaratkan integrasi setelah 9.3. Setelah 9.3 menetapkan titik setoran sah selesai, panggil `app(StreakService::class)->record($order->user_id, StreakService::DEPOSIT)` di dalam transaksi penyelesaian yang sesuai. Jangan menyambungkan titik penyelesaian 9.2 sebelum syarat 9.3 dipastikan. Aturan `deposit_enabled` disediakan agar 9.3 dapat menghormati pengaturan admin.
+## Integrasi setoran 9.3
 
-Pengujian: `php artisan test --filter=StreakTest`. Aturan badge dan level, serta aset badge dari mockup, termasuk 10.3 dan tidak diimplementasikan pada 10.2.
+Saat transaksi setoran berhasil berubah menjadi selesai, panggil dari backend tepercaya:
+
+```php
+app(\App\Services\DailyStreak::class)->record($pemilik, 'deposit_completed', $setoran->id);
+```
+
+Panggil dalam transaksi penyelesaian setoran, setelah validasi status dan kepemilikan.
+Tidak ada endpoint publik untuk mengirim jenis aktivitas, tanggal, atau jumlah streak.
+Adapter setoran belum dipasang; sambungkan saat titik penyelesaian 9.3 disepakati.
+
+## Admin dan aturan
+
+`/admin/aturan-streak` menggunakan `auth` dan middleware `peran:admin` dari 8.1.
+Role tidak tersedia pada form registrasi atau profil pengguna.
+
+Admin dapat memilih jenis aktivitas sah. Target level tetap 15 hari aktif sesuai acuan;
+pengaturan level berada di luar cakupan aturan streak harian.
+Batas satu hari dan reset setelah hari terlewat tetap wajib sesuai kriteria penerimaan.
+Perubahan jenis berlaku prospektif: event lama tetap disimpan bersama keputusan eligibility.
+Pengaktifan kembali aturan tidak menghitung ulang event yang sebelumnya dinonaktifkan.
+
+## Tampilan dan integrasi 10.3
+
+Layout dan aset mengikuti `../reloop-ecommerce-flow/streak.html` serta `profil.html`.
+Path `ui/streak.html` pada tiket belum ada dalam checkout ini.
+Status, kalender, rekor, dan badge tidak memakai angka contoh statis.
+Badge streak diperoleh pada rekor 7/30/100 hari dan tetap dimiliki sesudah reset;
+progres badge yang belum dimiliki memakai streak saat ini.
+Setoran Pertama membaca event setoran selesai; 10 Terjual membaca pesanan selesai penjual.
+Sebagai aturan awal yang dapat diubah admin, level naik setiap 15 hari aktif tercatat
+(angka target mengikuti mockup); progres level tidak hilang saat streak putus.
+Poin yang ditampilkan berasal dari profil; fitur ini tidak menambah hadiah poin baru.
+10.3 dapat memakai ledger dan summary ini sebagai sumber, tanpa menggandakan kredit harian.
+
+## Menjalankan
+
+```text
+php artisan migrate
+php artisan schedule:run
+```
+
+Server harus menjalankan `schedule:run` setiap menit melalui cron/Task Scheduler,
+atau `schedule:work` untuk pengembangan. Di `routes/console.php`, `streak:reset`
+berjalan setiap 00.00 WIB dengan `withoutOverlapping`, di samping jadwal order yang ada.
+Halaman menghitung status dari ledger walaupun scheduler terlambat, sehingga tidak
+menampilkan angka lama. `streak:reset` menyelaraskan cache angka pada profil.
+
+Fixture lokal hari kedua untuk Demo Pembeli (dua setoran simulasi terpisah tanggal):
+
+```text
+php artisan db:seed --class=StreakDemoSeeder
+```
+
+Fixture ini hanya local/testing, idempoten pada tanggal yang sama, dan tidak dijalankan
+oleh DatabaseSeeder. Tidak mengubah role admin atau data akun lain.
+
+## Validasi
+
+`DailyStreakTest`: deduplikasi lintas jenis, replay lintas hari, batas tengah malam WIB,
+reset database, mulai ulang, akses admin, validasi aturan, kalender hari kedua,
+badge hari ketujuh, serta jadwal. `BarangTest` memeriksa draft/publikasi/edit;
+`KelolaPesananTest` memeriksa penyelesaian manual + otomatis pada hari yang sama.
+
+Validasi 2 Desember 2026: 106 tes / 536 assertions lulus pada suite streak,
+barang, pesanan, profil, beranda, chat, dan keamanan autentikasi. Build Vite dan
+kompilasi Blade berhasil. Login HTTP lokal lalu GET `/streak` dan `/profil`
+menghasilkan 200; fixture menampilkan 2/7, dua hari di Akun, dan hanya satu badge
+didapat (Setoran Pertama). CSS juga menghasilkan 200.
+
+Judul PR: `PPLTIMB-179 10.2 · Streak harian`.
+Branch aktif saat implementasi: `Reloop_Laula`; tidak ada push/PR yang dibuat oleh perubahan ini.

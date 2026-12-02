@@ -19,6 +19,7 @@ class BerandaController extends Controller
     public function index(Request $request): View
     {
         $profile = $request->user()->profile;
+        $achievement = app(\App\Services\DailyStreak::class)->summary($request->user());
 
         $barang = Listing::with('user.profile', 'kelurahan', 'primaryPhoto')->aktif()->terdekat($profile)->limit(8)->get()
             ->map(fn ($l) => [
@@ -34,8 +35,9 @@ class BerandaController extends Controller
         return view('beranda', [
             'lokasi'     => $profile?->kelurahan?->nama,
             'poin'       => $profile?->total_points ?? 0,
-            'level'      => $profile?->level ?? 1,
-            'streak'     => app(\App\Services\StreakService::class)->current($profile),
+            'level'      => $achievement['level'],
+            'streak'     => $achievement['streak'],
+            'streakDoneToday' => $achievement['doneToday'],
             'kategori'   => Category::forSelect(Category::TYPE_BEKAS)->take(7),
             'barang'     => $barang->isNotEmpty() ? $barang : $this->contohBarang(),
             'pengepul'   => $this->pengepulTerdekat($profile),

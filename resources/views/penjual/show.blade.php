@@ -40,7 +40,7 @@
                         </p>
                     @endif
                     <span class="mt-2 inline-flex items-center gap-1 rounded-full bg-loop-soft px-2.5 py-1 text-xs font-semibold text-loop-dark">
-                        Level {{ $profil?->level ?? 1 }} · Streak {{ app(\App\Services\StreakService::class)->current($profil) }} hari
+                        Level {{ $profil?->level ?? 1 }} · Streak {{ app(\App\Services\DailyStreak::class)->current($profil) }} hari
                     </span>
                 </div>
                 <button type="button" data-soon class="shrink-0 self-start rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold hover:bg-slate-50">Chat</button>

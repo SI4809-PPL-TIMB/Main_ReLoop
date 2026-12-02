@@ -9,16 +9,16 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('streak_rules', function (Blueprint $table) {
+        if (! Schema::hasTable('streak_rules')) Schema::create('streak_rules', function (Blueprint $table) {
             $table->unsignedTinyInteger('id')->primary();
             $table->boolean('listing_enabled')->default(true);
             $table->boolean('order_enabled')->default(true);
             $table->boolean('deposit_enabled')->default(true);
             $table->timestamps();
         });
-        DB::table('streak_rules')->insert(['id' => 1, 'listing_enabled' => true, 'order_enabled' => true, 'deposit_enabled' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('streak_rules')->insertOrIgnore(['id' => 1, 'created_at' => now(), 'updated_at' => now()]);
 
-        Schema::create('streak_activities', function (Blueprint $table) {
+        if (! Schema::hasTable('streak_activities')) Schema::create('streak_activities', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->date('activity_date');
@@ -27,13 +27,11 @@ return new class extends Migration
             $table->unique(['user_id', 'activity_date']);
         });
 
-        // Hitungan lama tidak memiliki riwayat harian yang dapat diverifikasi.
-        DB::table('profiles')->update(['streak_count' => 0, 'streak_last_at' => null]);
+        // Preserve profile streak data even when older history is incomplete.
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('streak_activities');
-        Schema::dropIfExists('streak_rules');
+        // Older data may have existed before this migration was applied.
     }
 };

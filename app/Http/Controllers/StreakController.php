@@ -2,26 +2,36 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\StreakService;
-use Carbon\CarbonImmutable;
+use App\Services\DailyStreak;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
 
 class StreakController extends Controller
 {
-    public function show(Request $request, StreakService $streak): View
+    public function show(Request $request, DailyStreak $streak)
     {
-        $today = CarbonImmutable::now(StreakService::TIMEZONE)->startOfDay();
-        $days = collect(range(0, 6))->map(fn ($i) => $today->startOfWeek()->addDays($i));
-        $activeDates = DB::table('streak_activities')->where('user_id', $request->user()->id)
-            ->whereBetween('activity_date', [$days->first()->toDateString(), $days->last()->toDateString()])
-            ->pluck('activity_date')->all();
-        $rules = DB::table('streak_rules')->where('id', 1)->first();
+        abort_if($request->user()->role === 'admin', 403);
+        $streak->sync($request->user());
 
-        return view('streak.show', $streak->summary($request->user()) + [
-            'count' => $streak->current($request->user()->profile),
-            'today' => $today, 'days' => $days, 'activeDates' => $activeDates, 'rules' => $rules,
+        return view('streak', $streak->summary($request->user()));
+    }
+
+    public function edit(DailyStreak $streak)
+    {
+        return view('admin.streak-rules', ['rules' => $streak->rules()]);
+    }
+
+    public function update(Request $request)
+    {
+        $data = $request->validate([
+            'order_completed' => ['required', 'boolean'],
+            'listing_published' => ['required', 'boolean'],
+            'deposit_completed' => ['required', 'boolean'],
         ]);
+        DB::table('streak_rules')->where('id', 1)->update($data + [
+            'updated_by' => $request->user()->id, 'updated_at' => now(),
+        ]);
+
+        return back()->with('sukses', 'Aturan streak disimpan. Perubahan aktivitas berlaku untuk aktivitas berikutnya.');
     }
 }
