@@ -11,9 +11,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['role' => \App\Http\Middleware\RequireRole::class]);
         $middleware->redirectGuestsTo('/masuk');
         $middleware->redirectUsersTo('/profil');
+        $middleware->alias([
+            'peran' => \App\Http\Middleware\EnsureRole::class,
+        ]);
         $middleware->validateCsrfTokens(except: [
             'api/midtrans/webhook',
             'midtrans/webhook',

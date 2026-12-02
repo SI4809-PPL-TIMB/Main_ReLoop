@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ListingRequest;
 use App\Models\Category;
 use App\Models\Listing;
-use App\Services\DailyStreak;
 use App\Support\ListingPhotos;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,10 +47,6 @@ class BarangController extends Controller
                 'published_at' => $request->isDraft() ? null : now(),
             ]);
             ListingPhotos::simpan($listing, $request->file('photos', []));
-
-            if (! $request->isDraft()) {
-                app(DailyStreak::class)->record($request->user(), 'listing_published', $listing->id);
-            }
         });
 
         return redirect()->route('barang.index')->with('success', $request->isDraft() ? 'Draft tersimpan.' : 'Barangmu sudah tayang!');
@@ -77,10 +72,6 @@ class BarangController extends Controller
 
             $listing->photos()->whereIn('id', $request->input('remove_photos', []))->get()->each(fn ($f) => ListingPhotos::hapus($f));
             ListingPhotos::simpan($listing, $request->file('photos', []));
-
-            if ($publishing) {
-                app(DailyStreak::class)->record($request->user(), 'listing_published', $listing->id);
-            }
         });
 
         return redirect()->route('barang.index')->with('success', 'Perubahan tersimpan.');

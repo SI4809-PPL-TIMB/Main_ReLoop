@@ -63,3 +63,97 @@ Sesuai kriteria penerimaan PPLTIMB-65 (Story 7.2):
 
 Gaya tampilan selaras dengan design system Reloop: font Figtree, warna `loop` (`#9be600`), mobile viewport 420px, dan arsitektur token Tailwind CSS.
 
+
+---
+
+# 8.1.1 Desain UI/UX data pengepul mitra
+
+Buka `admin-mitra.html` (panel admin) dan `pengaturan-mitra.html` (pengaturan pengepul).
+
+Sesuai kriteria penerimaan PPLTIMB-147 (Story 8.1):
+1. **Peran akun**: `pengguna`, `pengepul`, `admin`. Admin dan pengepul masing-masing punya halaman sendiri; peran lain tidak bisa membukanya.
+2. **Panel admin (`admin-mitra.html`)**:
+   - `?layar=daftar`: daftar mitra, cari nama/pemilik/email, filter status (Semua, Menunggu, Terverifikasi, Ditolak). Yang menunggu verifikasi tampil paling atas.
+   - `?layar=tambah`: tambah mitra sekaligus membuat akun pengepul (nama, email, kata sandi awal).
+   - `?layar=detail&status=menunggu|terverifikasi|ditolak`: data usaha, tombol Verifikasi / Tolak (wajib isi alasan) / Kembalikan ke menunggu, ringkasan pengaturan dari pengepul (hanya baca), dan Hapus mitra.
+3. **Pengaturan pengepul (`pengaturan-mitra.html?status=…`)**:
+   - Banner status verifikasi; alasan penolakan admin ikut ditampilkan.
+   - Layanan Jemput dan/atau Antar Sendiri (minimal satu).
+   - Area layanan per kecamatan (data wilayah Bogor & Depok).
+   - Harga per kg untuk tiap kategori daur ulang; dikosongkan = tidak menerima.
+   - Jam operasional per hari; hari yang tidak dicentang = libur.
+4. **Hanya mitra terverifikasi yang bisa dicari** (dipakai 8.3).
+
+Gaya mengikuti design system Reloop: font Figtree, warna `ink` dan `loop`, viewport 420px, pola header/kartu/toggle dari `pasang-barang.html` dan `pesanan.html`.
+
+---
+
+# 8.3.1 Desain UI/UX pencarian pengepul (PPLTIMB-165)
+
+Buka `cari-pengepul.html` lalu klik salah satu kartu untuk `profil-pengepul.html`.
+
+Sesuai kriteria penerimaan PPLTIMB-150 (Story 8.3):
+1. **Filter daerah**: kecamatan yang dilayani mitra (tabel `mitra_area`). Default = kecamatan di profil pengguna, bisa diubah lewat tombol Daerah.
+2. **Filter jenis sampah**: chip kategori daur ulang (Plastik, Kertas, Logam, Kaca, Elektronik Bekas). "Semua" = tanpa filter.
+3. **Kartu hasil**: nama usaha, daerah lapak, jarak perkiraan, rentang harga per kg (atau harga jenis yang dipilih), rating, layanan.
+   - Mitra belum punya koordinat, jadi jarak perkiraan memakai kedekatan wilayah: Satu kelurahan / Satu kecamatan / Kecamatan lain.
+   - Rating diambil dari profil akun mitra; mitra tanpa ulasan menampilkan "Belum ada rating".
+4. **Profil mitra**: jenis sampah + harga per kg, jam operasional per hari (hari ini disorot, hari tanpa jadwal = Libur), rating, layanan, daerah layanan.
+5. **Hanya mitra terverifikasi** yang muncul; profil mitra yang belum terverifikasi tidak bisa dibuka.
+6. Dari Pilih Kategori › Daur Ulang langsung ke halaman ini (menggantikan `pengepul-sementara.html`).
+
+Tombol "Setor ke pengepul ini" disambungkan ke `order-setor.html` di 9.1.
+
+---
+
+# 9.1.1 Desain UI/UX order setor (PPLTIMB-169)
+
+Buka `order-setor.html` (form order setor) lalu lanjut ke `setor-status.html` (detail & status order setor).
+
+Sesuai kriteria penerimaan PPLTIMB-151 (Story 9.1):
+1. **Pemilihan Mitra & Jenis Sampah**:
+   - Mitra dan lapaknya ditampilkan di bagian atas form.
+   - Pilihan jenis sampah (kategori daur ulang: Plastik, Kertas, Logam, Kaca) yang diterima mitra bersangkutan lengkap dengan harga per kg.
+2. **Perkiraan Berat & Kalkulasi Estimasi**:
+   - Input perkiraan berat (kg) dengan quick chips (2 kg, 5 kg, 10 kg, 20 kg).
+   - Kalkulasi otomatis estimasi total pendapatan (`berat × harga_per_kg`).
+3. **Metode Penyerahan (Jemput vs Antar Sendiri)**:
+   - Opsi **Jemput** hanya aktif jika alamat customer berada di area layanan mitra (`mitra_area`). Jika di luar area, opsi otomatis dinonaktifkan dengan pesan informatif (`?area=0`).
+   - Opsi **Antar Sendiri** menampilkan alamat lapak dan jam operasional mitra.
+   - Input catatan patokan lokasi penjemputan.
+4. **Penguncian Harga & Tanpa Komisi**:
+   - Harga per kg dikunci saat order dibuat, tidak terpengaruh jika mitra mengubah harga di kemudian hari.
+   - Banner penegasan bebas komisi (pembayaran diterima penuh oleh customer sesuai hasil timbangan).
+5. **Status Linimasa (`setor-status.html`)**:
+   - Status awal: **Menunggu konfirmasi** dari pengepul.
+   - Linimasa 4 langkah: Menunggu → Diterima mitra → Ditimbang & Dibayar → Selesai (atau Dibatalkan).
+   - Aksi pembatalan order (modal konfirmasi) sebelum order diproses.
+   - Tombol chat pengepul dan rincian lengkap pesanan setoran.
+
+Gaya kartu, font Figtree, token warna `loop` & `brand`, responsif 420px selaras dengan design system `reloop-ecommerce-flow`.
+
+---
+
+# 9.2.1 Desain UI/UX proses order setor (PPLTIMB-188)
+
+Buka `dashboard-pengepul.html` (dashboard pengepul: daftar order setor masuk) lalu klik salah satu kartu order untuk masuk ke `proses-order-setor.html` (detail dan proses order setor sisi pengepul).
+
+Sesuai kriteria tugas PPLTIMB-188 / PPLTIMB-178 (Story 9.2):
+1. **Dashboard Pengepul (`dashboard-pengepul.html`)**:
+   - Header identitas mitra beserta akses ke `pengaturan-mitra.html`.
+   - Ringkasan antrean order (Perlu Konfirmasi, Diproses, Selesai).
+   - Pencarian nomor order/penyetor/jenis sampah, filter status (`?status=semua|menunggu|diterima|ditimbang|selesai|ditolak`), dan filter metode (`?metode=semua|jemput|antar`).
+   - Daftar order setor masuk dengan prioritas status Menunggu paling atas beserta aksi cepat Terima/Tolak, serta dukungan `?state=empty` dan `?state=loading`.
+2. **Detail Order Setor (`proses-order-setor.html`)**:
+   - Mendukung simulasi status melalui `?step=1|2|3|4`, `?state=ditolak`, `?metode=jemput|antar`, dan `?aksi=terima|tolak|jadwal`.
+   - Menampilkan banner status, linimasa progres 4 tahap, info penyetor (dengan salin nomor HP & tombol chat), lokasi/metode penyerahan, serta rincian sampah & harga per kg terkunci.
+3. **Dialog Terima & Tolak Order**:
+   - **Dialog Terima (`#dlg-terima`)**: ringkasan singkat order, opsi langsung lanjut mengatur jadwal penjemputan (khusus metode Jemput), dan pesan singkat ke penyetor.
+   - **Dialog Tolak (`#dlg-tolak`)**: pilihan cepat (*quick chips*) alasan penolakan serta textarea alasan penolakan wajib diisi yang tampil ke penyetor saat order ditolak.
+4. **Dialog Jadwal Penjemputan (`#dlg-jadwal`)**:
+   - Pengaturan tanggal penjemputan (pilihan cepat Hari Ini/Besok + date picker), slot rentang waktu (Pagi/Siang/Sore + jam spesifik), dan catatan penjemputan opsional.
+5. **Form Timbang Berat Aktual & Nilai Bayar**:
+   - Input berat aktual (kg) dengan kontrol cepat `−/+ 0,5 kg`, perbandingan terhadap perkiraan berat penyetor dan harga per kg terkunci.
+   - Kalkulasi otomatis nilai bayar final (`berat_aktual × harga_per_kg`) secara *real-time* tanpa potongan komisi platform, pemilihan metode bayar ke penyetor (Tunai di tempat / Transfer), catatan penimbangan, dan konfirmasi penyelesaian order.
+
+Gaya tampilan konsisten dengan design system Reloop (`config.js`, `app.css`, `app.js`, font Figtree, warna `ink` & `loop`, viewport 420px).

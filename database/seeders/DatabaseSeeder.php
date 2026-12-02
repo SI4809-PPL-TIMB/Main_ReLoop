@@ -34,6 +34,9 @@ class DatabaseSeeder extends Seeder
 
         // 4. Pesanan demo untuk testing alur kelola pesanan (7.2)
         $this->call(OrderSeeder::class);
+
+        // 5. Data simulasi pengepul: akun, harga, area, jam (8.2 · docs/DataDemoPengepul.md)
+        $this->call(MitraPengepulSeeder::class);
     }
 
     private function seedDemoAccounts(): void
@@ -86,6 +89,16 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // -----------------------------------------------
+        // 8.1 · Akun Demo Admin (akun pengepul ada di MitraPengepulSeeder)
+        // -----------------------------------------------
+        $admin = User::firstOrCreate(['email' => 'admin@reloop.test'], [
+            'name'     => 'Demo Admin',
+            'password' => Hash::make('password'),
+        ]);
+        // role & email_verified_at tidak fillable, jadi diisi terpisah
+        $admin->forceFill(['role' => User::ADMIN, 'email_verified_at' => $admin->email_verified_at ?? now()])->save();
+
+        // -----------------------------------------------
         // Contoh listing dari penjual demo
         // -----------------------------------------------
         $catElektronik = Category::where('slug', 'elektronik')->first();
@@ -131,6 +144,8 @@ class DatabaseSeeder extends Seeder
             [
                 ['Pembeli', 'pembeli@reloop.test', 'password'],
                 ['Penjual', 'penjual@reloop.test', 'password'],
+                ['Admin', 'admin@reloop.test', 'password'],
+                ['Pengepul', 'pengepul@reloop.test', 'password'],
             ]
         );
     }

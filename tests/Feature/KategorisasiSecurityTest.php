@@ -37,7 +37,7 @@ class KategorisasiSecurityTest extends TestCase
         $this->postJson('/pilih-kategori', ['tipe' => 'bekas'])
             ->assertUnprocessable()->assertJsonValidationErrors('tipe');
         $this->post('/pilih-kategori', ['tipe' => 'daur_ulang'])
-            ->assertRedirect(route('pengepul.sementara', ['tipe' => 'daur_ulang']));
+            ->assertRedirect(route('pengepul.index')); // 8.3: langsung ke cari pengepul
     }
 
     public function test_parameter_tambahan_tidak_mengganti_tujuan_atau_membuat_barang(): void
@@ -51,7 +51,7 @@ class KategorisasiSecurityTest extends TestCase
             'title' => 'Barang tidak boleh dibuat pada langkah ini',
         ])->assertRedirect(route('barang.create', ['tipe' => 'bekas']));
         $this->assertDatabaseCount('listings', 0);
-        $this->assertDatabaseCount('categories', 13);
+        $this->assertDatabaseCount('categories', 12); // 7 bekas + 5 daur ulang (Gadget digabung, PPLTIMB-136)
     }
 
     public function test_query_tidak_valid_diabaikan_dan_tipe_valid_dipulihkan(): void

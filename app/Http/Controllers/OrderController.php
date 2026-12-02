@@ -10,7 +10,6 @@ use App\Models\Payment;
 use App\Models\WilayahKabupaten;
 use App\Models\WilayahKecamatan;
 use App\Models\WilayahKelurahan;
-use App\Services\DailyStreak;
 use App\Services\MidtransService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -350,11 +349,6 @@ class OrderController extends Controller
             if ($order->status !== Order::STATUS_DISERAHKAN) {
                 return;
             }
-            foreach ([$order->buyer, $order->seller] as $participant) {
-                if ($participant) {
-                    app(DailyStreak::class)->record($participant, 'order_completed', $order->id);
-                }
-            }
             $order->update([
                 'status' => Order::STATUS_SELESAI,
                 'buyer_confirmed_at' => now(),
@@ -363,7 +357,7 @@ class OrderController extends Controller
             // Status barang berubah menjadi terjual
             $order->listing?->update(['status' => Listing::TERJUAL]);
 
-            // Tambah riwayat penjualan & streak pada penjual
+            // Tambah riwayat penjualan dan poin penjual; streak dicatat saat status selesai.
             if ($order->seller?->profile) {
                 $order->seller->profile->increment('total_sold');
 
@@ -371,7 +365,7 @@ class OrderController extends Controller
 
             }
 
-            // Tambah streak & poin pada pembeli
+            // Tambah poin pembeli.
             if ($order->buyer?->profile) {
 
                 $order->buyer->profile->increment('total_points', 30);
