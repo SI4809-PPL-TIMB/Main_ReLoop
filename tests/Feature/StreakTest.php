@@ -143,8 +143,24 @@ class StreakTest extends TestCase
         $this->get(route('streak.show'))->assertRedirect(route('login'));
         $user = User::factory()->create();
         $this->listing($user);
-        $this->actingAs($user)->get(route('streak.show'))->assertOk()->assertSee('Aktivitas hari ini sudah tercatat')->assertSee('1');
+        $this->actingAs($user)->get(route('streak.show'))->assertOk()->assertSee('Aktivitas hari ini sudah selesai')->assertSee('1');
         $this->assertDatabaseCount('streak_activities', 1);
+    }
+
+    public function test_admin_hanya_mengakses_aturan_streak_bukan_streak_pengguna(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['role' => User::ADMIN])->save();
+        $this->actingAs($admin)->get(route('aktivitas'))->assertOk()
+            ->assertDontSee('Streak, badge, dan level')->assertDontSee('aria-label="Streak dan level"', false);
+        $this->get(route('account'))->assertOk()->assertSee('Aturan streak')->assertDontSee('Streak harian');
+        $this->get(route('beranda'))->assertOk()->assertDontSee('Lihat streak');
+        $this->get(route('streak.show'))->assertForbidden();
+        $this->get(route('admin.streak.edit'))->assertOk();
+
+        $user = User::factory()->create();
+        $this->actingAs($user)->get(route('aktivitas'))->assertOk()->assertSee('Streak, badge, dan level');
+        $this->get(route('streak.show'))->assertOk();
     }
 
     public function test_login_dan_chat_tidak_mencatat_streak(): void

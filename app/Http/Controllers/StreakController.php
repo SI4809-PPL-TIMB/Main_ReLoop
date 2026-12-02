@@ -12,6 +12,7 @@ class StreakController extends Controller
 {
     public function show(Request $request, StreakService $streak): View
     {
+        abort_if($request->user()->isAdmin(), 403);
         $today = CarbonImmutable::now(StreakService::TIMEZONE)->startOfDay();
         $days = collect(range(0, 6))->map(fn ($i) => $today->startOfWeek()->addDays($i));
         $activeDates = DB::table('streak_activities')->where('user_id', $request->user()->id)
