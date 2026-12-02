@@ -353,19 +353,15 @@ class OrderController extends Controller
             // Status barang berubah menjadi terjual
             $order->listing?->update(['status' => Listing::TERJUAL]);
 
-            // Tambah riwayat penjualan & streak pada penjual
+            // Tambah riwayat penjualan dan poin penjual; streak dicatat saat status selesai.
             if ($order->seller?->profile) {
                 $order->seller->profile->increment('total_sold');
-                $order->seller->profile->increment('streak_count');
                 $order->seller->profile->increment('total_points', 50);
-                $order->seller->profile->update(['streak_last_at' => now()->toDateString()]);
             }
 
-            // Tambah streak & poin pada pembeli
+            // Tambah poin pembeli.
             if ($order->buyer?->profile) {
-                $order->buyer->profile->increment('streak_count');
                 $order->buyer->profile->increment('total_points', 30);
-                $order->buyer->profile->update(['streak_last_at' => now()->toDateString()]);
             }
         });
 

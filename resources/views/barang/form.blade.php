@@ -100,7 +100,7 @@
             <label class="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-slate-200 px-4 py-3">
                 <span><span class="block text-sm font-semibold">Bisa nego</span><span class="block text-xs text-slate-500">Pembeli boleh menawar harga</span></span>
                 <input type="checkbox" name="is_negotiable" value="1" @checked(old('is_negotiable', $listing->is_negotiable ?? true)) class="peer sr-only">
-                <span class="relative h-6 w-11 shrink-0 rounded-full bg-slate-300 transition peer-checked:bg-ink after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5"></span>
+                <span class="relative h-6 w-11 shrink-0 rounded-full bg-slate-300 transition peer-checked:bg-ink after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:transition-all peer-checked:after:left-[22px]"></span>
             </label>
         </section>
 
@@ -145,7 +145,7 @@
             {!! $err('kelurahan_id') !!}
         </section>
 
-        <div class="fixed bottom-0 left-1/2 z-30 flex w-full max-w-[420px] -translate-x-1/2 gap-2 border-t border-slate-200 bg-white px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3">
+        <div class="fixed bottom-0 left-0 right-0 z-30 mx-auto flex w-full max-w-[420px] gap-2 border-t border-slate-200 bg-white px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3">
             <button type="button" id="prev" class="hidden shrink-0 rounded-full border border-slate-300 px-6 py-3.5 font-semibold">Kembali</button>
             <button type="button" id="next" class="flex-1 rounded-full bg-ink py-3.5 font-semibold text-white">Lanjut</button>
             <button type="submit" id="kirim" name="action" value="publish" data-loading-text="{{ $ubah ? 'Menyimpan…' : 'Memasang barang…' }}" class="hidden flex-1 rounded-full bg-ink py-3.5 font-semibold text-white">{{ $ubah ? 'Simpan perubahan' : 'Pasang Sekarang' }}</button>
