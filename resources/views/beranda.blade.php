@@ -87,11 +87,13 @@
         </section>
 
         {{-- Streak (mode daur ulang) --}}
+        @if (! auth()->user()->isAdmin())
         <section data-mode="daur" hidden class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
             <a href="{{ route('streak.show') }}" class="flex items-center gap-2 text-base font-bold">Streak harianmu {{ $streak }} hari</a>
             <p class="mt-2 text-sm text-slate-500">Lihat aktivitas harian dan cara menjaga streak-mu.</p>
             <a href="{{ route('streak.show') }}" class="mt-4 block rounded-full bg-ink py-3 text-center font-semibold text-white">Lihat streak</a>
         </section>
+        @endif
 
         {{-- Barang di sekitarmu --}}
         <section data-mode="jual" class="pt-2">
