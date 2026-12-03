@@ -21,9 +21,7 @@
                 <svg class="size-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </a>
             <div class="flex shrink-0 items-center gap-2">
-                <a href="#" aria-label="Notifikasi" class="relative grid size-10 place-items-center rounded-full border border-slate-200 bg-white">
-                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
-                </a>
+                <x-notification-bell />
                 {{-- Slider mode Belanja <-> Daur Ulang --}}
                 <button id="mode-toggle" type="button" role="switch" aria-checked="false" class="relative flex h-10 shrink-0 rounded-full border border-slate-200 bg-white p-[3px] text-xs font-semibold">
                     <span id="mode-knob" class="absolute left-[3px] top-[3px] h-8 rounded-full bg-ink transition-[transform,width] duration-300"></span>

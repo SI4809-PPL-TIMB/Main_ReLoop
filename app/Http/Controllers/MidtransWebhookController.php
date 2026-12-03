@@ -6,6 +6,7 @@ use App\Models\Listing;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\MidtransService;
+use App\Services\NotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,7 +54,9 @@ class MidtransWebhookController extends Controller
      */
     protected function processTransaction(string $orderId, array $payload): JsonResponse
     {
-        return DB::transaction(function () use ($orderId, $payload) {
+        $notify = null;
+
+        $response = DB::transaction(function () use ($orderId, $payload, &$notify) {
             $order = Order::where('order_number', $orderId)
                 ->lockForUpdate()
                 ->first();
@@ -116,6 +119,8 @@ class MidtransWebhookController extends Controller
                     ]);
                 }
 
+                $notify = ['type' => 'paid', 'order' => $order->fresh()];
+
                 Log::info('Midtrans Webhook: Pesanan berhasil dibayar.', [
                     'order_id'       => $orderId,
                     'transaction_id' => $transactionId,
@@ -145,6 +150,8 @@ class MidtransWebhookController extends Controller
 
                     // Buka kembali barang menjadi aktif agar bisa dibeli pengguna lain
                     $order->listing()->update(['status' => Listing::AKTIF]);
+
+                    $notify = ['type' => 'kedaluwarsa', 'order' => $order->fresh()];
 
                     Log::info('Midtrans Webhook: Pesanan kedaluwarsa, barang dibuka kembali.', [
                         'order_id'   => $orderId,
@@ -176,6 +183,8 @@ class MidtransWebhookController extends Controller
 
                     // Buka kembali barang menjadi aktif
                     $order->listing()->update(['status' => Listing::AKTIF]);
+
+                    $notify = ['type' => 'gagal', 'order' => $order->fresh()];
 
                     Log::info('Midtrans Webhook: Pesanan dibatalkan/ditolak, barang dibuka kembali.', [
                         'order_id'   => $orderId,
@@ -213,6 +222,17 @@ class MidtransWebhookController extends Controller
                 'order_id' => $orderId,
             ], 200);
         });
+
+        if ($notify && $notify['order']) {
+            $notifier = app(NotificationService::class);
+            if ($notify['type'] === 'paid') {
+                $notifier->pembayaranBerhasil($notify['order']);
+            } else {
+                $notifier->pembayaranGagalAtauKedaluwarsa($notify['order'], $notify['type']);
+            }
+        }
+
+        return $response;
     }
 
     /**

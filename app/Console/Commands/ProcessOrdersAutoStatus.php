@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Listing;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Services\NotificationService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -72,6 +73,7 @@ class ProcessOrdersAutoStatus extends Command
             });
 
             $this->line("Pesanan {$order->order_number} dibatalkan otomatis (kedaluwarsa pembayaran).");
+            app(NotificationService::class)->pembayaranGagalAtauKedaluwarsa($order->fresh(), 'kedaluwarsa');
             $count++;
         }
 
@@ -92,7 +94,9 @@ class ProcessOrdersAutoStatus extends Command
         $count = 0;
 
         foreach ($ordersToComplete as $order) {
-            DB::transaction(function () use ($order) {
+            $berubahSelesai = false;
+
+            DB::transaction(function () use ($order, &$berubahSelesai) {
                 $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
                 if ($order->status !== Order::STATUS_DISERAHKAN) {
                     return;
@@ -101,6 +105,8 @@ class ProcessOrdersAutoStatus extends Command
                     'status' => Order::STATUS_SELESAI,
                     'buyer_confirmed_at' => now(),
                 ]);
+
+                $berubahSelesai = true;
 
                 // Update status barang menjadi terjual
                 $order->listing?->update(['status' => Listing::TERJUAL]);
@@ -120,6 +126,10 @@ class ProcessOrdersAutoStatus extends Command
 
                 }
             });
+
+            if ($berubahSelesai) {
+                app(NotificationService::class)->pesananSelesai($order->fresh(), true);
+            }
 
             $this->line("Pesanan {$order->order_number} diselesaikan otomatis (batas 3 hari terlampaui).");
             $count++;

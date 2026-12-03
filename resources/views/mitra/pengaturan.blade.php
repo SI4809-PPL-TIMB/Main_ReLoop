@@ -17,7 +17,11 @@
 
 @component('layouts.app', ['title' => 'ReLoop · Pengaturan Mitra'])
     <x-slot name="header">
-        <x-top-bar title="Pengaturan Mitra" :back="route('account')" />
+        <x-top-bar title="Pengaturan Mitra" :back="route('account')">
+            <x-slot name="actions">
+                <x-notification-bell size="sm" />
+            </x-slot>
+        </x-top-bar>
     </x-slot>
 
     <form method="POST" action="{{ route('mitra.pengaturan.update') }}" class="space-y-6 px-4 pb-32 pt-4" novalidate>

@@ -6,8 +6,10 @@ use App\Support\CustomMigrator;
 use App\Models\MitraPengepul;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\ViewErrorBag;
@@ -55,6 +57,12 @@ class AppServiceProvider extends ServiceProvider
             }
         });
         Route::model('mitra', MitraPengepul::class);
+
+        // 11.2 · Bagikan jumlah notifikasi belum dibaca ke komponen ikon lonceng dan halaman akun.
+        View::composer(['components.notification-bell', 'account'], function ($view) {
+            $user = Auth::user();
+            $view->with('unreadNotificationsCount', $user ? $user->unreadNotifications()->count() : 0);
+        });
 
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
             ->by('login:'.hash('sha256', $request->ip()))

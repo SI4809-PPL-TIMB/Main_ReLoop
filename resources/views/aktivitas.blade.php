@@ -29,11 +29,14 @@
     <header class="px-4 pt-5">
         <div class="flex items-center justify-between">
             <h1 class="text-2xl font-bold">Aktivitas</h1>
-            @if (auth()->user()->role !== 'admin')
-            <a href="{{ route('streak') }}" class="grid size-9 place-items-center rounded-full border border-slate-200" aria-label="Streak dan level">
-                <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
-            </a>
-            @endif
+            <div class="flex items-center gap-2">
+                <x-notification-bell size="sm" />
+                @if (auth()->user()->role !== 'admin')
+                <a href="{{ route('streak') }}" class="grid size-9 place-items-center rounded-full border border-slate-200" aria-label="Streak dan level">
+                    <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+                </a>
+                @endif
+            </div>
         </div>
 
         <div role="tablist" class="mt-4 grid grid-cols-3 border-b border-slate-200 text-center text-sm font-medium">

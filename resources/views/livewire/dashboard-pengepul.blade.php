@@ -49,6 +49,8 @@
             <p class="truncate text-xs text-slate-500">{{ $mitra->nama_usaha }} · {{ $lokasiMitra }}</p>
         </div>
 
+        <x-notification-bell size="sm" />
+
         <a href="{{ route('mitra.pengaturan') }}" aria-label="Pengaturan Mitra" title="Pengaturan Mitra"
            class="grid size-9 shrink-0 place-items-center rounded-full border border-slate-200 text-ink transition hover:bg-slate-50">
             <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

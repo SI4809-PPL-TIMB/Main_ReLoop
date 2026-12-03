@@ -7,6 +7,7 @@ use App\Http\Requests\TimbangOrderSetorRequest;
 use App\Http\Requests\TolakOrderSetorRequest;
 use App\Models\MitraPengepul;
 use App\Models\OrderSetor;
+use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -118,6 +119,10 @@ class MitraOrderSetorController extends Controller
             return ['ok' => true, 'order' => $order->fresh(), 'pesan' => 'Order setor berhasil diterima.'];
         });
 
+        if ($hasil['ok']) {
+            app(NotificationService::class)->orderSetorDiterima($hasil['order']);
+        }
+
         return $this->respondAction($request, $hasil);
     }
 
@@ -144,6 +149,10 @@ class MitraOrderSetorController extends Controller
 
             return ['ok' => true, 'order' => $order->fresh(), 'pesan' => 'Order setor ditolak dan alasan telah dikirim ke penyetor.'];
         });
+
+        if ($hasil['ok']) {
+            app(NotificationService::class)->orderSetorDitolak($hasil['order']);
+        }
 
         return $this->respondAction($request, $hasil);
     }
@@ -176,6 +185,10 @@ class MitraOrderSetorController extends Controller
 
             return ['ok' => true, 'order' => $order->fresh(), 'pesan' => 'Jadwal penjemputan berhasil disimpan.'];
         });
+
+        if ($hasil['ok']) {
+            app(NotificationService::class)->orderSetorJadwalDiatur($hasil['order']);
+        }
 
         return $this->respondAction($request, $hasil);
     }
@@ -211,6 +224,10 @@ class MitraOrderSetorController extends Controller
             return ['ok' => true, 'order' => $order->fresh(), 'pesan' => 'Berat aktual dan nilai bayar berhasil disimpan.'];
         });
 
+        if ($hasil['ok']) {
+            app(NotificationService::class)->orderSetorDitimbang($hasil['order']);
+        }
+
         return $this->respondAction($request, $hasil);
     }
 
@@ -235,6 +252,10 @@ class MitraOrderSetorController extends Controller
 
             return ['ok' => true, 'order' => $order->fresh(), 'pesan' => 'Order setoran telah ditandai selesai.'];
         });
+
+        if ($hasil['ok']) {
+            app(NotificationService::class)->orderSetorSelesai($hasil['order']);
+        }
 
         return $this->respondAction($request, $hasil);
     }
