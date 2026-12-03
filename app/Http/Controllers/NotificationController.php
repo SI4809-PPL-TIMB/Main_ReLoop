@@ -61,11 +61,7 @@ class NotificationController extends Controller
             ]);
         }
 
-        $kembaliUrl = match (true) {
-            $user->isAdmin()    => route('admin.mitra.index'),
-            $user->isPengepul() => route('mitra.order-setor.index'),
-            default             => route('beranda'),
-        };
+        $kembaliUrl = route('beranda');
 
         return view('notifikasi.index', [
             'notifications' => $notifications,
