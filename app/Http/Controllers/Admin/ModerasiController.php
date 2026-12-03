@@ -7,6 +7,7 @@ use App\Models\Listing;
 use App\Models\Order;
 use App\Models\Report;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -81,6 +82,8 @@ class ModerasiController extends Controller
             ]);
         });
 
+        app(NotificationService::class)->hasilLaporan($report->fresh());
+
         return redirect()->route('admin.moderasi.index')
             ->with('success', "Barang '{$listing->title}' berhasil dinonaktifkan.");
     }
@@ -112,6 +115,8 @@ class ModerasiController extends Controller
                 'resolved_at'  => now(),
             ]);
         });
+
+        app(NotificationService::class)->hasilLaporan($report->fresh());
 
         return redirect()->route('admin.moderasi.index')
             ->with('success', "Akun pengguna '{$user->name}' berhasil dinonaktifkan/dibekukan.");
@@ -172,6 +177,8 @@ class ModerasiController extends Controller
             ]);
         });
 
+        app(NotificationService::class)->hasilLaporan($report->fresh());
+
         return redirect()->route('admin.moderasi.index')
             ->with('success', 'Putusan sengketa pesanan #' . $order->order_number . ' berhasil diterapkan.');
     }
@@ -188,6 +195,8 @@ class ModerasiController extends Controller
             'resolved_by'  => $request->user()->id,
             'resolved_at'  => now(),
         ]);
+
+        app(NotificationService::class)->hasilLaporan($report->fresh());
 
         return redirect()->route('admin.moderasi.index')
             ->with('info', 'Laporan telah diabaikan/ditolak.');

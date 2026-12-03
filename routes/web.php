@@ -10,6 +10,7 @@ use App\Http\Controllers\KategorisasiController;
 use App\Http\Controllers\LokasiController;
 use App\Http\Controllers\MitraOrderSetorController;
 use App\Http\Controllers\MitraPengaturanController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderSetorController;
 use App\Http\Controllers\PasswordResetController;
@@ -94,6 +95,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/laporan', [\App\Http\Controllers\ReportController::class, 'index'])->name('laporan.index');
     Route::get('/laporkan', [\App\Http\Controllers\ReportController::class, 'create'])->name('lapor.create');
     Route::post('/laporkan', [\App\Http\Controllers\ReportController::class, 'store'])->name('lapor.store');
+
+    // 11.2 · Notifikasi dalam aplikasi
+    Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifikasi.index');
+    Route::get('/notifikasi/belum-dibaca', [NotificationController::class, 'unreadCount'])->name('notifikasi.unread_count');
+    Route::post('/notifikasi/baca-semua', [NotificationController::class, 'markAllAsRead'])->name('notifikasi.baca_semua');
+    Route::get('/notifikasi/{notification}/buka', [NotificationController::class, 'open'])->name('notifikasi.open');
+    Route::post('/notifikasi/{notification}/baca', [NotificationController::class, 'markAsRead'])->name('notifikasi.baca');
 
     Route::get('/lokasi', [LokasiController::class, 'edit'])->name('lokasi');
     Route::post('/lokasi', [LokasiController::class, 'update'])->name('lokasi.update');

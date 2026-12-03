@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\OrderSetor;
+use App\Services\NotificationService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -190,6 +191,8 @@ class ProsesOrderSetor extends Component
             return;
         }
 
+        app(NotificationService::class)->orderSetorDiterima($this->order);
+
         $this->pesanSukses = $hasil['pesan'];
         $this->modal = ($this->order->isJemput() && $this->lanjutJadwal) ? 'jadwal' : null;
     }
@@ -228,6 +231,8 @@ class ProsesOrderSetor extends Component
             $this->pesanError = $hasil['pesan'];
             return;
         }
+
+        app(NotificationService::class)->orderSetorDitolak($this->order);
 
         $this->pesanSukses = $hasil['pesan'];
     }
@@ -279,6 +284,8 @@ class ProsesOrderSetor extends Component
             return;
         }
 
+        app(NotificationService::class)->orderSetorJadwalDiatur($this->order);
+
         $this->pesanSukses = $hasil['pesan'];
     }
 
@@ -327,6 +334,8 @@ class ProsesOrderSetor extends Component
             return;
         }
 
+        app(NotificationService::class)->orderSetorDitimbang($this->order);
+
         $this->sedangEditTimbang = false;
         $this->pesanSukses = $hasil['pesan'];
     }
@@ -354,6 +363,8 @@ class ProsesOrderSetor extends Component
             $this->pesanError = $hasil['pesan'];
             return;
         }
+
+        app(NotificationService::class)->orderSetorSelesai($this->order);
 
         $this->pesanSukses = $hasil['pesan'];
     }

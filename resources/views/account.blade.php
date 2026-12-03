@@ -17,7 +17,7 @@
         'Akun' => [
             ['Laporan saya', route('laporan.index'), '<path d="M5 21V4h11l-1.5 4L16 12H5"/>'],
             ['Lokasi & alamat', route('lokasi', ['from' => 'profil']), '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>'],
-            ['Notifikasi', '#', '<path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4M12 2v2"/>'],
+            ['Notifikasi', route('notifikasi.index'), '<path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4M12 2v2"/>'],
             ['Bantuan', '#', '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .6-1.5 1-1.5 2.5M12 17h.01"/>'],
             ['Syarat & privasi', '#', '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'],
         ],
@@ -92,6 +92,11 @@
                             <a href="{{ $href }}" class="flex items-center gap-3 px-4 py-3.5 text-sm font-medium">
                                 <svg class="size-5 shrink-0" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $ikon !!}</svg>
                                 <span class="flex-1">{{ $label }}</span>
+                                @if ($label === 'Notifikasi' && ($unreadNotificationsCount ?? 0) > 0)
+                                    <span data-testid="account-notification-badge" class="rounded-full bg-red-500 px-2 py-0.5 text-[11px] font-bold leading-none text-white">
+                                        {{ $unreadNotificationsCount > 99 ? '99+' : $unreadNotificationsCount }}
+                                    </span>
+                                @endif
                                 <svg class="size-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
                             </a>
                         </li>

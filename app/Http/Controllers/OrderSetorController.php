@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\OrderSetorRequest;
 use App\Models\MitraPengepul;
 use App\Models\OrderSetor;
+use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -91,6 +92,8 @@ class OrderSetorController extends Controller
             'status'          => OrderSetor::STATUS_MENUNGGU,
         ]);
 
+        app(NotificationService::class)->orderSetorMasuk($order);
+
         return redirect()
             ->route('setor.show', $order->order_number)
             ->with('status', 'Order setoran berhasil dibuat! Pengepul akan segera meninjau pesananmu.');
@@ -141,6 +144,8 @@ class OrderSetorController extends Controller
             'cancelled_at'  => now(),
             'cancel_reason' => $request->input('alasan', 'Dibatalkan oleh customer.'),
         ]);
+
+        app(NotificationService::class)->orderSetorDibatalkan($order);
 
         return redirect()
             ->route('setor.show', $order->order_number)

@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Models\Conversation;
 use App\Models\Offer;
+use App\Services\NotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -93,7 +94,9 @@ class ChatRoom extends Component
         $isBuyer = (int) $this->conversation->buyer_id === $uid;
         $amount = (int) preg_replace('/\D/', '', $this->offerAmount);
 
-        DB::transaction(function () use ($uid, $price, $isBuyer, $amount) {
+        $createdOffer = null;
+
+        DB::transaction(function () use ($uid, $price, $isBuyer, $amount, &$createdOffer) {
             $c = Conversation::lockForUpdate()->find($this->conversation->id);
             $pending = $c->offers()->where('status', 'menunggu')->where('expires_at', '>', now())->latest('id')->first();
 
@@ -115,7 +118,7 @@ class ChatRoom extends Component
             }
 
             $pending?->update(['status' => 'ditolak']);
-            $c->offers()->create([
+            $createdOffer = $c->offers()->create([
                 'offerer_id' => $uid,
                 'amount'     => $amount,
                 'expires_at' => now()->addHours(24),
@@ -123,6 +126,11 @@ class ChatRoom extends Component
             $c->touch();
             $this->showOffer = false;
         });
+
+        if ($createdOffer) {
+            app(NotificationService::class)->tawaranMasuk($createdOffer);
+        }
+
         $this->dispatch('message-sent');
     }
 
@@ -132,6 +140,7 @@ class ChatRoom extends Component
         abort_if((int) $offer->offerer_id === (int) Auth::id(), 403);
         if ($offer->status === 'menunggu' && $offer->expires_at?->isFuture()) {
             $offer->update(['status' => $status]);
+            app(NotificationService::class)->tawaranDirespons($offer);
         }
     }
 

@@ -157,3 +157,24 @@ Sesuai kriteria tugas PPLTIMB-188 / PPLTIMB-178 (Story 9.2):
    - Kalkulasi otomatis nilai bayar final (`berat_aktual × harga_per_kg`) secara *real-time* tanpa potongan komisi platform, pemilihan metode bayar ke penyetor (Tunai di tempat / Transfer), catatan penimbangan, dan konfirmasi penyelesaian order.
 
 Gaya tampilan konsisten dengan design system Reloop (`config.js`, `app.css`, `app.js`, font Figtree, warna `ink` & `loop`, viewport 420px).
+
+---
+
+# 11.2.1 Desain UI/UX notifikasi dalam aplikasi
+
+Buka `notifikasi.html` (atau klik ikon lonceng dengan badge angka belum dibaca di `beranda.html`).
+
+Sesuai kriteria penerimaan Story 11.2:
+1. **Cakupan kategori notifikasi**:
+   - **Tawaran** (tawaran masuk, diterima, ditolak) → menuju percakapan terkait.
+   - **Pesanan & Pembayaran** (pesanan baru, pembayaran berhasil/kedaluwarsa, barang diserahkan, pesanan selesai, dibatalkan) → menuju detail pesanan (`pesanan.html`).
+   - **Order Setor** (order masuk ke mitra, diterima/ditolak, jadwal penjemputan, hasil timbang & nilai bayar, selesai) → menuju detail order setor (`setor-status.html` / `proses-order-setor.html`).
+   - **Hasil Verifikasi Mitra** (disetujui/ditolak beserta catatan admin) → menuju pengaturan mitra (`pengaturan-mitra.html`).
+   - **Hasil Laporan & Sengketa** (laporan ditindak, putusan sengketa, atau diabaikan) → menuju riwayat laporan / detail terkait.
+2. **Indikator belum dibaca**:
+   - Badge jumlah notifikasi belum dibaca tampil pada ikon lonceng (`beranda.html`) dan pill header (`notifikasi.html`), serta otomatis diperbarui saat notifikasi ditandai dibaca.
+   - Perbedaan visual yang jelas antara belum dibaca (latar `loop-soft/60`, titik hijau, judul tebal) dan sudah dibaca (kartu putih bersih).
+3. **Aksi baca & buka objek**:
+   - Ketuk notifikasi menandai dibaca dan membuka objek terkait; tersedia pula aksi "Tandai dibaca" per item dan "Tandai semua" di header.
+4. **Filter & State**:
+   - Filter chip (`?kat=semua|belum|tawaran|pesanan|setor|mitra`), pengelompokan per tanggal, serta dukungan `?state=empty`, `?state=loading`, dan `?state=error`.

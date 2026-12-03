@@ -11,6 +11,7 @@ use App\Models\WilayahKabupaten;
 use App\Models\WilayahKecamatan;
 use App\Models\WilayahKelurahan;
 use App\Services\MidtransService;
+use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -162,6 +163,7 @@ class OrderController extends Controller
         }
 
         $order->load(['listing.primaryPhoto', 'payment', 'seller.profile', 'buyer.profile']);
+        app(NotificationService::class)->pesananDibuat($order);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -304,6 +306,7 @@ class OrderController extends Controller
         });
 
         $order->refresh();
+        app(NotificationService::class)->pesananDiserahkan($order);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -344,7 +347,9 @@ class OrderController extends Controller
             return back()->withErrors(['order' => 'Pesanan belum diserahkan oleh penjual.']);
         }
 
-        DB::transaction(function () use ($order) {
+        $berubahSelesai = false;
+
+        DB::transaction(function () use ($order, &$berubahSelesai) {
             $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
             if ($order->status !== Order::STATUS_DISERAHKAN) {
                 return;
@@ -353,6 +358,8 @@ class OrderController extends Controller
                 'status' => Order::STATUS_SELESAI,
                 'buyer_confirmed_at' => now(),
             ]);
+
+            $berubahSelesai = true;
 
             // Status barang berubah menjadi terjual
             $order->listing?->update(['status' => Listing::TERJUAL]);
@@ -374,6 +381,9 @@ class OrderController extends Controller
         });
 
         $order->refresh();
+        if ($berubahSelesai) {
+            app(NotificationService::class)->pesananSelesai($order, false);
+        }
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -434,6 +444,7 @@ class OrderController extends Controller
         });
 
         $order->refresh();
+        app(NotificationService::class)->pesananDibatalkan($order, $user);
 
         if ($request->expectsJson()) {
             return response()->json([

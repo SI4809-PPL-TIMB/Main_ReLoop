@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>ReLoop · Notifikasi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="js/config.js"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="bg-[#e9ebe8] text-ink antialiased">
+<!--
+  11.2.1 · Desain UI/UX Notifikasi Dalam Aplikasi (Sprint 2 · Minggu 2).
+  Kriteria penerimaan:
+  1. Mencakup kategori: tawaran, pesanan, pembayaran, order setor, hasil verifikasi mitra, dan hasil laporan.
+  2. Menampilkan jumlah notifikasi belum dibaca di header & ikon lonceng.
+  3. Notifikasi dapat ditandai dibaca (satu per satu / semua sekaligus) dan membuka objek terkait.
+  4. Mendukung filter kategori & status baca, serta simulasi ?state=empty|loading|error.
+-->
+<div class="relative mx-auto min-h-screen max-w-[420px] overflow-x-hidden bg-white pb-24">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-20 border-b border-slate-200 bg-white">
+    <div class="flex items-center gap-3 px-4 py-3.5">
+      <a href="beranda.html" aria-label="Kembali" class="grid size-10 shrink-0 place-items-center rounded-full border border-slate-200 text-ink transition hover:bg-slate-50">
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </a>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2">
+          <h1 class="truncate text-xl font-bold text-ink">Notifikasi</h1>
+          <span id="unread-pill" class="rounded-full bg-loop px-2 py-0.5 text-[11px] font-bold text-ink">4 baru</span>
+        </div>
+      </div>
+      <button id="btn-mark-all" type="button" class="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-slate-50">
+        Tandai semua
+      </button>
+    </div>
+
+    <!-- Filter Chips -->
+    <nav aria-label="Filter notifikasi" data-seg="kat"
+         data-on="border-ink bg-ink text-white"
+         data-off="border-slate-200 bg-white text-slate-600"
+         class="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3">
+      <button type="button" value="semua" aria-pressed="true" class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold">Semua</button>
+      <button type="button" value="belum" class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold">Belum dibaca</button>
+      <button type="button" value="tawaran" class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold">Tawaran</button>
+      <button type="button" value="pesanan" class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold">Pesanan &amp; Bayar</button>
+      <button type="button" value="setor" class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold">Order Setor</button>
+      <button type="button" value="mitra" class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold">Mitra &amp; Laporan</button>
+    </nav>
+  </header>
+
+  <!-- State: Loading -->
+  <div data-state="loading" hidden data-skeleton="list" class="pt-4"></div>
+
+  <!-- State: Empty -->
+  <div data-state="empty" hidden
+       data-blank="Belum ada notifikasi"
+       data-desc="Perkembangan tawaran, pesanan, pembayaran, order setor, verifikasi mitra, dan laporan akan muncul di sini."
+       data-cta="Kembali ke Beranda"
+       data-href="beranda.html"></div>
+
+  <!-- State: Error -->
+  <div data-state="error" hidden
+       data-blank="Gagal memuat notifikasi"
+       data-desc="Periksa koneksi internetmu lalu coba muat ulang halaman ini."></div>
+
+  <!-- State: OK -->
+  <main data-state="ok" class="space-y-5 px-4 pt-4">
+
+    <!-- Pratinjau Ikon Lonceng -->
+    <section class="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-[#f7f8f5] px-4 py-3">
+      <div class="min-w-0">
+        <p class="text-xs font-semibold text-ink">Indikator lonceng aktif</p>
+        <p class="mt-0.5 text-[11px] text-slate-500">Ketuk notifikasi untuk menandai dibaca dan langsung membuka halamannya.</p>
+      </div>
+      <div class="relative grid size-10 shrink-0 place-items-center rounded-full border border-slate-200 bg-white" aria-label="Pratinjau ikon lonceng">
+        <svg class="size-5 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+        <span id="bell-count" class="absolute -right-1 -top-1 flex min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white ring-2 ring-white">4</span>
+      </div>
+    </section>
+
+    <!-- Grup: Hari ini -->
+    <section data-group class="space-y-2.5">
+      <h2 class="px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Hari ini</h2>
+      <ul class="space-y-2.5">
+
+        <!-- 1. Tawaran (Belum dibaca) -->
+        <li data-kat="semua belum tawaran" data-unread="true" class="notif-item rounded-2xl border border-loop bg-loop-soft/60 p-3.5 transition">
+          <div class="flex items-start gap-3">
+            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700" aria-hidden="true">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <a href="beranda.html" class="notif-link text-sm font-bold leading-snug text-ink hover:underline">Tawaran diterima penjual</a>
+                <span class="unread-dot mt-1.5 size-2 shrink-0 rounded-full bg-loop-dark" aria-label="Belum dibaca"></span>
+              </div>
+              <p class="mt-0.5 text-xs leading-relaxed text-slate-600">Tawaranmu Rp 320.000 untuk <strong>Kursi Kayu Jati</strong> diterima. Lanjut ke checkout sekarang.</p>
+              <div class="mt-2 flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
+                  <span class="rounded-full bg-white px-2 py-0.5 font-semibold text-slate-600 ring-1 ring-slate-200">Tawaran</span>
+                  <span>5 menit lalu</span>
+                </span>
+                <button type="button" class="btn-read text-[11px] font-semibold text-loop-dark hover:underline">Tandai dibaca</button>
+              </div>
+            </div>
+          </div>
+        </li>
+
+        <!-- 2. Pembayaran (Belum dibaca) -->
+        <li data-kat="semua belum pesanan" data-unread="true" class="notif-item rounded-2xl border border-loop bg-loop-soft/60 p-3.5 transition">
+          <div class="flex items-start gap-3">
+            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-100 text-brand-700" aria-hidden="true">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <a href="pesanan.html?step=1" class="notif-link text-sm font-bold leading-snug text-ink hover:underline">Pembayaran berhasil dikonfirmasi</a>
+                <span class="unread-dot mt-1.5 size-2 shrink-0 rounded-full bg-loop-dark" aria-label="Belum dibaca"></span>
+              </div>
+              <p class="mt-0.5 text-xs leading-relaxed text-slate-600">Pembayaran pesanan <strong>#RL-20261203-A8K2</strong> sebesar Rp 320.000 sudah diterima. Dana ditahan aman di ReLoop.</p>
+              <div class="mt-2 flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
+                  <span class="rounded-full bg-white px-2 py-0.5 font-semibold text-brand-700 ring-1 ring-brand-200">Pembayaran</span>
+                  <span>18 menit lalu</span>
+                </span>
+                <button type="button" class="btn-read text-[11px] font-semibold text-loop-dark hover:underline">Tandai dibaca</button>
+              </div>
+            </div>
+          </div>
+        </li>
+
+        <!-- 3. Order Setor (Belum dibaca) -->
+        <li data-kat="semua belum setor" data-unread="true" class="notif-item rounded-2xl border border-loop bg-loop-soft/60 p-3.5 transition">
+          <div class="flex items-start gap-3">
+            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-700" aria-hidden="true">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <a href="setor-status.html" class="notif-link text-sm font-bold leading-snug text-ink hover:underline">Jadwal penjemputan setoran diatur</a>
+                <span class="unread-dot mt-1.5 size-2 shrink-0 rounded-full bg-loop-dark" aria-label="Belum dibaca"></span>
+              </div>
+              <p class="mt-0.5 text-xs leading-relaxed text-slate-600"><strong>Lapak Hijau Lestari</strong> menjadwalkan penjemputan order <strong>#ST-20261203-M4P1</strong> hari ini pukul 14.00–17.00.</p>
+              <div class="mt-2 flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
+                  <span class="rounded-full bg-white px-2 py-0.5 font-semibold text-emerald-700 ring-1 ring-emerald-200">Order Setor</span>
+                  <span>1 jam lalu</span>
+                </span>
+                <button type="button" class="btn-read text-[11px] font-semibold text-loop-dark hover:underline">Tandai dibaca</button>
+              </div>
+            </div>
+          </div>
+        </li>
+
+        <!-- 4. Hasil Verifikasi Mitra (Belum dibaca) -->
+        <li data-kat="semua belum mitra" data-unread="true" class="notif-item rounded-2xl border border-loop bg-loop-soft/60 p-3.5 transition">
+          <div class="flex items-start gap-3">
+            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-sky-100 text-sky-700" aria-hidden="true">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <a href="pengaturan-mitra.html?status=terverifikasi" class="notif-link text-sm font-bold leading-snug text-ink hover:underline">Verifikasi mitra disetujui</a>
+                <span class="unread-dot mt-1.5 size-2 shrink-0 rounded-full bg-loop-dark" aria-label="Belum dibaca"></span>
+              </div>
+              <p class="mt-0.5 text-xs leading-relaxed text-slate-600">Selamat! <strong>Lapak Hijau Lestari</strong> kini terverifikasi dan sudah muncul di pencarian pengepul.</p>
+              <div class="mt-2 flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
+                  <span class="rounded-full bg-white px-2 py-0.5 font-semibold text-sky-700 ring-1 ring-sky-200">Verifikasi Mitra</span>
+                  <span>2 jam lalu</span>
+                </span>
+                <button type="button" class="btn-read text-[11px] font-semibold text-loop-dark hover:underline">Tandai dibaca</button>
+              </div>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Grup: Kemarin -->
+    <section data-group class="space-y-2.5">
+      <h2 class="px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Kemarin</h2>
+      <ul class="space-y-2.5">
+
+        <!-- 5. Pesanan (Sudah dibaca) -->
+        <li data-kat="semua pesanan" data-unread="false" class="notif-item rounded-2xl border border-slate-200 bg-white p-3.5 transition">
+          <div class="flex items-start gap-3">
+            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600" aria-hidden="true">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="M3 8v9l9 5 9-5V8"/><path d="M12 13v9"/></svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <a href="pesanan.html?step=2" class="notif-link text-sm font-semibold leading-snug text-slate-700 hover:underline">Barang telah diserahkan penjual</a>
+              </div>
+              <p class="mt-0.5 text-xs leading-relaxed text-slate-500">Penjual menandai <strong>Sepeda Lipat 20"</strong> sudah diserahkan. Konfirmasi penerimaan dalam 3 hari.</p>
+              <div class="mt-2 flex items-center gap-1.5 text-[11px] text-slate-400">
+                <span class="rounded-full bg-slate-50 px-2 py-0.5 font-medium text-slate-500 ring-1 ring-slate-200">Pesanan</span>
+                <span>Kemarin, 16:40</span>
+              </div>
+            </div>
+          </div>
+        </li>
+
+        <!-- 6. Hasil Laporan (Sudah dibaca) -->
+        <li data-kat="semua mitra" data-unread="false" class="notif-item rounded-2xl border border-slate-200 bg-white p-3.5 transition">
+          <div class="flex items-start gap-3">
+            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600" aria-hidden="true">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <a href="moderasi.html" class="notif-link text-sm font-semibold leading-snug text-slate-700 hover:underline">Laporanmu telah ditindak admin</a>
+              </div>
+              <p class="mt-0.5 text-xs leading-relaxed text-slate-500">Laporan barang melanggar ketentuan telah selesai ditinjau dan barang dinonaktifkan oleh tim moderasi.</p>
+              <div class="mt-2 flex items-center gap-1.5 text-[11px] text-slate-400">
+                <span class="rounded-full bg-slate-50 px-2 py-0.5 font-medium text-slate-500 ring-1 ring-slate-200">Laporan</span>
+                <span>Kemarin, 11:15</span>
+              </div>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Empty filter state -->
+    <div data-kat-empty hidden class="rounded-2xl border border-dashed border-slate-300 px-6 py-10 text-center">
+      <p class="font-semibold text-ink">Tidak ada notifikasi di kategori ini</p>
+      <p class="mt-1 text-xs text-slate-500">Semua notifikasi pada filter terpilih sudah dibaca atau belum tersedia.</p>
+    </div>
+
+  </main>
+</div>
+
+<nav id="bottom-nav" data-active="home"></nav>
+
+<script src="js/app.js"></script>
+<script>
+  // Simulasi interaktif tandai dibaca (satu item / semua item) pada mockup
+  function refreshUnreadCount() {
+    const unreadItems = document.querySelectorAll('.notif-item[data-unread="true"]');
+    const count = unreadItems.length;
+    const pill = document.getElementById('unread-pill');
+    const bell = document.getElementById('bell-count');
+    const btnAll = document.getElementById('btn-mark-all');
+
+    if (count > 0) {
+      pill.textContent = count + ' baru';
+      pill.hidden = false;
+      bell.textContent = count > 99 ? '99+' : String(count);
+      bell.hidden = false;
+      btnAll.disabled = false;
+      btnAll.classList.remove('opacity-40');
+    } else {
+      pill.hidden = true;
+      bell.hidden = true;
+      btnAll.disabled = true;
+      btnAll.classList.add('opacity-40');
+    }
+  }
+
+  function markItemRead(li) {
+    if (!li || li.dataset.unread !== 'true') return;
+    li.dataset.unread = 'false';
+    li.dataset.kat = li.dataset.kat.split(' ').filter((k) => k !== 'belum').join(' ');
+    li.classList.remove('border-loop', 'bg-loop-soft/60');
+    li.classList.add('border-slate-200', 'bg-white');
+    li.querySelector('.unread-dot')?.remove();
+    li.querySelector('.btn-read')?.remove();
+    const link = li.querySelector('.notif-link');
+    if (link) {
+      link.classList.remove('font-bold', 'text-ink');
+      link.classList.add('font-semibold', 'text-slate-700');
+    }
+    refreshUnreadCount();
+    applySegs();
+  }
+
+  document.querySelectorAll('.btn-read').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      markItemRead(btn.closest('.notif-item'));
+      toast('Notifikasi ditandai dibaca');
+    });
+  });
+
+  document.querySelectorAll('.notif-link').forEach((link) => {
+    link.addEventListener('click', () => {
+      markItemRead(link.closest('.notif-item'));
+    });
+  });
+
+  document.getElementById('btn-mark-all')?.addEventListener('click', () => {
+    document.querySelectorAll('.notif-item[data-unread="true"]').forEach(markItemRead);
+    toast('Semua notifikasi ditandai dibaca');
+  });
+
+  refreshUnreadCount();
+</script>
+</body>
+</html>
+

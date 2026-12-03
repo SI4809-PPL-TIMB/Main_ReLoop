@@ -158,7 +158,9 @@ class MidtransService
      */
     public function applyTransactionPayload(Order $order, array $payload): Order
     {
-        return DB::transaction(function () use ($order, $payload) {
+        $notify = null;
+
+        $result = DB::transaction(function () use ($order, $payload, &$notify) {
             $lockedOrder = Order::where('id', $order->id)->lockForUpdate()->first();
             if (! $lockedOrder) {
                 return $order;
@@ -208,6 +210,8 @@ class MidtransService
                     ]);
                 }
 
+                $notify = 'paid';
+
                 Log::info('Midtrans: Pesanan berhasil dibayar.', [
                     'order_id'       => $lockedOrder->order_number,
                     'transaction_id' => $transactionId,
@@ -233,6 +237,7 @@ class MidtransService
 
                     // Buka kembali barang menjadi aktif agar bisa dibeli pengguna lain
                     $lockedOrder->listing()->update(['status' => Listing::AKTIF]);
+                    $notify = 'kedaluwarsa';
 
                     Log::info('Midtrans: Pesanan kedaluwarsa, barang dibuka kembali.', [
                         'order_id'   => $lockedOrder->order_number,
@@ -260,6 +265,7 @@ class MidtransService
 
                     // Buka kembali barang menjadi aktif
                     $lockedOrder->listing()->update(['status' => Listing::AKTIF]);
+                    $notify = 'gagal';
 
                     Log::info('Midtrans: Pesanan dibatalkan/ditolak, barang dibuka kembali.', [
                         'order_id'   => $lockedOrder->order_number,
@@ -284,6 +290,17 @@ class MidtransService
 
             return $lockedOrder;
         });
+
+        if ($notify) {
+            $notifier = app(NotificationService::class);
+            if ($notify === 'paid') {
+                $notifier->pembayaranBerhasil($result);
+            } else {
+                $notifier->pembayaranGagalAtauKedaluwarsa($result, $notify);
+            }
+        }
+
+        return $result;
     }
 
     /**
