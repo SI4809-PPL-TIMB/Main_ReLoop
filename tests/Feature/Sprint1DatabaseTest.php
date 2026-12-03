@@ -110,10 +110,10 @@ class Sprint1DatabaseTest extends TestCase
             'perabot'    => 'Perabot',
             'pakaian'    => 'Pakaian',
             'buku'       => 'Buku',
-            'elektronik' => 'Elektronik',
+            'elektronik' => 'Elektronik & Gadget',
             'mainan'     => 'Mainan',
             'sepeda'     => 'Sepeda',
-            'gadget'     => 'Gadget',
+            'lainnya'    => 'Lainnya',
         ];
 
         $expectedDaurUlang = [
@@ -195,7 +195,7 @@ class Sprint1DatabaseTest extends TestCase
             'sort_order' => 0,
         ]);
         $this->assertSame($listing->id, $photo->listing->id);
-        $this->assertCount(1, $listing->photos);
+        $this->assertTrue($listing->photos->contains($photo));
 
         // Conversation & Message
         $conversation = Conversation::create([

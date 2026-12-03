@@ -64,12 +64,15 @@ class CategoryMasterTest extends TestCase
         $this->assertSame(5, Category::daurUlang()->count());
         $this->assertSame(12, Category::count());
 
-        $expectedBekas = ['perabot', 'pakaian', 'buku', 'elektronik', 'mainan', 'sepeda', 'gadget'];
+        $expectedBekas = ['perabot', 'pakaian', 'buku', 'elektronik', 'mainan', 'sepeda', 'lainnya'];
         foreach ($expectedBekas as $slug) {
             $cat = Category::where('slug', $slug)->first();
             $this->assertNotNull($cat, "Kategori {$slug} tidak ditemukan.");
             $this->assertSame(Category::TYPE_BEKAS, $cat->type);
         }
+
+        $this->assertDatabaseHas('categories', ['slug' => 'elektronik', 'name' => 'Elektronik & Gadget']);
+        $this->assertDatabaseMissing('categories', ['slug' => 'gadget']);
 
         $expectedSampah = ['plastik', 'kertas', 'logam', 'kaca', 'elektronik-bekas'];
         foreach ($expectedSampah as $slug) {
@@ -123,6 +126,7 @@ class CategoryMasterTest extends TestCase
         Livewire::test(CategorySelect::class)
             ->assertSee('Perabot')
             ->assertSee('Pakaian')
+            ->assertSee('Elektronik & Gadget')
             ->call('selectCategory', $perabot->id)
             ->assertSet('selectedCategoryId', $perabot->id)
             ->assertDispatched('category-selected')
@@ -145,6 +149,8 @@ class CategoryMasterTest extends TestCase
             ->assertSee('Semua')
             ->assertSee('Barang Bekas')
             ->assertSee('Sampah Daur Ulang')
+            ->assertSee('Elektronik & Gadget')
+            ->assertSee('Elektronik bekas')
             ->call('setType', Category::TYPE_DAUR_ULANG)
             ->assertSet('activeType', Category::TYPE_DAUR_ULANG)
             ->assertSee('Plastik')

@@ -25,6 +25,18 @@ class DatabaseSeeder extends Seeder
 
         // 2. Akun demo
         $this->seedDemoAccounts();
+
+        // 3. Barang dummy milik akun penjual
+        $this->call([
+            ListingSeeder::class,
+            BarangDemoSeeder::class,
+        ]);
+
+        // 4. Pesanan demo untuk testing alur kelola pesanan (7.2)
+        $this->call(OrderSeeder::class);
+
+        // 5. Data simulasi pengepul: akun, harga, area, jam (8.2 · docs/DataDemoPengepul.md)
+        $this->call(MitraPengepulSeeder::class);
     }
 
     private function seedDemoAccounts(): void
@@ -36,14 +48,14 @@ class DatabaseSeeder extends Seeder
         // -----------------------------------------------
         // Akun Demo Pembeli
         // -----------------------------------------------
-        $buyer = User::create([
+        $buyer = User::firstOrCreate(['email' => 'pembeli@reloop.test'], [
             'name'     => 'Demo Pembeli',
             'email'    => 'pembeli@reloop.test',
             'phone'    => '081200000001',
             'password' => Hash::make('password'),
             'email_verified_at' => now(),
         ]);
-        Profile::create([
+        Profile::firstOrCreate(['user_id' => $buyer->id], [
             'user_id'      => $buyer->id,
             'kelurahan_id' => $kelBeji?->id,
             'bio'          => 'Akun demo untuk role pembeli di ReLoop.',
@@ -57,14 +69,14 @@ class DatabaseSeeder extends Seeder
         // -----------------------------------------------
         // Akun Demo Penjual
         // -----------------------------------------------
-        $seller = User::create([
+        $seller = User::firstOrCreate(['email' => 'penjual@reloop.test'], [
             'name'     => 'Demo Penjual',
             'email'    => 'penjual@reloop.test',
             'phone'    => '081200000002',
             'password' => Hash::make('password'),
             'email_verified_at' => now(),
         ]);
-        Profile::create([
+        Profile::firstOrCreate(['user_id' => $seller->id], [
             'user_id'      => $seller->id,
             'kelurahan_id' => $kelBogorTengah?->id,
             'bio'          => 'Akun demo untuk role penjual di ReLoop.',
@@ -77,13 +89,23 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // -----------------------------------------------
+        // 8.1 · Akun Demo Admin (akun pengepul ada di MitraPengepulSeeder)
+        // -----------------------------------------------
+        $admin = User::firstOrCreate(['email' => 'admin@reloop.test'], [
+            'name'     => 'Demo Admin',
+            'password' => Hash::make('password'),
+        ]);
+        // role & email_verified_at tidak fillable, jadi diisi terpisah
+        $admin->forceFill(['role' => User::ADMIN, 'email_verified_at' => $admin->email_verified_at ?? now()])->save();
+
+        // -----------------------------------------------
         // Contoh listing dari penjual demo
         // -----------------------------------------------
         $catElektronik = Category::where('slug', 'elektronik')->first();
         $catBuku       = Category::where('slug', 'buku')->first();
 
         if ($catElektronik) {
-            Listing::create([
+            $laptop = Listing::firstOrCreate(['user_id' => $seller->id, 'title' => 'Laptop Bekas ASUS VivoBook 14 — Mulus'], [
                 'user_id'       => $seller->id,
                 'category_id'   => $catElektronik->id,
                 'kelurahan_id'  => $kelBogorTengah?->id,
@@ -96,10 +118,11 @@ class DatabaseSeeder extends Seeder
                 'status'        => 'aktif',
                 'published_at'  => now(),
             ]);
+            DemoListingPhotos::attach($laptop, 'laptop-asus');
         }
 
         if ($catBuku) {
-            Listing::create([
+            $books = Listing::firstOrCreate(['user_id' => $seller->id, 'title' => 'Paket Buku Pemrograman Laravel & Vue.js'], [
                 'user_id'       => $seller->id,
                 'category_id'   => $catBuku->id,
                 'kelurahan_id'  => $kelBogorTengah?->id,
@@ -112,6 +135,7 @@ class DatabaseSeeder extends Seeder
                 'status'        => 'aktif',
                 'published_at'  => now(),
             ]);
+            DemoListingPhotos::attach($books, 'buku-pelajaran');
         }
 
         $this->command->info('✅ Akun demo berhasil dibuat:');
@@ -120,6 +144,8 @@ class DatabaseSeeder extends Seeder
             [
                 ['Pembeli', 'pembeli@reloop.test', 'password'],
                 ['Penjual', 'penjual@reloop.test', 'password'],
+                ['Admin', 'admin@reloop.test', 'password'],
+                ['Pengepul', 'pengepul@reloop.test', 'password'],
             ]
         );
     }

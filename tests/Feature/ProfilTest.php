@@ -56,6 +56,20 @@ class ProfilTest extends TestCase
         $response->assertSee('Keluar dari Reloop?');
     }
 
+    public function test_kartu_level_hanya_untuk_pengguna(): void
+    {
+        $this->actingAs($this->user)->get('/profil')->assertOk()->assertSee('Level dan pencapaian');
+
+        $admin = User::factory()->create();
+        $admin->forceFill(['role' => User::ADMIN])->save();
+        $this->actingAs($admin)->get('/profil')->assertOk()
+            ->assertDontSee('Level dan pencapaian')->assertSee('Aturan streak');
+
+        $mitra = User::factory()->create();
+        $mitra->forceFill(['role' => User::PENGEPUL])->save();
+        $this->actingAs($mitra)->get('/profil')->assertOk()->assertDontSee('Level dan pencapaian');
+    }
+
     public function test_halaman_form_ubah_profil_dapat_diakses_oleh_pengguna_login(): void
     {
         $response = $this->actingAs($this->user)->get('/profil/ubah');
