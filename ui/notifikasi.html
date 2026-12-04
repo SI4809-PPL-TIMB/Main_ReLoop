@@ -13,43 +13,34 @@
 </head>
 <body class="bg-[#e9ebe8] text-ink antialiased">
 <!--
-  11.2.1 · Desain UI/UX Notifikasi Dalam Aplikasi (Sprint 2 · Minggu 2).
-  Kriteria penerimaan:
-  1. Mencakup kategori: tawaran, pesanan, pembayaran, order setor, hasil verifikasi mitra, dan hasil laporan.
-  2. Menampilkan jumlah notifikasi belum dibaca di header & ikon lonceng.
-  3. Notifikasi dapat ditandai dibaca (satu per satu / semua sekaligus) dan membuka objek terkait.
-  4. Mendukung filter kategori & status baca, serta simulasi ?state=empty|loading|error.
+  11.2.1 · Desain UI/UX Notifikasi Dalam Aplikasi (selaras dengan pola flat list ReLoop).
 -->
-<div class="relative mx-auto min-h-screen max-w-[420px] overflow-x-hidden bg-white pb-24">
+<div class="relative mx-auto min-h-screen max-w-[420px] overflow-x-hidden bg-white pb-10">
 
   <!-- Sticky Header -->
-  <header class="sticky top-0 z-20 border-b border-slate-200 bg-white">
-    <div class="flex items-center gap-3 px-4 py-3.5">
+  <header class="sticky top-0 z-20 bg-white">
+    <div class="flex items-center gap-3 px-4 pb-3 pt-5">
       <a href="beranda.html" aria-label="Kembali" class="grid size-10 shrink-0 place-items-center rounded-full border border-slate-200 text-ink transition hover:bg-slate-50">
         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
       </a>
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-2">
-          <h1 class="truncate text-xl font-bold text-ink">Notifikasi</h1>
-          <span id="unread-pill" class="rounded-full bg-loop px-2 py-0.5 text-[11px] font-bold text-ink">4 baru</span>
-        </div>
-      </div>
-      <button id="btn-mark-all" type="button" class="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-slate-50">
-        Tandai semua
+      <h1 class="flex-1 truncate text-xl font-bold text-ink">Notifikasi</h1>
+      <button id="btn-mark-all" type="button" class="shrink-0 text-sm font-semibold text-brand-600 transition hover:text-brand-700">
+        Tandai semua dibaca
       </button>
     </div>
 
     <!-- Filter Chips -->
     <nav aria-label="Filter notifikasi" data-seg="kat"
-         data-on="border-ink bg-ink text-white"
-         data-off="border-slate-200 bg-white text-slate-600"
-         class="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3">
-      <button type="button" value="semua" aria-pressed="true" class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold">Semua</button>
-      <button type="button" value="belum" class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold">Belum dibaca</button>
-      <button type="button" value="tawaran" class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold">Tawaran</button>
-      <button type="button" value="pesanan" class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold">Pesanan &amp; Bayar</button>
-      <button type="button" value="setor" class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold">Order Setor</button>
-      <button type="button" value="mitra" class="shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold">Mitra &amp; Laporan</button>
+         data-on="bg-ink font-semibold text-white"
+         data-off="bg-slate-100 font-medium text-ink"
+         class="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3 pt-1">
+      <button type="button" value="semua" aria-pressed="true" class="shrink-0 rounded-full px-4 py-2 text-sm">Semua</button>
+      <button type="button" value="transaksi" class="shrink-0 rounded-full px-4 py-2 text-sm">Transaksi</button>
+      <button type="button" value="pesan" class="shrink-0 rounded-full px-4 py-2 text-sm">Pesan</button>
+      <button type="button" value="setor" class="shrink-0 rounded-full px-4 py-2 text-sm">Setor</button>
+      <button type="button" value="streak" class="shrink-0 rounded-full px-4 py-2 text-sm">Streak</button>
+      <button type="button" value="mitra" class="shrink-0 rounded-full px-4 py-2 text-sm">Mitra</button>
+      <button type="button" value="laporan" class="shrink-0 rounded-full px-4 py-2 text-sm">Laporan</button>
     </nav>
   </header>
 
@@ -69,237 +60,179 @@
        data-desc="Periksa koneksi internetmu lalu coba muat ulang halaman ini."></div>
 
   <!-- State: OK -->
-  <main data-state="ok" class="space-y-5 px-4 pt-4">
-
-    <!-- Pratinjau Ikon Lonceng -->
-    <section class="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-[#f7f8f5] px-4 py-3">
-      <div class="min-w-0">
-        <p class="text-xs font-semibold text-ink">Indikator lonceng aktif</p>
-        <p class="mt-0.5 text-[11px] text-slate-500">Ketuk notifikasi untuk menandai dibaca dan langsung membuka halamannya.</p>
-      </div>
-      <div class="relative grid size-10 shrink-0 place-items-center rounded-full border border-slate-200 bg-white" aria-label="Pratinjau ikon lonceng">
-        <svg class="size-5 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
-        <span id="bell-count" class="absolute -right-1 -top-1 flex min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white ring-2 ring-white">4</span>
-      </div>
-    </section>
+  <main data-state="ok">
 
     <!-- Grup: Hari ini -->
-    <section data-group class="space-y-2.5">
-      <h2 class="px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Hari ini</h2>
-      <ul class="space-y-2.5">
+    <section data-group>
+      <h2 class="px-4 pb-2 pt-3 text-xs font-medium text-slate-400">Hari ini</h2>
+      <ul class="divide-y divide-slate-100/80">
 
-        <!-- 1. Tawaran (Belum dibaca) -->
-        <li data-kat="semua belum tawaran" data-unread="true" class="notif-item rounded-2xl border border-loop bg-loop-soft/60 p-3.5 transition">
-          <div class="flex items-start gap-3">
-            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700" aria-hidden="true">
-              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>
+        <li data-kat="semua transaksi pesan" data-unread="true" class="notif-item">
+          <a href="beranda.html" class="notif-row flex items-start gap-3 bg-loop-soft/75 px-4 py-3.5 transition hover:bg-loop-soft">
+            <span class="grid size-11 shrink-0 place-items-center rounded-full bg-slate-200/80 text-slate-600" aria-hidden="true">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>
             </span>
             <div class="min-w-0 flex-1">
               <div class="flex items-start justify-between gap-2">
-                <a href="beranda.html" class="notif-link text-sm font-bold leading-snug text-ink hover:underline">Tawaran diterima penjual</a>
-                <span class="unread-dot mt-1.5 size-2 shrink-0 rounded-full bg-loop-dark" aria-label="Belum dibaca"></span>
-              </div>
-              <p class="mt-0.5 text-xs leading-relaxed text-slate-600">Tawaranmu Rp 320.000 untuk <strong>Kursi Kayu Jati</strong> diterima. Lanjut ke checkout sekarang.</p>
-              <div class="mt-2 flex items-center justify-between gap-2">
-                <span class="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
-                  <span class="rounded-full bg-white px-2 py-0.5 font-semibold text-slate-600 ring-1 ring-slate-200">Tawaran</span>
-                  <span>5 menit lalu</span>
+                <p class="text-[15px] font-bold leading-snug text-ink">Tawaran diterima</p>
+                <span class="flex shrink-0 items-center gap-2 pt-0.5">
+                  <span class="text-xs tabular-nums text-slate-400">13.20</span>
+                  <span class="unread-dot size-2 shrink-0 rounded-full bg-loop" aria-label="Belum dibaca"></span>
                 </span>
-                <button type="button" class="btn-read text-[11px] font-semibold text-loop-dark hover:underline">Tandai dibaca</button>
               </div>
+              <p class="mt-0.5 text-[13px] leading-snug text-slate-500">Siti Rahma menerima tawaranmu Rp 320.000 untuk Kursi Kayu Jati Ukir.</p>
             </div>
-          </div>
+          </a>
         </li>
 
-        <!-- 2. Pembayaran (Belum dibaca) -->
-        <li data-kat="semua belum pesanan" data-unread="true" class="notif-item rounded-2xl border border-loop bg-loop-soft/60 p-3.5 transition">
-          <div class="flex items-start gap-3">
-            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-100 text-brand-700" aria-hidden="true">
-              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        <li data-kat="semua transaksi pesan" data-unread="true" class="notif-item">
+          <a href="beranda.html" class="notif-row flex items-start gap-3 bg-loop-soft/75 px-4 py-3.5 transition hover:bg-loop-soft">
+            <span class="grid size-11 shrink-0 place-items-center rounded-full bg-slate-200/80 text-slate-600" aria-hidden="true">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>
             </span>
             <div class="min-w-0 flex-1">
               <div class="flex items-start justify-between gap-2">
-                <a href="pesanan.html?step=1" class="notif-link text-sm font-bold leading-snug text-ink hover:underline">Pembayaran berhasil dikonfirmasi</a>
-                <span class="unread-dot mt-1.5 size-2 shrink-0 rounded-full bg-loop-dark" aria-label="Belum dibaca"></span>
-              </div>
-              <p class="mt-0.5 text-xs leading-relaxed text-slate-600">Pembayaran pesanan <strong>#RL-20261203-A8K2</strong> sebesar Rp 320.000 sudah diterima. Dana ditahan aman di ReLoop.</p>
-              <div class="mt-2 flex items-center justify-between gap-2">
-                <span class="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
-                  <span class="rounded-full bg-white px-2 py-0.5 font-semibold text-brand-700 ring-1 ring-brand-200">Pembayaran</span>
-                  <span>18 menit lalu</span>
+                <p class="text-[15px] font-bold leading-snug text-ink">Tawaran baru</p>
+                <span class="flex shrink-0 items-center gap-2 pt-0.5">
+                  <span class="text-xs tabular-nums text-slate-400">11.05</span>
+                  <span class="unread-dot size-2 shrink-0 rounded-full bg-loop" aria-label="Belum dibaca"></span>
                 </span>
-                <button type="button" class="btn-read text-[11px] font-semibold text-loop-dark hover:underline">Tandai dibaca</button>
               </div>
+              <p class="mt-0.5 text-[13px] leading-snug text-slate-500">Dika menawar Sepeda Lipat Polygon Rp 380.000. Jawab dalam 24 jam.</p>
             </div>
-          </div>
+          </a>
         </li>
 
-        <!-- 3. Order Setor (Belum dibaca) -->
-        <li data-kat="semua belum setor" data-unread="true" class="notif-item rounded-2xl border border-loop bg-loop-soft/60 p-3.5 transition">
-          <div class="flex items-start gap-3">
-            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-700" aria-hidden="true">
-              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg>
+        <li data-kat="semua transaksi" data-unread="true" class="notif-item">
+          <a href="pesanan.html?step=1" class="notif-row flex items-start gap-3 bg-loop-soft/75 px-4 py-3.5 transition hover:bg-loop-soft">
+            <span class="grid size-11 shrink-0 place-items-center rounded-full bg-slate-200/80 text-slate-600" aria-hidden="true">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
             </span>
             <div class="min-w-0 flex-1">
               <div class="flex items-start justify-between gap-2">
-                <a href="setor-status.html" class="notif-link text-sm font-bold leading-snug text-ink hover:underline">Jadwal penjemputan setoran diatur</a>
-                <span class="unread-dot mt-1.5 size-2 shrink-0 rounded-full bg-loop-dark" aria-label="Belum dibaca"></span>
-              </div>
-              <p class="mt-0.5 text-xs leading-relaxed text-slate-600"><strong>Lapak Hijau Lestari</strong> menjadwalkan penjemputan order <strong>#ST-20261203-M4P1</strong> hari ini pukul 14.00–17.00.</p>
-              <div class="mt-2 flex items-center justify-between gap-2">
-                <span class="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
-                  <span class="rounded-full bg-white px-2 py-0.5 font-semibold text-emerald-700 ring-1 ring-emerald-200">Order Setor</span>
-                  <span>1 jam lalu</span>
+                <p class="text-[15px] font-bold leading-snug text-ink">Pembayaran berhasil</p>
+                <span class="flex shrink-0 items-center gap-2 pt-0.5">
+                  <span class="text-xs tabular-nums text-slate-400">10.05</span>
+                  <span class="unread-dot size-2 shrink-0 rounded-full bg-loop" aria-label="Belum dibaca"></span>
                 </span>
-                <button type="button" class="btn-read text-[11px] font-semibold text-loop-dark hover:underline">Tandai dibaca</button>
               </div>
+              <p class="mt-0.5 text-[13px] leading-snug text-slate-500">Rp 320.000 ditahan Reloop sampai kamu konfirmasi barang diterima.</p>
             </div>
-          </div>
+          </a>
         </li>
 
-        <!-- 4. Hasil Verifikasi Mitra (Belum dibaca) -->
-        <li data-kat="semua belum mitra" data-unread="true" class="notif-item rounded-2xl border border-loop bg-loop-soft/60 p-3.5 transition">
-          <div class="flex items-start gap-3">
-            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-sky-100 text-sky-700" aria-hidden="true">
-              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+        <li data-kat="semua mitra" data-unread="true" class="notif-item">
+          <a href="pengaturan-mitra.html?status=terverifikasi" class="notif-row flex items-start gap-3 bg-loop-soft/75 px-4 py-3.5 transition hover:bg-loop-soft">
+            <span class="grid size-11 shrink-0 place-items-center rounded-full bg-slate-200/80 text-slate-600" aria-hidden="true">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
             </span>
             <div class="min-w-0 flex-1">
               <div class="flex items-start justify-between gap-2">
-                <a href="pengaturan-mitra.html?status=terverifikasi" class="notif-link text-sm font-bold leading-snug text-ink hover:underline">Verifikasi mitra disetujui</a>
-                <span class="unread-dot mt-1.5 size-2 shrink-0 rounded-full bg-loop-dark" aria-label="Belum dibaca"></span>
-              </div>
-              <p class="mt-0.5 text-xs leading-relaxed text-slate-600">Selamat! <strong>Lapak Hijau Lestari</strong> kini terverifikasi dan sudah muncul di pencarian pengepul.</p>
-              <div class="mt-2 flex items-center justify-between gap-2">
-                <span class="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
-                  <span class="rounded-full bg-white px-2 py-0.5 font-semibold text-sky-700 ring-1 ring-sky-200">Verifikasi Mitra</span>
-                  <span>2 jam lalu</span>
+                <p class="text-[15px] font-bold leading-snug text-ink">Verifikasi mitra disetujui</p>
+                <span class="flex shrink-0 items-center gap-2 pt-0.5">
+                  <span class="text-xs tabular-nums text-slate-400">09.40</span>
+                  <span class="unread-dot size-2 shrink-0 rounded-full bg-loop" aria-label="Belum dibaca"></span>
                 </span>
-                <button type="button" class="btn-read text-[11px] font-semibold text-loop-dark hover:underline">Tandai dibaca</button>
               </div>
+              <p class="mt-0.5 text-[13px] leading-snug text-slate-500">Bank Sampah Hijau Lestari kini terverifikasi dan muncul di pencarian pengepul.</p>
             </div>
-          </div>
+          </a>
         </li>
       </ul>
     </section>
 
     <!-- Grup: Kemarin -->
-    <section data-group class="space-y-2.5">
-      <h2 class="px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Kemarin</h2>
-      <ul class="space-y-2.5">
+    <section data-group>
+      <h2 class="px-4 pb-2 pt-3 text-xs font-medium text-slate-400">Kemarin</h2>
+      <ul class="divide-y divide-slate-100/80">
 
-        <!-- 5. Pesanan (Sudah dibaca) -->
-        <li data-kat="semua pesanan" data-unread="false" class="notif-item rounded-2xl border border-slate-200 bg-white p-3.5 transition">
-          <div class="flex items-start gap-3">
-            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600" aria-hidden="true">
-              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="M3 8v9l9 5 9-5V8"/><path d="M12 13v9"/></svg>
+        <li data-kat="semua setor" data-unread="false" class="notif-item">
+          <a href="setor-status.html" class="notif-row flex items-start gap-3 bg-white px-4 py-3.5 transition hover:bg-slate-50">
+            <span class="grid size-11 shrink-0 place-items-center rounded-full bg-slate-200/80 text-slate-600" aria-hidden="true">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg>
             </span>
             <div class="min-w-0 flex-1">
               <div class="flex items-start justify-between gap-2">
-                <a href="pesanan.html?step=2" class="notif-link text-sm font-semibold leading-snug text-slate-700 hover:underline">Barang telah diserahkan penjual</a>
+                <p class="text-[15px] font-bold leading-snug text-ink">Setoran sudah ditimbang</p>
+                <span class="shrink-0 pt-0.5 text-xs tabular-nums text-slate-400">16.30</span>
               </div>
-              <p class="mt-0.5 text-xs leading-relaxed text-slate-500">Penjual menandai <strong>Sepeda Lipat 20"</strong> sudah diserahkan. Konfirmasi penerimaan dalam 3 hari.</p>
-              <div class="mt-2 flex items-center gap-1.5 text-[11px] text-slate-400">
-                <span class="rounded-full bg-slate-50 px-2 py-0.5 font-medium text-slate-500 ring-1 ring-slate-200">Pesanan</span>
-                <span>Kemarin, 16:40</span>
-              </div>
+              <p class="mt-0.5 text-[13px] leading-snug text-slate-500">Bank Sampah Hijau Lestari: plastik 4,3 kg, nilai bayar Rp 25.850.</p>
             </div>
-          </div>
+          </a>
         </li>
 
-        <!-- 6. Hasil Laporan (Sudah dibaca) -->
-        <li data-kat="semua mitra" data-unread="false" class="notif-item rounded-2xl border border-slate-200 bg-white p-3.5 transition">
-          <div class="flex items-start gap-3">
-            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600" aria-hidden="true">
-              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        <li data-kat="semua transaksi" data-unread="false" class="notif-item">
+          <a href="pesanan.html?step=2" class="notif-row flex items-start gap-3 bg-white px-4 py-3.5 transition hover:bg-slate-50">
+            <span class="grid size-11 shrink-0 place-items-center rounded-full bg-slate-200/80 text-slate-600" aria-hidden="true">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="M3 8v9l9 5 9-5V8"/><path d="M12 13v9"/></svg>
             </span>
             <div class="min-w-0 flex-1">
               <div class="flex items-start justify-between gap-2">
-                <a href="moderasi.html" class="notif-link text-sm font-semibold leading-snug text-slate-700 hover:underline">Laporanmu telah ditindak admin</a>
+                <p class="text-[15px] font-bold leading-snug text-ink">Pesanan diserahkan</p>
+                <span class="shrink-0 pt-0.5 text-xs tabular-nums text-slate-400">09.12</span>
               </div>
-              <p class="mt-0.5 text-xs leading-relaxed text-slate-500">Laporan barang melanggar ketentuan telah selesai ditinjau dan barang dinonaktifkan oleh tim moderasi.</p>
-              <div class="mt-2 flex items-center gap-1.5 text-[11px] text-slate-400">
-                <span class="rounded-full bg-slate-50 px-2 py-0.5 font-medium text-slate-500 ring-1 ring-slate-200">Laporan</span>
-                <span>Kemarin, 11:15</span>
-              </div>
+              <p class="mt-0.5 text-[13px] leading-snug text-slate-500">Kursi Kayu Jati Ukir sudah diserahkan penjual. Konfirmasi dalam 3 hari.</p>
             </div>
-          </div>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Grup: Minggu ini -->
+    <section data-group>
+      <h2 class="px-4 pb-2 pt-3 text-xs font-medium text-slate-400">Minggu ini</h2>
+      <ul class="divide-y divide-slate-100/80">
+        <li data-kat="semua laporan" data-unread="false" class="notif-item">
+          <a href="moderasi.html" class="notif-row flex items-start gap-3 bg-white px-4 py-3.5 transition hover:bg-slate-50">
+            <span class="grid size-11 shrink-0 place-items-center rounded-full bg-slate-200/80 text-slate-600" aria-hidden="true">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-[15px] font-bold leading-snug text-ink">Laporanmu telah ditindak</p>
+                <span class="shrink-0 pt-0.5 text-xs tabular-nums text-slate-400">18 Okt</span>
+              </div>
+              <p class="mt-0.5 text-[13px] leading-snug text-slate-500">Barang melanggar ketentuan telah dinonaktifkan oleh tim moderasi.</p>
+            </div>
+          </a>
         </li>
       </ul>
     </section>
 
     <!-- Empty filter state -->
-    <div data-kat-empty hidden class="rounded-2xl border border-dashed border-slate-300 px-6 py-10 text-center">
+    <div data-kat-empty hidden class="mx-4 mt-6 rounded-2xl border border-dashed border-slate-300 px-6 py-10 text-center">
       <p class="font-semibold text-ink">Tidak ada notifikasi di kategori ini</p>
-      <p class="mt-1 text-xs text-slate-500">Semua notifikasi pada filter terpilih sudah dibaca atau belum tersedia.</p>
+      <p class="mt-1 text-xs text-slate-500">Belum ada notifikasi pada filter terpilih.</p>
     </div>
-
   </main>
 </div>
 
-<nav id="bottom-nav" data-active="home"></nav>
-
 <script src="js/app.js"></script>
 <script>
-  // Simulasi interaktif tandai dibaca (satu item / semua item) pada mockup
-  function refreshUnreadCount() {
-    const unreadItems = document.querySelectorAll('.notif-item[data-unread="true"]');
-    const count = unreadItems.length;
-    const pill = document.getElementById('unread-pill');
-    const bell = document.getElementById('bell-count');
-    const btnAll = document.getElementById('btn-mark-all');
-
-    if (count > 0) {
-      pill.textContent = count + ' baru';
-      pill.hidden = false;
-      bell.textContent = count > 99 ? '99+' : String(count);
-      bell.hidden = false;
-      btnAll.disabled = false;
-      btnAll.classList.remove('opacity-40');
-    } else {
-      pill.hidden = true;
-      bell.hidden = true;
-      btnAll.disabled = true;
-      btnAll.classList.add('opacity-40');
-    }
+  const btnAll = document.getElementById('btn-mark-all');
+  function syncMarkAllButton() {
+    const hasUnread = document.querySelectorAll('.notif-item[data-unread="true"]').length > 0;
+    btnAll.disabled = !hasUnread;
+    btnAll.classList.toggle('text-brand-600', hasUnread);
+    btnAll.classList.toggle('text-slate-300', !hasUnread);
   }
-
   function markItemRead(li) {
     if (!li || li.dataset.unread !== 'true') return;
     li.dataset.unread = 'false';
-    li.dataset.kat = li.dataset.kat.split(' ').filter((k) => k !== 'belum').join(' ');
-    li.classList.remove('border-loop', 'bg-loop-soft/60');
-    li.classList.add('border-slate-200', 'bg-white');
+    const row = li.querySelector('.notif-row');
+    row?.classList.remove('bg-loop-soft/75', 'hover:bg-loop-soft');
+    row?.classList.add('bg-white', 'hover:bg-slate-50');
     li.querySelector('.unread-dot')?.remove();
-    li.querySelector('.btn-read')?.remove();
-    const link = li.querySelector('.notif-link');
-    if (link) {
-      link.classList.remove('font-bold', 'text-ink');
-      link.classList.add('font-semibold', 'text-slate-700');
-    }
-    refreshUnreadCount();
-    applySegs();
+    syncMarkAllButton();
   }
-
-  document.querySelectorAll('.btn-read').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      markItemRead(btn.closest('.notif-item'));
-      toast('Notifikasi ditandai dibaca');
-    });
+  document.querySelectorAll('.notif-row').forEach((row) => {
+    row.addEventListener('click', () => markItemRead(row.closest('.notif-item')));
   });
-
-  document.querySelectorAll('.notif-link').forEach((link) => {
-    link.addEventListener('click', () => {
-      markItemRead(link.closest('.notif-item'));
-    });
-  });
-
-  document.getElementById('btn-mark-all')?.addEventListener('click', () => {
+  btnAll?.addEventListener('click', () => {
     document.querySelectorAll('.notif-item[data-unread="true"]').forEach(markItemRead);
     toast('Semua notifikasi ditandai dibaca');
   });
-
-  refreshUnreadCount();
+  syncMarkAllButton();
 </script>
 </body>
 </html>
-

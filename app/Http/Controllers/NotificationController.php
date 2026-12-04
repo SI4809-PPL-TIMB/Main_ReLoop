@@ -25,7 +25,8 @@ class NotificationController extends Controller
         $user = $request->user();
         $filter = $request->query('filter') === 'belum_dibaca' ? 'belum_dibaca' : null;
         $kategori = $request->query('kategori');
-        if (! is_string($kategori) || ! array_key_exists($kategori, AppNotification::CATEGORIES)) {
+        $allowedKategori = array_merge(['transaksi', 'pesan', 'streak'], array_keys(AppNotification::CATEGORIES));
+        if (! is_string($kategori) || ! in_array($kategori, $allowedKategori, true)) {
             $kategori = null;
         }
 
@@ -35,7 +36,18 @@ class NotificationController extends Controller
             $query->whereNull('read_at');
         }
 
-        if ($kategori !== null) {
+        if ($kategori === 'transaksi') {
+            $query->whereIn('data->category', [
+                AppNotification::CATEGORY_TAWARAN,
+                AppNotification::CATEGORY_PESANAN,
+                AppNotification::CATEGORY_PEMBAYARAN,
+            ]);
+        } elseif ($kategori === 'pesan') {
+            $query->whereIn('data->category', [
+                AppNotification::CATEGORY_TAWARAN,
+                'pesan',
+            ]);
+        } elseif ($kategori !== null) {
             $query->where('data->category', $kategori);
         }
 
@@ -49,11 +61,7 @@ class NotificationController extends Controller
             ]);
         }
 
-        $kembaliUrl = match (true) {
-            $user->isAdmin()    => route('admin.mitra.index'),
-            $user->isPengepul() => route('mitra.order-setor.index'),
-            default             => route('beranda'),
-        };
+        $kembaliUrl = route('beranda');
 
         return view('notifikasi.index', [
             'notifications' => $notifications,
