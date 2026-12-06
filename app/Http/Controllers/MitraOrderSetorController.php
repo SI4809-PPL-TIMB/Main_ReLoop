@@ -7,6 +7,7 @@ use App\Http\Requests\TimbangOrderSetorRequest;
 use App\Http\Requests\TolakOrderSetorRequest;
 use App\Models\MitraPengepul;
 use App\Models\OrderSetor;
+use App\Services\MidtransService;
 use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -232,32 +233,47 @@ class MitraOrderSetorController extends Controller
     }
 
     /**
-     * Tandai order setor selesai setelah penimbangan & pembayaran tuntas (ditimbang -> selesai).
+     * 9.3.2 · Bayar setoran ke penyetor (PPLTIMB-201).
+     * Tunai: langsung tercatat. Transfer: kembalikan Snap token Midtrans; status berubah lewat webhook.
+     * Order baru selesai setelah penyetor mengonfirmasi penerimaan.
      */
-    public function selesai(Request $request, string $orderNumber): RedirectResponse|JsonResponse
+    public function bayar(Request $request, string $orderNumber, MidtransService $midtrans): RedirectResponse|JsonResponse
     {
         $mitra = $this->mitra($request);
 
         $hasil = DB::transaction(function () use ($mitra, $orderNumber) {
             $order = $this->findAndAuthorizeForUpdate($mitra, $orderNumber);
 
-            if (! $order->canBeCompleted()) {
-                return ['ok' => false, 'order' => $order, 'pesan' => 'Order hanya dapat diselesaikan setelah berat aktual dan nilai bayar diinput.'];
+            if (! $order->canBePaid()) {
+                return ['ok' => false, 'order' => $order, 'pesan' => 'Pembayaran hanya bisa dilakukan setelah ditimbang dan belum dibayar.'];
             }
 
-            $order->update([
-                'status'       => OrderSetor::STATUS_SELESAI,
-                'completed_at' => now(),
-            ]);
+            if ($order->metode_bayar !== OrderSetor::METODE_BAYAR_TRANSFER) {
+                $order->catatPembayaranTunai();
 
-            return ['ok' => true, 'order' => $order->fresh(), 'pesan' => 'Order setoran telah ditandai selesai.'];
+                return ['ok' => true, 'tunai' => true, 'order' => $order->fresh(), 'pesan' => 'Pembayaran tunai tercatat. Menunggu konfirmasi penyetor.'];
+            }
+
+            return ['ok' => true, 'tunai' => false, 'order' => $order];
         });
 
-        if ($hasil['ok']) {
-            app(NotificationService::class)->orderSetorSelesai($hasil['order']);
+        if (! $hasil['ok'] || $hasil['tunai']) {
+            if ($hasil['ok']) {
+                app(NotificationService::class)->pembayaranSetoranTercatat($hasil['order']);
+            }
+
+            return $this->respondAction($request, $hasil);
         }
 
-        return $this->respondAction($request, $hasil);
+        try {
+            $snap = $midtrans->createSetorSnapToken($hasil['order']);
+        } catch (\RuntimeException $e) {
+            return $request->wantsJson()
+                ? response()->json(['message' => $e->getMessage()], 502)
+                : back()->with('error', $e->getMessage());
+        }
+
+        return $request->wantsJson() ? response()->json($snap) : redirect()->away($snap['redirect_url']);
     }
 
     private function mitra(Request $request): MitraPengepul

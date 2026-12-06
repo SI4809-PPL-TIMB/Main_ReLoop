@@ -304,7 +304,7 @@ class NotificationTest extends TestCase
         $this->assertSame('order_setor_baru', $mitraNotif->data['event']);
         $this->assertSame(route('mitra.order-setor.show', $orderSetor->order_number, false), $mitraNotif->data['url']);
 
-        // 2. Pengepul menerima, atur jadwal, timbang, lalu selesaikan lewat Livewire ProsesOrderSetor
+        // 2. Pengepul menerima, atur jadwal, timbang, bayar lewat Livewire ProsesOrderSetor; penyetor konfirmasi (9.3)
         Livewire::actingAs($this->pengepul)
             ->test(ProsesOrderSetor::class, ['order' => $orderSetor])
             ->call('terimaOrder')
@@ -315,7 +315,8 @@ class NotificationTest extends TestCase
             ->set('beratAktual', '6.5')
             ->set('metodeBayar', OrderSetor::METODE_BAYAR_TUNAI)
             ->call('simpanTimbang')
-            ->call('selesaikanOrder');
+            ->call('bayarSetoran');
+        $this->actingAs($this->pembeli)->post(route('setor.konfirmasi', $orderSetor->order_number))->assertRedirect();
 
         $customerNotifs = $this->pembeli->notifications()->get();
         $events = $customerNotifs->pluck('data.event')->all();
