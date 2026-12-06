@@ -178,3 +178,13 @@ Sesuai kriteria penerimaan Story 11.2:
    - Ketuk notifikasi menandai dibaca dan membuka objek terkait; tersedia pula aksi "Tandai dibaca" per item dan "Tandai semua" di header.
 4. **Filter & State**:
    - Filter chip (`?kat=semua|belum|tawaran|pesanan|setor|mitra`), pengelompokan per tanggal, serta dukungan `?state=empty`, `?state=loading`, dan `?state=error`.
+
+# 9.3.1 Desain UI/UX pembayaran setoran (PPLTIMB-200)
+
+Buka `pembayaran-setor.html`. Pengalih di atas menukar **sisi pengepul** dan **sisi penyetor** (`?sisi=`), `?step=` memilih tahap:
+
+1. **Menunggu pembayaran**: pengepul memilih Transfer lewat Midtrans (sandbox) atau Tunai di tempat, lalu membayar. Penyetor melihat status menunggu.
+2. **Pembayaran tercatat**: pengepul menunggu konfirmasi; penyetor menekan "Uang Sudah Diterima" (dialog konfirmasi).
+3. **Selesai**: rincian metode, waktu bayar, waktu konfirmasi, dan ID transaksi Midtrans.
+
+Nilai bayar = berat aktual × harga per kg yang dikunci saat order dibuat (9.1), bebas komisi.

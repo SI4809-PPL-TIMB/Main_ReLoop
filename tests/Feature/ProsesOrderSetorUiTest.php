@@ -166,17 +166,19 @@ class ProsesOrderSetorUiTest extends TestCase
             // 3. Form timbang: ubah berat aktual -> cek tampilan nilai bayar real-time (6.5 * 3500 = Rp 22.750)
             ->set('beratAktual', '6.5')
             ->assertSee('Rp 22.750')
-            ->set('metodeBayar', OrderSetor::METODE_BAYAR_TRANSFER)
+            ->set('metodeBayar', OrderSetor::METODE_BAYAR_TUNAI)
             ->set('catatanTimbang', 'Plastik sudah dipilah')
             ->call('simpanTimbang')
             ->assertSee('Sudah Ditimbang')
             ->assertSee('Rp 22.750')
-            // 4. Buka dialog selesai -> selesaikan order
-            ->call('bukaModal', 'selesai')
-            ->assertSet('modal', 'selesai')
-            ->call('selesaikanOrder')
+            // 4. Bayar tunai ke penyetor (9.3), lalu menunggu konfirmasi penyetor
+            ->call('bukaModal', 'bayar')
+            ->assertSet('modal', 'bayar')
+            ->call('bayarSetoran')
             ->assertSet('modal', null)
-            ->assertSee('Setoran Selesai');
+            ->assertSee('Menunggu konfirmasi penyetor');
+
+        $this->actingAs($order->user)->post(route('setor.konfirmasi', $order->order_number))->assertRedirect();
 
         $order->refresh();
         $this->assertSame(OrderSetor::STATUS_SELESAI, $order->status);

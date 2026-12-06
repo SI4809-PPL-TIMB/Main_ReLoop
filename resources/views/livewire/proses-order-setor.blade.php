@@ -141,12 +141,20 @@
                         <path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>
                     </svg>
                     <div>
-                        <p class="text-sm font-bold text-brand-900">Sudah Ditimbang &amp; Dihitung</p>
-                        <p class="mt-0.5 text-xs text-brand-800">
-                            Berat aktual <strong>{{ $formatKg($order->berat_aktual) }}</strong> · Nilai bayar <strong>{{ $rupiah($order->total_aktual) }}</strong>
-                            @if ($order->metodeBayarLabel()) ({{ $order->metodeBayarLabel() }}) @endif.
-                            Pastikan pembayaran sudah diserahkan lalu selesaikan order.
-                        </p>
+                        @if ($order->sudahDibayar())
+                            <p class="text-sm font-bold text-brand-900">Pembayaran Tercatat</p>
+                            <p class="mt-0.5 text-xs text-brand-800">
+                                {{ $rupiah($order->pembayaran->amount) }} lewat {{ $order->pembayaran->metodeLabel() }}.
+                                Menunggu penyetor mengonfirmasi uang sudah diterima.
+                            </p>
+                        @else
+                            <p class="text-sm font-bold text-brand-900">Sudah Ditimbang &amp; Dihitung</p>
+                            <p class="mt-0.5 text-xs text-brand-800">
+                                Berat aktual <strong>{{ $formatKg($order->berat_aktual) }}</strong> · Nilai bayar <strong>{{ $rupiah($order->total_aktual) }}</strong>
+                                @if ($order->metodeBayarLabel()) ({{ $order->metodeBayarLabel() }}) @endif.
+                                Bayar penyetor, lalu penyetor mengonfirmasi penerimaan.
+                            </p>
+                        @endif
                     </div>
                 </section>
             @elseif ($step === 4)
@@ -513,15 +521,17 @@
                     Timbang &amp; Bayar
                 </button>
             </div>
+        @elseif ($order->status === OrderSetor::STATUS_DITIMBANG && $order->sudahDibayar())
+            <p class="py-3 text-center text-sm font-medium text-slate-500">Menunggu konfirmasi penyetor</p>
         @elseif ($order->status === OrderSetor::STATUS_DITIMBANG)
             <div class="flex gap-2">
                 <button type="button" wire:click="mulaiUbahTimbang"
                         class="flex-1 rounded-full border border-slate-300 py-3 text-sm font-semibold text-ink transition hover:bg-slate-50">
                     Ubah Timbang
                 </button>
-                <button type="button" wire:click="bukaModal('selesai')"
+                <button type="button" wire:click="bukaModal('bayar')"
                         class="flex-[1.5] rounded-full bg-ink py-3 text-sm font-semibold text-white transition hover:bg-ink/90 active:scale-[.98]">
-                    Tandai Selesai
+                    Bayar {{ $rupiah($order->total_aktual) }}
                 </button>
             </div>
         @else
@@ -719,26 +729,28 @@
     @endif
 
     {{-- =========================================================
-         DIALOG 4: KONFIRMASI SELESAIKAN SETORAN
+         DIALOG 4: BAYAR SETORAN KE PENYETOR (9.3)
          ========================================================= --}}
-    @if ($modal === 'selesai')
-        <div role="dialog" aria-modal="true" aria-labelledby="judul-dlg-selesai"
+    @if ($modal === 'bayar')
+        <div role="dialog" aria-modal="true" aria-labelledby="judul-dlg-bayar"
              class="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-4"
              wire:click.self="tutupModal">
             <div class="w-full max-w-[360px] rounded-3xl bg-white p-6 text-center shadow-xl">
-                <div class="mx-auto grid size-12 place-items-center rounded-full bg-loop-soft text-loop-dark" aria-hidden="true">
-                    <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg>
-                </div>
-                <h2 id="judul-dlg-selesai" class="mt-3 text-lg font-bold text-ink">Selesaikan order setoran?</h2>
+                <h2 id="judul-dlg-bayar" class="text-lg font-bold text-ink">Bayar {{ $rupiah($order->total_aktual) }} ke penyetor?</h2>
                 <p class="mt-1 text-xs text-slate-500">
-                    Pastikan pembayaran sebesar <strong class="text-ink">{{ $rupiah($order->total_aktual) }}</strong>
-                    untuk berat aktual <strong class="text-ink">{{ $formatKg($order->berat_aktual) }}</strong> sudah diterima penyetor.
+                    {{ $formatKg($order->berat_aktual) }} × {{ $rupiah($order->harga_per_kg) }}/kg.
+                    @if ($order->metode_bayar === OrderSetor::METODE_BAYAR_TRANSFER)
+                        Pembayaran lewat Midtrans (sandbox): QRIS, virtual account, atau e-wallet.
+                    @else
+                        Catat hanya jika uang tunai sudah diserahkan ke penyetor.
+                    @endif
+                    Nilai bayar tidak bisa diubah setelah dibayar.
                 </p>
                 <div class="mt-5 grid gap-2">
-                    <button type="button" wire:click="selesaikanOrder" wire:loading.attr="disabled"
+                    <button type="button" wire:click="bayarSetoran" wire:loading.attr="disabled"
                             class="rounded-full bg-ink py-3 text-sm font-semibold text-white hover:bg-ink/90 disabled:opacity-60">
-                        <span wire:loading.remove wire:target="selesaikanOrder">Ya, Pembayaran Tuntas</span>
-                        <span wire:loading wire:target="selesaikanOrder">Memproses…</span>
+                        <span wire:loading.remove wire:target="bayarSetoran">{{ $order->metode_bayar === OrderSetor::METODE_BAYAR_TRANSFER ? 'Bayar lewat Midtrans' : 'Ya, Sudah Dibayar Tunai' }}</span>
+                        <span wire:loading wire:target="bayarSetoran">Memproses…</span>
                     </button>
                     <button type="button" wire:click="tutupModal"
                             class="rounded-full border border-slate-300 py-3 text-sm font-semibold text-slate-700">
@@ -748,4 +760,18 @@
             </div>
         </div>
     @endif
+    @if ($order->status === OrderSetor::STATUS_DITIMBANG && $order->metode_bayar === OrderSetor::METODE_BAYAR_TRANSFER && ! $order->sudahDibayar())
+        <script src="{{ config('services.midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
+    @endif
 </div>
+
+@script
+<script>
+    // 9.3 · Buka Snap Midtrans; setelah selesai muat ulang supaya status pembayaran disinkronkan.
+    $wire.on('bayar-snap', ({ token, url }) => {
+        if (typeof window.snap?.pay !== 'function') return (location.href = url);
+        const muatUlang = () => location.reload();
+        window.snap.pay(token, { onSuccess: muatUlang, onPending: muatUlang, onError: muatUlang, onClose: muatUlang });
+    });
+</script>
+@endscript

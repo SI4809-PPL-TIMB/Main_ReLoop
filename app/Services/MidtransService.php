@@ -4,11 +4,14 @@ namespace App\Services;
 
 use App\Models\Listing;
 use App\Models\Order;
+use App\Models\OrderSetor;
 use App\Models\Payment;
+use App\Models\SetorPayment;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class MidtransService
@@ -301,6 +304,144 @@ class MidtransService
         }
 
         return $result;
+    }
+
+    // =========================================================================
+    // 9.3.2 · Pembayaran setoran (mitra → penyetor) lewat endpoint webhook yang sama
+    // =========================================================================
+
+    /** order_id Midtrans untuk setoran selalu berawalan "ST-" (nomor order setor). */
+    public static function isSetorOrderId(string $orderId): bool
+    {
+        return str_starts_with($orderId, 'ST-');
+    }
+
+    /**
+     * Snap token agar mitra membayar setoran. Token lama dipakai ulang selama transaksinya masih menunggu.
+     */
+    public function createSetorSnapToken(OrderSetor $order): array
+    {
+        $order->loadMissing(['user', 'mitra.user', 'category', 'pembayaran']);
+        $bayar = $order->pembayaran;
+
+        if ($bayar && $bayar->status === Payment::STATUS_MENUNGGU && $bayar->snap_token && $bayar->amount === $order->total_aktual) {
+            return ['token' => $bayar->snap_token, 'redirect_url' => $bayar->snap_redirect_url];
+        }
+
+        // Midtrans menolak order_id yang sama dipakai dua kali, jadi tiap percobaan baru dapat akhiran acak.
+        $midtransOrderId = $order->order_number.'-'.strtoupper(Str::random(3));
+        $mitraUser = $order->mitra?->user;
+
+        $response = Http::withHeaders([
+            'Accept'        => 'application/json',
+            'Content-Type'  => 'application/json',
+            'Authorization' => 'Basic '.base64_encode($this->serverKey.':'),
+        ])->post($this->snapBaseUrl.'/transactions', [
+            'transaction_details' => ['order_id' => $midtransOrderId, 'gross_amount' => $order->total_aktual],
+            'item_details' => [[
+                'id'       => $order->order_number,
+                'price'    => $order->total_aktual,
+                'quantity' => 1,
+                'name'     => mb_strimwidth('Setoran '.($order->category?->name ?? 'sampah').' '.$order->berat_aktual.' kg', 0, 50, '...'),
+            ]],
+            'customer_details' => [
+                'first_name' => $order->mitra?->nama_usaha ?? $mitraUser?->name,
+                'email'      => $mitraUser?->email ?? 'mitra@reloop.test',
+            ],
+        ]);
+
+        if (! $response->successful()) {
+            Log::error('Midtrans Snap Error (setoran)', ['order_number' => $order->order_number, 'status' => $response->status(), 'response' => $response->body()]);
+
+            throw new RuntimeException('Gagal membuat token pembayaran Midtrans: '.($response->json('error_messages.0') ?? 'Terjadi kesalahan sistem.'));
+        }
+
+        SetorPayment::updateOrCreate(['order_setor_id' => $order->id], [
+            'midtrans_order_id' => $midtransOrderId,
+            'midtrans_id'       => null,
+            'method'            => null,
+            'amount'            => $order->total_aktual,
+            'snap_token'        => $response->json('token'),
+            'snap_redirect_url' => $response->json('redirect_url'),
+            'status'            => Payment::STATUS_MENUNGGU,
+            'paid_at'           => null,
+        ]);
+
+        return ['token' => $response->json('token'), 'redirect_url' => $response->json('redirect_url')];
+    }
+
+    /** Cek status transaksi setoran langsung ke Midtrans (webhook tidak sampai ke localhost). */
+    public function syncSetorWithMidtrans(OrderSetor $order): void
+    {
+        $bayar = $order->pembayaran;
+        if (! $bayar || $bayar->status !== Payment::STATUS_MENUNGGU || ! $bayar->midtrans_order_id) {
+            return;
+        }
+
+        $payload = $this->getTransactionStatus($bayar->midtrans_order_id);
+        if ($payload && isset($payload['transaction_status'])) {
+            $this->applySetorPayload($bayar->midtrans_order_id, $payload);
+        }
+    }
+
+    /**
+     * Terapkan notifikasi Midtrans ke pembayaran setoran secara atomik dan idempoten.
+     * Mengembalikan status pembayaran setelah diproses, atau null bila transaksi tidak dikenal.
+     */
+    public function applySetorPayload(string $midtransOrderId, array $payload): ?string
+    {
+        $baruBerhasil = false;
+
+        $status = DB::transaction(function () use ($midtransOrderId, $payload, &$baruBerhasil) {
+            $bayar = SetorPayment::where('midtrans_order_id', $midtransOrderId)->lockForUpdate()->first();
+            if (! $bayar) {
+                return null;
+            }
+
+            // Idempoten: notifikasi yang sama (atau susulan) tidak mengubah pembayaran yang sudah berhasil.
+            if ($bayar->status === Payment::STATUS_BERHASIL) {
+                return $bayar->status;
+            }
+
+            $transactionStatus = (string) ($payload['transaction_status'] ?? '');
+            $fraudStatus = (string) ($payload['fraud_status'] ?? '');
+            $isPaid = $transactionStatus === 'settlement'
+                || ($transactionStatus === 'capture' && in_array($fraudStatus, ['accept', ''], true));
+
+            $data = [
+                'midtrans_id' => ($payload['transaction_id'] ?? null) ?: $bayar->midtrans_id,
+                'method'      => $this->mapPaymentMethod($payload['payment_type'] ?? null) ?: $bayar->method,
+            ];
+
+            if ($isPaid) {
+                // Nominal dari Midtrans harus sama dengan nilai bayar yang dikunci saat ditimbang.
+                if ((int) round((float) ($payload['gross_amount'] ?? 0)) !== $bayar->amount) {
+                    Log::warning('Midtrans: nominal setoran tidak cocok.', ['order_id' => $midtransOrderId, 'gross_amount' => $payload['gross_amount'] ?? null]);
+
+                    return $bayar->status;
+                }
+                $data += [
+                    'status'  => Payment::STATUS_BERHASIL,
+                    'paid_at' => isset($payload['settlement_time']) ? Carbon::parse($payload['settlement_time']) : now(),
+                ];
+                $baruBerhasil = true;
+            } elseif ($transactionStatus === 'expire') {
+                $data += ['status' => Payment::STATUS_KEDALUWARSA, 'snap_token' => null];
+            } elseif (in_array($transactionStatus, ['cancel', 'deny'], true)) {
+                $data += ['status' => Payment::STATUS_GAGAL, 'snap_token' => null];
+            }
+
+            $bayar->update($data);
+
+            return $bayar->status;
+        });
+
+        if ($baruBerhasil) {
+            $order = SetorPayment::where('midtrans_order_id', $midtransOrderId)->first()->orderSetor;
+            app(NotificationService::class)->pembayaranSetoranTercatat($order);
+        }
+
+        return $status;
     }
 
     /**
