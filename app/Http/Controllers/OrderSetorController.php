@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Http\Requests\OrderSetorRequest;
 use App\Models\MitraPengepul;
 use App\Models\OrderSetor;
+use App\Services\MidtransService;
 use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -108,6 +110,7 @@ class OrderSetorController extends Controller
             'mitra.kelurahan.kecamatan.kabupaten',
             'mitra.user',
             'category',
+            'pembayaran',
             'user.profile.kelurahan.kecamatan.kabupaten',
         ])->where('order_number', $orderNumber)->firstOrFail();
 
@@ -116,6 +119,12 @@ class OrderSetorController extends Controller
         // Otorisasi: hanya customer pemilik, mitra yang bersangkutan, atau admin
         if (! $order->isCustomer($user) && ! $order->isMitra($user) && ! $user->isAdmin()) {
             abort(403, 'Anda tidak memiliki akses ke pesanan setoran ini.');
+        }
+
+        // 9.3 · Webhook Midtrans tidak sampai ke localhost, jadi cek status transaksi yang masih menunggu.
+        if ($order->pembayaran?->snap_token && ! app()->environment('testing')) {
+            app(MidtransService::class)->syncSetorWithMidtrans($order);
+            $order->load('pembayaran');
         }
 
         return view('setor.show', [
@@ -150,5 +159,36 @@ class OrderSetorController extends Controller
         return redirect()
             ->route('setor.show', $order->order_number)
             ->with('status', 'Order setoran telah dibatalkan.');
+    }
+
+    /**
+     * 9.3.2 · Penyetor mengonfirmasi uang setoran sudah diterima; order setor menjadi selesai.
+     */
+    public function konfirmasi(Request $request, string $orderNumber): RedirectResponse
+    {
+        $hasil = DB::transaction(function () use ($request, $orderNumber) {
+            $order = OrderSetor::with('pembayaran')->where('order_number', $orderNumber)->lockForUpdate()->firstOrFail();
+
+            abort_unless($order->isCustomer($request->user()), 403, 'Hanya penyetor yang dapat mengonfirmasi pembayaran.');
+
+            if (! $order->canBeCompleted()) {
+                return [false, $order];
+            }
+
+            $order->update(['status' => OrderSetor::STATUS_SELESAI, 'completed_at' => now()]);
+
+            return [true, $order];
+        });
+
+        [$ok, $order] = $hasil;
+        if (! $ok) {
+            return back()->with('error', 'Pembayaran setoran belum tercatat, jadi belum bisa dikonfirmasi.');
+        }
+
+        app(NotificationService::class)->orderSetorSelesai($order);
+
+        return redirect()
+            ->route('setor.show', $order->order_number)
+            ->with('status', 'Terima kasih! Setoran selesai.');
     }
 }

@@ -46,6 +46,15 @@ class MidtransWebhookController extends Controller
             ], 403);
         }
 
+        // 9.3.2 · Pembayaran setoran memakai endpoint yang sama; order_id-nya berawalan "ST-".
+        if (MidtransService::isSetorOrderId($orderId)) {
+            $status = $midtransService->applySetorPayload($orderId, $payload);
+
+            return $status === null
+                ? response()->json(['message' => 'Pembayaran setoran tidak ditemukan.'], 404)
+                : response()->json(['message' => 'Notifikasi pembayaran setoran diproses.', 'order_id' => $orderId, 'status' => $status]);
+        }
+
         return $this->processTransaction($orderId, $payload);
     }
 
