@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 /**
@@ -115,6 +116,12 @@ class OrderSetor extends Model
         return $this->belongsTo(Category::class);
     }
 
+    /** 9.3.2 · Pembayaran setoran dari mitra ke penyetor. */
+    public function pembayaran(): HasOne
+    {
+        return $this->hasOne(SetorPayment::class);
+    }
+
     public function scopeMenunggu(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_MENUNGGU);
@@ -178,15 +185,43 @@ class OrderSetor extends Model
     /** 9.2.2 · Berat aktual dapat diinput saat status diterima (atau diperbarui saat ditimbang). */
     public function canBeWeighed(): bool
     {
-        return in_array($this->status, [self::STATUS_DITERIMA, self::STATUS_DITIMBANG], true);
+        return in_array($this->status, [self::STATUS_DITERIMA, self::STATUS_DITIMBANG], true)
+            && ! $this->sudahDibayar(); // nilai bayar terkunci setelah dibayar (9.3)
     }
 
-    /** 9.2.2 · Order dapat diselesaikan setelah ditimbang dan nilai bayar final tersedia. */
+    /** 9.3.2 · Mitra bisa membayar setelah ditimbang dan selama pembayaran belum berhasil. */
+    public function canBePaid(): bool
+    {
+        return $this->status === self::STATUS_DITIMBANG
+            && $this->total_aktual !== null
+            && ! $this->sudahDibayar();
+    }
+
+    /** 9.3.2 · Catat pembayaran tunai yang sudah diserahkan mitra (panggil di dalam transaksi). */
+    public function catatPembayaranTunai(): SetorPayment
+    {
+        return SetorPayment::updateOrCreate(['order_setor_id' => $this->id], [
+            'midtrans_order_id' => null,
+            'snap_token'        => null,
+            'method'            => SetorPayment::METHOD_TUNAI,
+            'amount'            => $this->total_aktual,
+            'status'            => Payment::STATUS_BERHASIL,
+            'paid_at'           => now(),
+        ]);
+    }
+
+    public function sudahDibayar(): bool
+    {
+        return (bool) $this->pembayaran?->isBerhasil();
+    }
+
+    /** 9.3.2 · Penyetor menyelesaikan order setelah pembayaran tercatat berhasil. */
     public function canBeCompleted(): bool
     {
         return $this->status === self::STATUS_DITIMBANG
             && $this->berat_aktual !== null
-            && $this->total_aktual !== null;
+            && $this->total_aktual !== null
+            && $this->sudahDibayar();
     }
 
     public function isJemput(): bool
