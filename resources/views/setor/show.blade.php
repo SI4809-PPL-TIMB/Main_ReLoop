@@ -273,6 +273,36 @@
                 </div>
             @endif
         </section>
+
+        @if ($order->isSelesai() && $isCustomer)
+            <section class="rounded-2xl border border-slate-200 p-4 text-sm">
+                <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400">Rating Pengepul</h3>
+                @if ($order->review)
+                    <div class="mt-2 space-y-1">
+                        <p class="font-semibold text-amber-600">★ {{ $order->review->rating }} / 5</p>
+                        @if ($order->review->body)
+                            <p class="text-xs text-slate-600">"{{ $order->review->body }}"</p>
+                        @endif
+                    </div>
+                @else
+                    <p class="mt-1 text-xs text-slate-500">Bagaimana pengalamanmu setor ke {{ $mitra->nama_usaha }}?</p>
+                    <form method="POST" action="{{ route('setor.rating.store', $order->order_number) }}" class="mt-3 space-y-3">
+                        @csrf
+                        <div class="flex items-center gap-1.5" id="show-star-picker">
+                            @for ($i = 1; $i <= 5; $i++)
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="rating" value="{{ $i }}" {{ $i === 5 ? 'checked' : '' }} class="sr-only">
+                                    <span class="text-2xl {{ $i <= 5 ? 'text-amber-400' : 'text-slate-300' }}">★</span>
+                                </label>
+                            @endfor
+                        </div>
+                        <textarea name="body" rows="2" maxlength="500" placeholder="Tulis ulasan singkat (opsional)..."
+                                  class="w-full rounded-xl border border-slate-200 p-2.5 text-xs outline-none focus:border-ink"></textarea>
+                        <button type="submit" class="w-full rounded-full bg-ink py-2.5 text-xs font-semibold text-white">Kirim Rating</button>
+                    </form>
+                @endif
+            </section>
+        @endif
     </main>
 
     <!-- Bottom Actions -->
