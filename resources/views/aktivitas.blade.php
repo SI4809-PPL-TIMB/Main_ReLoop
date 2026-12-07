@@ -59,10 +59,10 @@
                     : ['' => 'Semua', 'selesai' => 'Selesai', 'ditolak' => 'Ditolak', 'dibatalkan' => 'Dibatalkan'];
                 $aktifSub = $statusSetor ?? '';
             @endphp
-            <div class="no-scrollbar -mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4 text-xs font-semibold">
+            <div class="no-scrollbar -mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 py-1 text-xs font-semibold">
                 @foreach ($subStatus as $sk => $snama)
                     <a href="{{ route('aktivitas', array_filter(['tab' => $tab, 'f' => 'setor', 'status_setor' => $sk ?: null])) }}"
-                       class="shrink-0 rounded-full px-3 py-1.5 {{ $aktifSub === $sk ? 'bg-loop-soft text-loop-dark ring-1 ring-loop-dark/30' : 'border border-slate-200 text-slate-600' }}">{{ $snama }}</a>
+                       class="shrink-0 rounded-full border px-3 py-1.5 {{ $aktifSub === $sk ? 'border-loop-dark/30 bg-loop-soft text-loop-dark' : 'border-slate-200 text-slate-600' }}">{{ $snama }}</a>
                 @endforeach
             </div>
         @endif
