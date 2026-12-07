@@ -65,13 +65,10 @@ class MitraReviewController extends Controller
                 ->first();
 
             if ($order->mitra?->user_id) {
-                Profile::updateOrCreate(
-                    ['user_id' => $order->mitra->user_id],
-                    [
-                        'avg_rating'   => round((float) ($stats->rata ?? 0), 2),
-                        'review_count' => (int) ($stats->total ?? 0),
-                    ]
-                );
+                $profile = Profile::firstOrCreate(['user_id' => $order->mitra->user_id]);
+                $profile->forceFill([
+                    'avg_rating' => round((float) ($stats->rata ?? 0), 2),
+                ])->save();
             }
         });
 
