@@ -44,6 +44,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/pengepul/{mitra}/setor', [OrderSetorController::class, 'store'])->whereNumber('mitra')->name('setor.store');
     Route::get('/setor/{orderNumber}', [OrderSetorController::class, 'show'])->name('setor.show');
     Route::post('/setor/{orderNumber}/batal', [OrderSetorController::class, 'cancel'])->name('setor.batal');
+    // 9.4 · Riwayat setoran dan rating pengepul (PPLTIMB-182)
+    Route::post('/setor/{orderNumber}/rating', [\App\Http\Controllers\MitraReviewController::class, 'store'])->name('setor.rating.store');
     Route::post('/setor/{orderNumber}/konfirmasi', [OrderSetorController::class, 'konfirmasi'])->name('setor.konfirmasi');
     Route::get('/profil', [ProfilController::class, 'show'])->name('account');
     Route::get('/profil/ubah', [ProfilController::class, 'edit'])->name('account.edit');

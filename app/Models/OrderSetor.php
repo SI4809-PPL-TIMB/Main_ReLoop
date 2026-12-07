@@ -122,6 +122,12 @@ class OrderSetor extends Model
         return $this->hasOne(SetorPayment::class);
     }
 
+    /** 9.4.2 · Rating & ulasan dari customer untuk pengepul. */
+    public function review(): HasOne
+    {
+        return $this->hasOne(MitraReview::class, 'order_setor_id');
+    }
+
     public function scopeMenunggu(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_MENUNGGU);
