@@ -188,3 +188,8 @@ Buka `pembayaran-setor.html`. Pengalih di atas menukar **sisi pengepul** dan **s
 3. **Selesai**: rincian metode, waktu bayar, waktu konfirmasi, dan ID transaksi Midtrans.
 
 Nilai bayar = berat aktual × harga per kg yang dikunci saat order dibuat (9.1), bebas komisi.
+
+## Badge dan level (10.3 · PPLTIMB-183)
+
+Buka `badge-level.html`: kartu pencapaian di halaman Akun, daftar badge untuk admin, dan form tambah/ubah badge.
+Halaman Streak & Level yang sudah ada jadi acuan gaya. Badge hanya penanda pencapaian, tidak bisa ditukar uang.

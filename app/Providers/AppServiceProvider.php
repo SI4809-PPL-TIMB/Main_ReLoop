@@ -56,6 +56,12 @@ class AppServiceProvider extends ServiceProvider
                 }
             }
         });
+        // 10.3 · Setoran yang selesai dihitung sebagai aktivitas penyetor (streak dan badge).
+        \App\Models\OrderSetor::updated(function (\App\Models\OrderSetor $order) {
+            if ($order->wasChanged('status') && $order->status === \App\Models\OrderSetor::STATUS_SELESAI) {
+                app(\App\Services\DailyStreak::class)->record($order->user, 'deposit_completed', $order->id);
+            }
+        });
         Route::model('mitra', MitraPengepul::class);
 
         // 11.2 · Bagikan jumlah notifikasi belum dibaca ke komponen ikon lonceng dan halaman akun.

@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\Badge;
 use App\Models\Order;
+use App\Models\OrderSetor;
 use App\Models\Profile;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -39,7 +41,13 @@ class DailyStreak
                 'activity_date' => $date, 'eligible' => $eligible,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
-            if (! $inserted || ! $eligible) {
+            if (! $inserted) {
+                return false;
+            }
+            if (! $eligible) {
+                // Tidak menambah streak, tapi tetap terhitung untuk badge jumlah aktivitas.
+                $this->award($user, $this->summary($user)['metrics']);
+
                 return false;
             }
             $added = DB::table('streak_days')->insertOrIgnore([
@@ -90,30 +98,55 @@ class DailyStreak
         $goal = (int) $this->rules()->days_per_level;
         $level = intdiv($days->count(), $goal) + 1;
         $progress = $days->count() % $goal;
-        $deposits = DB::table('streak_events')->where('user_id', $user->id)->where('kind', 'deposit_completed')->count();
-        $sold = Order::where('seller_id', $user->id)->where('status', Order::STATUS_SELESAI)->count();
-        $badges = [
-            ['Streak 7', 'streak-7', 7, $best, 'Aktif minimal satu aktivitas sah selama 7 hari berturut-turut.'],
-            ['Setoran Pertama', 'setoran-pertama', 1, $deposits, 'Selesaikan setoran daur ulang pertamamu ke pengepul.'],
-            ['10 Terjual', 'terjual-10', 10, $sold, 'Jual 10 barang bekas sampai pesanan selesai.'],
-            ['Streak 30', 'streak-30', 30, $best, 'Jaga streak 30 hari berturut-turut. Terlewat sehari, hitungan mulai dari nol.'],
-            ['Streak 100', 'streak-100', 100, $best, 'Jaga streak 100 hari berturut-turut. Terlewat sehari, hitungan mulai dari nol.'],
+        $events = DB::table('streak_events')->where('user_id', $user->id)
+            ->selectRaw('kind, COUNT(*) as total')->groupBy('kind')->pluck('total', 'kind');
+        $metrics = [
+            'streak' => $best,
+            // Setoran yang selesai sebelum 10.3 tidak tercatat sebagai aktivitas, jadi hitung dari order setor juga.
+            'deposit_completed' => max(
+                (int) ($events['deposit_completed'] ?? 0),
+                OrderSetor::where('user_id', $user->id)->where('status', OrderSetor::STATUS_SELESAI)->count(),
+            ),
+            'items_sold' => Order::where('seller_id', $user->id)->where('status', Order::STATUS_SELESAI)->count(),
+            'order_completed' => (int) ($events['order_completed'] ?? 0),
+            'listing_published' => (int) ($events['listing_published'] ?? 0),
         ];
-        // Earned badges persist; progress towards unearned streak badges uses current run.
-        foreach ($badges as &$badge) {
-            if (str_starts_with($badge[1], 'streak-') && $badge[3] < $badge[2]) {
-                $badge[3] = $streak;
-            }
-        }
-        unset($badge);
 
-        return compact('today', 'days', 'streak', 'best', 'level', 'goal', 'progress', 'badges') + [
+        // Badge yang sudah didapat tetap tampil walau streak putus, kriteria berubah, atau badge dinonaktifkan.
+        $owned = DB::table('user_badges')->where('user_id', $user->id)->pluck('badge_id')->flip();
+        $badges = [];
+        $badgeCount = 0;
+        foreach (Badge::orderBy('sort_order')->orderBy('id')->get() as $badge) {
+            $earned = $owned->has($badge->id) || ($badge->is_active && $metrics[$badge->metric] >= $badge->target);
+            if (! $earned && ! $badge->is_active) {
+                continue;
+            }
+            $badgeCount += (int) $earned;
+            // Progres badge streak yang belum didapat memakai streak berjalan.
+            $count = $earned ? $badge->target : ($badge->metric === 'streak' ? $streak : $metrics[$badge->metric]);
+            $badges[] = [$badge->name, $badge->image, $badge->target, $count, $badge->description];
+        }
+
+        return compact('today', 'days', 'streak', 'best', 'level', 'goal', 'progress', 'badges', 'badgeCount', 'metrics') + [
             'last' => $latest ? CarbonImmutable::parse($latest, self::TIMEZONE) : null, 'doneToday' => $days->contains($today->toDateString()) || $profileLast === $today->toDateString(),
             'broken' => $latest !== null && $streak === 0,
-            'badgeCount' => count(array_filter($badges, fn ($b) => $b[3] >= $b[2])),
             'points' => (int) ($user->profile?->total_points ?? 0),
             'rules' => $this->rules(),
         ];
+    }
+
+    /** 10.3 · Simpan badge aktif yang kriterianya sudah terpenuhi. Aman dipanggil berulang. */
+    public function award(User $user, array $metrics): void
+    {
+        $rows = Badge::where('is_active', true)->get()
+            ->filter(fn (Badge $badge) => ($metrics[$badge->metric] ?? 0) >= $badge->target)
+            ->map(fn (Badge $badge) => [
+                'user_id' => $user->id, 'badge_id' => $badge->id, 'created_at' => now(), 'updated_at' => now(),
+            ])->values()->all();
+
+        if ($rows) {
+            DB::table('user_badges')->insertOrIgnore($rows);
+        }
     }
 
     public function current(?Profile $profile): int
@@ -131,6 +164,7 @@ class DailyStreak
                 'streak_last_at' => $summary['last']?->toDateString(),
                 'level' => min(255, $summary['level']),
             ]);
+            $this->award($user, $summary['metrics']);
         }, 5);
     }
 }
