@@ -23,10 +23,6 @@
         ],
     ];
 
-    if (! $user->isAdmin()) {
-        array_unshift($grup['Jual beli'], ['Streak harian', route('streak'), '<path d="M12 22c4.4 0 7-2.6 7-6.2 0-2.9-1.8-5.1-3.5-6.9.1 2.5-.9 3.1-1.8 3.4.3-3.7-1.4-6.6-4.1-8.3.3 3.1-.5 4.7-1.8 6.4C6.1 12.5 5 14 5 16c0 3.4 2.8 6 7 6Z"/>']);
-    }
-
     // 8.1 · Menu khusus admin
     if ($user->isAdmin()) {
         $grup = ['Admin' => [
@@ -80,21 +76,6 @@
                     <p class="text-xl font-bold">{{ $achievement['badgeCount'] }}</p>
                     <p class="text-xs text-slate-500">Badge</p>
                 </a>
-            </div>
-            @php($didapat = array_filter($achievement['badges'], fn ($b) => $b[3] >= $b[2]))
-            <div class="mt-3 border-t border-slate-100 pt-3">
-                @if ($didapat)
-                    <ul aria-label="Badge yang didapat" class="no-scrollbar flex gap-3 overflow-x-auto">
-                        @foreach ($didapat as [$nama, $gambar])
-                            <li class="w-16 shrink-0 text-center">
-                                <img src="{{ asset('assets/illust/badges/'.$gambar.'.png') }}" alt="" width="48" height="48" class="mx-auto size-12 object-contain">
-                                <p class="mt-1 text-[10px] font-semibold leading-tight">{{ $nama }}</p>
-                            </li>
-                        @endforeach
-                    </ul>
-                @else
-                    <p class="text-center text-xs text-slate-500">Belum ada badge. Setoran pertamamu langsung membuka satu.</p>
-                @endif
             </div>
         </section>
         @endif
