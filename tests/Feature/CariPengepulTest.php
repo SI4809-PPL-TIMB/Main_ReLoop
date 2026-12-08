@@ -128,8 +128,8 @@ class CariPengepulTest extends TestCase
     public function test_beranda_daur_ulang_menautkan_cari_dan_setor_ke_pengepul(): void
     {
         $html = $this->actingAs(User::factory()->create())->get('/beranda')->assertOk()->getContent();
-        // Cari daur ulang, aksi cepat Setor, dan Lihat semua tetap menuju pengepul.
-        $this->assertSame(3, substr_count($html, 'href="'.route('pengepul.index').'"'));
+        // Cari daur ulang, aksi cepat Setor, Setor sekarang, dan Lihat semua menuju pengepul.
+        $this->assertSame(4, substr_count($html, 'href="'.route('pengepul.index').'"'));
         $this->assertStringContainsString('href="'.route('streak').'"', $html);
     }
 
