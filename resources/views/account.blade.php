@@ -32,6 +32,7 @@
         $grup = ['Admin' => [
             ['Aturan streak', route('admin.streak.edit'), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
             ['Kelola mitra pengepul', route('admin.mitra.index'), '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="M9 12h6M12 9v6"/>'],
+            ['Kelola badge', route('admin.badge.index'), '<circle cx="12" cy="9" r="6"/><path d="m9 14-2 7 5-3 5 3-2-7"/>'],
             ['Moderasi & sengketa', route('admin.moderasi.index'), '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>'],
         ]] + $grup;
     }
@@ -79,6 +80,21 @@
                     <p class="text-xl font-bold">{{ $achievement['badgeCount'] }}</p>
                     <p class="text-xs text-slate-500">Badge</p>
                 </a>
+            </div>
+            @php($didapat = array_filter($achievement['badges'], fn ($b) => $b[3] >= $b[2]))
+            <div class="mt-3 border-t border-slate-100 pt-3">
+                @if ($didapat)
+                    <ul aria-label="Badge yang didapat" class="no-scrollbar flex gap-3 overflow-x-auto">
+                        @foreach ($didapat as [$nama, $gambar])
+                            <li class="w-16 shrink-0 text-center">
+                                <img src="{{ asset('assets/illust/badges/'.$gambar.'.png') }}" alt="" width="48" height="48" class="mx-auto size-12 object-contain">
+                                <p class="mt-1 text-[10px] font-semibold leading-tight">{{ $nama }}</p>
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="text-center text-xs text-slate-500">Belum ada badge. Setoran pertamamu langsung membuka satu.</p>
+                @endif
             </div>
         </section>
         @endif
