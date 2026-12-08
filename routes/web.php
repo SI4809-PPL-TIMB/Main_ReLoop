@@ -127,6 +127,9 @@ Route::middleware(['auth', 'peran:admin'])->prefix('admin')->name('admin.')->gro
     Route::post('/mitra/{mitra}/verifikasi', [MitraController::class, 'verifikasi'])->name('mitra.verifikasi');
     Route::delete('/mitra/{mitra}', [MitraController::class, 'destroy'])->name('mitra.destroy');
 
+    // 10.3 · Badge dan kriterianya (PPLTIMB-183)
+    Route::resource('badge', \App\Http\Controllers\Admin\BadgeController::class)->except('show');
+
     // 11.1 · Moderasi & Sengketa Admin
     Route::get('/moderasi', [\App\Http\Controllers\Admin\ModerasiController::class, 'index'])->name('moderasi.index');
     Route::get('/moderasi/{report}', [\App\Http\Controllers\Admin\ModerasiController::class, 'show'])->name('moderasi.show');
