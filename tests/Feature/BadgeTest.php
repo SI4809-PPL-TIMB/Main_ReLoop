@@ -43,7 +43,7 @@ class BadgeTest extends TestCase
             ->where('user_id', $user->id)->orderBy('badges.sort_order')->pluck('badges.name')->all();
     }
 
-    public function test_setoran_selesai_membuka_badge_setoran_pertama_dan_tampil_di_profil(): void
+    public function test_setoran_selesai_membuka_badge_setoran_pertama_dan_tampil_di_streak(): void
     {
         $user = User::factory()->create();
         $order = $this->setoran($user);
@@ -52,7 +52,8 @@ class BadgeTest extends TestCase
 
         $this->assertSame(['Setoran Pertama'], $this->dimiliki($user));
         $this->assertDatabaseHas('streak_events', ['user_id' => $user->id, 'kind' => 'deposit_completed', 'source_id' => (string) $order->id]);
-        $this->actingAs($user)->get(route('account'))->assertOk()->assertSee('Badge yang didapat')->assertSee('Setoran Pertama')->assertSee('Level 1');
+        $this->actingAs($user)->get(route('account'))->assertOk()->assertSee('Level 1')->assertSee('Badge');
+        $this->get(route('streak'))->assertOk()->assertSee('Setoran Pertama')->assertSee('Didapat');
     }
 
     public function test_setoran_yang_selesai_sebelum_ada_badge_tetap_terhitung(): void
@@ -112,7 +113,8 @@ class BadgeTest extends TestCase
             'name' => 'Penjual Baru', 'description' => 'Pasang barang pertama.', 'metric' => 'listing_published',
             'target' => 1, 'image' => 'terjual-10', 'is_active' => 1,
         ])->assertRedirect(route('admin.badge.index'));
-        $this->actingAs($user)->get(route('account'))->assertSee('Penjual Baru');
+        // Membuka halaman Akun sudah cukup untuk memberikan badge baru.
+        $this->actingAs($user)->get(route('account'))->assertOk();
 
         $this->assertSame(['Penjual Baru'], $this->dimiliki($user));
     }
