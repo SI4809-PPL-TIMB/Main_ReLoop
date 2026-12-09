@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>ReLoop · Dashboard Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="js/config.js"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="bg-[#e9ebe8] text-ink antialiased">
+<!--
+  11.3.1 · Desain UI/UX Dashboard Admin: statistik transaksi dan setoran.
+  Hanya dapat diakses oleh peran Admin.
+  Parameter uji:
+    ?rentang=semua|7hari|30hari|bulan_ini|kustom
+    ?state=ok|empty|loading
+-->
+<div class="relative mx-auto min-h-screen max-w-[420px] overflow-x-hidden bg-white pb-12">
+
+  <!-- Header Sticky -->
+  <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3.5">
+    <a href="beranda.html" aria-label="Kembali"
+       class="grid size-10 shrink-0 place-items-center rounded-full border border-slate-200 text-ink transition hover:bg-slate-50">
+      <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m15 18-6-6 6-6"/>
+      </svg>
+    </a>
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center gap-1.5">
+        <h1 class="truncate text-lg font-bold leading-tight">Dashboard Admin</h1>
+        <span class="shrink-0 rounded-full bg-loop-soft px-2 py-0.5 text-[10px] font-bold text-loop-dark ring-1 ring-inset ring-loop/50">Admin</span>
+      </div>
+      <p class="truncate text-xs text-slate-500">Statistik transaksi, komisi &amp; setoran</p>
+    </div>
+    <button type="button" data-open="dlg-ekspor" aria-label="Ekspor laporan CSV"
+            class="flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800">
+      <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+      </svg>
+      CSV
+    </button>
+  </header>
+
+  <main class="space-y-4 px-4 pt-4">
+
+    <!-- Filter Rentang Tanggal -->
+    <section aria-label="Filter rentang tanggal" class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 text-xs font-semibold text-ink">
+          <svg class="size-4 text-loop-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+          </svg>
+          <span>Rentang tanggal</span>
+        </div>
+        <span id="label-periode" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">Semua waktu</span>
+      </div>
+
+      <!-- Preset Cepat -->
+      <nav id="preset-rentang" aria-label="Preset rentang tanggal" class="no-scrollbar -mx-3.5 mt-2.5 flex gap-1.5 overflow-x-auto px-3.5">
+        <button type="button" data-preset="semua" class="shrink-0 rounded-full border border-ink bg-ink px-3 py-1.5 text-xs font-semibold text-white">Semua</button>
+        <button type="button" data-preset="7hari" class="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">7 Hari</button>
+        <button type="button" data-preset="30hari" class="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">30 Hari</button>
+        <button type="button" data-preset="bulan_ini" class="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">Bulan Ini</button>
+      </nav>
+
+      <!-- Input Tanggal Kustom -->
+      <form id="form-filter" class="mt-3 grid grid-cols-2 gap-2">
+        <label class="block">
+          <span class="text-[11px] font-medium text-slate-500">Dari tanggal</span>
+          <input id="input-dari" type="date" value="2026-11-10"
+                 class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-medium text-ink outline-none focus:border-ink focus:bg-white">
+        </label>
+        <label class="block">
+          <span class="text-[11px] font-medium text-slate-500">Sampai tanggal</span>
+          <input id="input-sampai" type="date" value="2026-12-10"
+                 class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-medium text-ink outline-none focus:border-ink focus:bg-white">
+        </label>
+        <div class="col-span-2 flex gap-2 pt-1">
+          <button type="submit" class="flex-1 rounded-full bg-ink py-2 text-xs font-semibold text-white transition hover:bg-slate-800">Terapkan filter</button>
+          <button type="button" id="btn-reset" class="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">Reset</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- State: Loading (?state=loading) -->
+    <section data-state="loading" hidden class="space-y-3" aria-label="Memuat statistik">
+      <div class="h-44 animate-pulse rounded-2xl bg-slate-100"></div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="h-24 animate-pulse rounded-2xl bg-slate-100"></div>
+        <div class="h-24 animate-pulse rounded-2xl bg-slate-100"></div>
+      </div>
+      <div class="h-52 animate-pulse rounded-2xl bg-slate-100"></div>
+    </section>
+
+    <!-- State: Empty (?state=empty) -->
+    <section data-state="empty" hidden class="rounded-2xl border border-dashed border-slate-300 px-6 py-10 text-center">
+      <img src="../public/assets/illust/coin-poin.png" alt="" class="mx-auto size-16 object-contain opacity-75">
+      <p class="mt-3 text-base font-bold">Belum ada data pada rentang ini</p>
+      <p class="mt-1 text-xs text-slate-500">Coba perluas rentang tanggal atau pilih "Semua" untuk melihat statistik keseluruhan platform.</p>
+      <a href="?rentang=semua" class="mt-4 inline-block rounded-full bg-ink px-5 py-2.5 text-xs font-semibold text-white">Tampilkan semua waktu</a>
+    </section>
+
+    <!-- State: OK (Konten Utama Dashboard) -->
+    <div data-state="ok" class="space-y-4">
+
+      <!-- Hero Ringkasan Finansial Platform -->
+      <section aria-label="Ringkasan transaksi dan komisi"
+               class="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-loop-soft via-white to-white p-4 shadow-card">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <img src="../public/assets/reloop-wordmark-dark.svg" alt="Reloop" class="h-3.5 w-fit">
+            <p class="mt-3 text-xs font-medium text-slate-500">Nilai transaksi berhasil (GMV)</p>
+            <p id="kpi-gmv" class="mt-0.5 text-[26px] font-extrabold leading-tight tracking-tight text-ink">Rp 1.820.000</p>
+            <p id="kpi-gmv-sub" class="mt-1 text-xs text-slate-500">7 pesanan dibayar · Rp 1.250.000 selesai</p>
+          </div>
+          <img src="../public/assets/illust/coin-stack-poin.png" alt="" width="76" height="76"
+               class="size-[72px] shrink-0 object-contain drop-shadow-sm">
+        </div>
+
+        <div class="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-200/70 pt-3.5">
+          <div class="rounded-xl bg-white/90 p-2.5 ring-1 ring-inset ring-slate-200/80">
+            <p class="text-[11px] font-medium text-slate-500">Komisi platform (3%)</p>
+            <p id="kpi-komisi" class="mt-0.5 text-base font-extrabold text-brand-700">Rp 54.600</p>
+            <p id="kpi-komisi-sub" class="mt-0.5 text-[10px] text-slate-500">Rp 37.500 cair · Rp 17.100 escrow</p>
+          </div>
+          <div class="rounded-xl bg-white/90 p-2.5 ring-1 ring-inset ring-slate-200/80">
+            <p class="text-[11px] font-medium text-slate-500">Nilai setoran (0% komisi)</p>
+            <p id="kpi-setor" class="mt-0.5 text-base font-extrabold text-ink">Rp 296.500</p>
+            <p id="kpi-setor-sub" class="mt-0.5 text-[10px] text-slate-500">68,5 kg daur ulang terkumpul</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Kartu Ringkasan 3 Kolom -->
+      <section aria-label="Ringkasan jumlah utama" class="grid grid-cols-3 gap-2.5">
+        <div class="rounded-2xl border border-slate-200 bg-white p-3">
+          <p class="text-[11px] font-medium text-slate-500">Total pesanan</p>
+          <p id="card-pesanan" class="mt-1 text-2xl font-extrabold leading-none text-ink">9</p>
+          <p class="mt-1 text-[11px] text-brand-700 font-medium">5 selesai</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-3">
+          <p class="text-[11px] font-medium text-slate-500">Total setoran</p>
+          <p id="card-setoran" class="mt-1 text-2xl font-extrabold leading-none text-ink">8</p>
+          <p class="mt-1 text-[11px] text-loop-dark font-medium">4 selesai</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-3">
+          <p class="text-[11px] font-medium text-slate-500">Pengguna</p>
+          <p id="card-pengguna" class="mt-1 text-2xl font-extrabold leading-none text-ink">24</p>
+          <p class="mt-1 text-[11px] text-slate-500">4 mitra aktif</p>
+        </div>
+      </section>
+
+      <!-- Statistik Pesanan per Status -->
+      <section aria-label="Statistik pesanan per status" class="rounded-2xl border border-slate-200 bg-white p-4">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <h2 class="text-base font-bold">Pesanan Barang Bekas</h2>
+            <p class="text-xs text-slate-500">Distribusi pesanan berdasarkan status</p>
+          </div>
+          <img src="../public/assets/illust/promo-jual.png" alt="" width="44" height="44" class="size-11 shrink-0 object-contain">
+        </div>
+
+        <!-- Bar Proporsi Status Pesanan -->
+        <div class="mt-3 flex h-2.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+          <div class="bg-amber-400" style="width: 11%"></div>
+          <div class="bg-sky-500" style="width: 11%"></div>
+          <div class="bg-indigo-500" style="width: 11%"></div>
+          <div class="bg-brand-500" style="width: 56%"></div>
+          <div class="bg-rose-400" style="width: 11%"></div>
+        </div>
+
+        <ul class="mt-3.5 divide-y divide-slate-100 text-sm">
+          <li class="flex items-center justify-between gap-2 py-2.5">
+            <span class="flex items-center gap-2 font-medium text-slate-700"><i class="size-2.5 rounded-full bg-amber-400"></i>Menunggu bayar</span>
+            <span class="text-right"><strong class="font-bold text-ink">1</strong> <span class="ml-1.5 text-xs text-slate-500">Rp 150.000</span></span>
+          </li>
+          <li class="flex items-center justify-between gap-2 py-2.5">
+            <span class="flex items-center gap-2 font-medium text-slate-700"><i class="size-2.5 rounded-full bg-sky-500"></i>Dibayar (Escrow)</span>
+            <span class="text-right"><strong class="font-bold text-ink">1</strong> <span class="ml-1.5 text-xs text-slate-500">Rp 320.000</span></span>
+          </li>
+          <li class="flex items-center justify-between gap-2 py-2.5">
+            <span class="flex items-center gap-2 font-medium text-slate-700"><i class="size-2.5 rounded-full bg-indigo-500"></i>Diserahkan</span>
+            <span class="text-right"><strong class="font-bold text-ink">1</strong> <span class="ml-1.5 text-xs text-slate-500">Rp 250.000</span></span>
+          </li>
+          <li class="flex items-center justify-between gap-2 py-2.5">
+            <span class="flex items-center gap-2 font-medium text-slate-700"><i class="size-2.5 rounded-full bg-brand-500"></i>Selesai</span>
+            <span class="text-right"><strong class="font-bold text-brand-700">5</strong> <span class="ml-1.5 text-xs text-slate-500">Rp 1.250.000</span></span>
+          </li>
+          <li class="flex items-center justify-between gap-2 py-2.5">
+            <span class="flex items-center gap-2 font-medium text-slate-700"><i class="size-2.5 rounded-full bg-rose-400"></i>Dibatalkan</span>
+            <span class="text-right"><strong class="font-bold text-slate-500">1</strong> <span class="ml-1.5 text-xs text-slate-400">Rp 95.000</span></span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Statistik Setoran Daur Ulang per Status -->
+      <section aria-label="Statistik setoran per status" class="rounded-2xl border border-slate-200 bg-white p-4">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <h2 class="text-base font-bold">Setoran Daur Ulang</h2>
+            <p class="text-xs text-slate-500">Distribusi order setor ke mitra pengepul</p>
+          </div>
+          <img src="../public/assets/illust/promo-daur.png" alt="" width="44" height="44" class="size-11 shrink-0 object-contain">
+        </div>
+
+        <!-- Bar Proporsi Status Setoran -->
+        <div class="mt-3 flex h-2.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+          <div class="bg-amber-400" style="width: 12.5%"></div>
+          <div class="bg-sky-500" style="width: 12.5%"></div>
+          <div class="bg-loop-dark" style="width: 12.5%"></div>
+          <div class="bg-brand-500" style="width: 50%"></div>
+          <div class="bg-slate-400" style="width: 6.25%"></div>
+          <div class="bg-rose-400" style="width: 6.25%"></div>
+        </div>
+
+        <ul class="mt-3.5 divide-y divide-slate-100 text-sm">
+          <li class="flex items-center justify-between gap-2 py-2.5">
+            <span class="flex items-center gap-2 font-medium text-slate-700"><i class="size-2.5 rounded-full bg-amber-400"></i>Menunggu konfirmasi</span>
+            <span class="text-right"><strong class="font-bold text-ink">1</strong> <span class="ml-1.5 text-xs text-slate-500">Est. 8,0 kg</span></span>
+          </li>
+          <li class="flex items-center justify-between gap-2 py-2.5">
+            <span class="flex items-center gap-2 font-medium text-slate-700"><i class="size-2.5 rounded-full bg-sky-500"></i>Diterima pengepul</span>
+            <span class="text-right"><strong class="font-bold text-ink">1</strong> <span class="ml-1.5 text-xs text-slate-500">Est. 5,0 kg</span></span>
+          </li>
+          <li class="flex items-center justify-between gap-2 py-2.5">
+            <span class="flex items-center gap-2 font-medium text-slate-700"><i class="size-2.5 rounded-full bg-loop-dark"></i>Ditimbang &amp; dibayar</span>
+            <span class="text-right"><strong class="font-bold text-ink">1</strong> <span class="ml-1.5 text-xs text-slate-500">12,5 kg · Rp 43.750</span></span>
+          </li>
+          <li class="flex items-center justify-between gap-2 py-2.5">
+            <span class="flex items-center gap-2 font-medium text-slate-700"><i class="size-2.5 rounded-full bg-brand-500"></i>Selesai</span>
+            <span class="text-right"><strong class="font-bold text-brand-700">4</strong> <span class="ml-1.5 text-xs text-slate-500">56,0 kg · Rp 252.750</span></span>
+          </li>
+          <li class="flex items-center justify-between gap-2 py-2.5">
+            <span class="flex items-center gap-2 font-medium text-slate-700"><i class="size-2.5 rounded-full bg-slate-400"></i>Dibatalkan</span>
+            <span class="text-right"><strong class="font-bold text-slate-500">1</strong></span>
+          </li>
+          <li class="flex items-center justify-between gap-2 py-2.5">
+            <span class="flex items-center gap-2 font-medium text-slate-700"><i class="size-2.5 rounded-full bg-rose-400"></i>Ditolak</span>
+            <span class="text-right"><strong class="font-bold text-slate-500">0</strong></span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Statistik Pengguna & Mitra -->
+      <section aria-label="Statistik pengguna platform" class="rounded-2xl border border-slate-200 bg-white p-4">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <h2 class="text-base font-bold">Pengguna &amp; Mitra</h2>
+            <p class="text-xs text-slate-500">Komposisi akun terdaftar di platform</p>
+          </div>
+          <img src="../public/assets/illust/auth/account-ready.png" alt="" width="44" height="44" class="size-11 shrink-0 object-contain">
+        </div>
+
+        <div class="mt-3.5 grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-xl bg-slate-50 p-3">
+            <p class="text-xl font-extrabold text-ink">17</p>
+            <p class="mt-0.5 text-[11px] font-medium text-slate-500">Pengguna</p>
+          </div>
+          <div class="rounded-xl bg-loop-soft p-3">
+            <p class="text-xl font-extrabold text-loop-dark">6</p>
+            <p class="mt-0.5 text-[11px] font-medium text-loop-dark">Pengepul</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 p-3">
+            <p class="text-xl font-extrabold text-ink">1</p>
+            <p class="mt-0.5 text-[11px] font-medium text-slate-500">Admin</p>
+          </div>
+        </div>
+
+        <div class="mt-3 flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 text-xs">
+          <span class="text-slate-600">Mitra terverifikasi: <strong class="text-brand-700">4</strong> · Menunggu: <strong class="text-amber-700">2</strong></span>
+          <a href="admin-mitra.html" class="font-semibold text-ink underline underline-offset-2">Kelola</a>
+        </div>
+      </section>
+
+      <!-- Kartu Ekspor Laporan CSV -->
+      <section aria-label="Ekspor laporan CSV" class="rounded-2xl border border-slate-200 bg-[#f7f8f5] p-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold">Ekspor Laporan CSV</h2>
+            <p class="mt-0.5 text-xs text-slate-500">Unduh ringkasan statistik, pesanan, dan setoran sesuai rentang tanggal aktif.</p>
+          </div>
+          <span class="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200">.CSV</span>
+        </div>
+        <div class="mt-3 grid grid-cols-3 gap-2">
+          <button type="button" data-open="dlg-ekspor" class="rounded-full bg-ink py-2.5 text-xs font-semibold text-white">Lengkap</button>
+          <button type="button" data-open="dlg-ekspor" class="rounded-full border border-slate-200 bg-white py-2.5 text-xs font-semibold text-ink">Pesanan</button>
+          <button type="button" data-open="dlg-ekspor" class="rounded-full border border-slate-200 bg-white py-2.5 text-xs font-semibold text-ink">Setoran</button>
+        </div>
+      </section>
+
+      <!-- Menu Admin Lainnya -->
+      <section aria-label="Navigasi panel admin">
+        <h2 class="px-1 pb-2 text-xs font-medium text-slate-500">Panel Admin Lainnya</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <a href="admin-mitra.html" class="flex items-center gap-2.5 rounded-2xl border border-slate-200 p-3 text-xs font-semibold hover:bg-slate-50">
+            <span class="grid size-8 shrink-0 place-items-center rounded-full bg-loop-soft text-loop-dark">♻</span>
+            <span class="truncate">Mitra Pengepul</span>
+          </a>
+          <a href="moderasi.html" class="flex items-center gap-2.5 rounded-2xl border border-slate-200 p-3 text-xs font-semibold hover:bg-slate-50">
+            <span class="grid size-8 shrink-0 place-items-center rounded-full bg-red-50 text-red-600">!</span>
+            <span class="truncate">Moderasi &amp; Sengketa</span>
+          </a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- Dialog Simulasi Ekspor CSV -->
+<dialog id="dlg-ekspor" class="m-auto w-[min(92vw,360px)] rounded-3xl p-0">
+  <div class="p-6">
+    <h2 class="text-lg font-bold">Ekspor Laporan CSV</h2>
+    <p class="mt-1 text-sm text-slate-500">Laporan akan diunduh dalam format UTF-8 CSV (kompatibel Excel &amp; Google Sheets) sesuai filter tanggal aktif.</p>
+    <div class="mt-4 space-y-2 text-xs">
+      <div class="flex justify-between rounded-xl bg-slate-50 px-3.5 py-2.5"><span class="text-slate-500">Periode</span><strong id="dlg-periode" class="text-ink">Semua waktu</strong></div>
+      <div class="flex justify-between rounded-xl bg-slate-50 px-3.5 py-2.5"><span class="text-slate-500">Cakupan</span><strong class="text-ink">Ringkasan, Pesanan &amp; Setoran</strong></div>
+    </div>
+    <div class="mt-5 grid gap-2">
+      <button type="button" id="btn-unduh-csv" class="rounded-full bg-ink py-3 text-sm font-semibold text-white">Unduh file CSV</button>
+      <button type="button" data-close class="rounded-full border border-slate-300 py-3 text-sm font-semibold">Batal</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  const state = q.get('state') || 'ok';
+  document.querySelectorAll('[data-state]').forEach((el) => { el.hidden = el.dataset.state !== state; });
+
+  const presets = {
+    semua: { label: 'Semua waktu', gmv: 'Rp 1.820.000', gmvSub: '7 pesanan dibayar · Rp 1.250.000 selesai', komisi: 'Rp 54.600', komisiSub: 'Rp 37.500 cair · Rp 17.100 escrow', setor: 'Rp 296.500', setorSub: '68,5 kg daur ulang terkumpul', pesanan: '9', setoran: '8', pengguna: '24' },
+    '7hari': { label: '7 hari terakhir', gmv: 'Rp 570.000', gmvSub: '2 pesanan dibayar · Rp 250.000 selesai', komisi: 'Rp 17.100', komisiSub: 'Rp 7.500 cair · Rp 9.600 escrow', setor: 'Rp 82.000', setorSub: '19,0 kg daur ulang terkumpul', pesanan: '3', setoran: '2', pengguna: '5' },
+    '30hari': { label: '30 hari terakhir', gmv: 'Rp 1.490.000', gmvSub: '6 pesanan dibayar · Rp 920.000 selesai', komisi: 'Rp 44.700', komisiSub: 'Rp 27.600 cair · Rp 17.100 escrow', setor: 'Rp 214.500', setorSub: '49,5 kg daur ulang terkumpul', pesanan: '7', setoran: '6', pengguna: '14' },
+    bulan_ini: { label: 'Bulan ini (Des 2026)', gmv: 'Rp 940.000', gmvSub: '4 pesanan dibayar · Rp 620.000 selesai', komisi: 'Rp 28.200', komisiSub: 'Rp 18.600 cair · Rp 9.600 escrow', setor: 'Rp 138.000', setorSub: '31,5 kg daur ulang terkumpul', pesanan: '5', setoran: '4', pengguna: '9' },
+  };
+
+  function applyPreset(key) {
+    const data = presets[key] || presets.semua;
+    document.getElementById('label-periode').textContent = data.label;
+    document.getElementById('dlg-periode').textContent = data.label;
+    document.getElementById('kpi-gmv').textContent = data.gmv;
+    document.getElementById('kpi-gmv-sub').textContent = data.gmvSub;
+    document.getElementById('kpi-komisi').textContent = data.komisi;
+    document.getElementById('kpi-komisi-sub').textContent = data.komisiSub;
+    document.getElementById('kpi-setor').textContent = data.setor;
+    document.getElementById('kpi-setor-sub').textContent = data.setorSub;
+    document.getElementById('card-pesanan').textContent = data.pesanan;
+    document.getElementById('card-setoran').textContent = data.setoran;
+    document.getElementById('card-pengguna').textContent = data.pengguna;
+
+    document.querySelectorAll('#preset-rentang button').forEach((btn) => {
+      const aktif = btn.dataset.preset === key;
+      btn.className = aktif
+        ? 'shrink-0 rounded-full border border-ink bg-ink px-3 py-1.5 text-xs font-semibold text-white'
+        : 'shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600';
+    });
+  }
+
+  document.querySelectorAll('#preset-rentang button').forEach((btn) => {
+    btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+  });
+
+  document.getElementById('form-filter').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const dari = document.getElementById('input-dari').value;
+    const sampai = document.getElementById('input-sampai').value;
+    if (dari && sampai) {
+      document.getElementById('label-periode').textContent = `${dari} s.d. ${sampai}`;
+      document.getElementById('dlg-periode').textContent = `${dari} s.d. ${sampai}`;
+    }
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => applyPreset('semua'));
+
+  document.querySelectorAll('[data-open]').forEach((b) =>
+    b.addEventListener('click', () => document.getElementById(b.dataset.open)?.showModal()));
+  document.querySelectorAll('dialog').forEach((d) =>
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }));
+
+  document.getElementById('btn-unduh-csv').addEventListener('click', () => {
+    const csv = '\uFEFFBagian,Metrik,Nilai\nRingkasan,Nilai Transaksi (GMV),1820000\nRingkasan,Komisi Platform (3%),54600\nRingkasan,Total Pesanan,9\nRingkasan,Total Setoran,8\nRingkasan,Total Pengguna,24\n';
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'laporan-reloop-mockup.csv';
+    a.click();
+    document.getElementById('dlg-ekspor').close();
+  });
+
+  if (q.get('rentang') && presets[q.get('rentang')]) applyPreset(q.get('rentang'));
+</script>
+</body>
+</html>
+
