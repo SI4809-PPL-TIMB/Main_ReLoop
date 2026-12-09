@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\MitraController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\AuthController;
@@ -111,8 +112,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/keluar', [AuthController::class, 'destroy'])->name('logout');
 });
 
-// 8.1 · Data pengepul mitra (PPLTIMB-147) & 11.1 · Moderasi Laporan (PPLTIMB-152)
+// 8.1 · Data pengepul mitra (PPLTIMB-147), 11.1 · Moderasi Laporan (PPLTIMB-152), 11.3 · Dashboard Admin
 Route::middleware(['auth', 'peran:admin'])->prefix('admin')->name('admin.')->group(function () {
+    // 11.3 · Dashboard admin: statistik transaksi dan setoran
+    Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/statistik', [AdminDashboardController::class, 'stats'])->name('dashboard.stats');
+    Route::get('/dashboard/ekspor', [AdminDashboardController::class, 'exportCsv'])->name('dashboard.export');
+
     Route::get('/aturan-streak', [\App\Http\Controllers\StreakController::class, 'edit'])->name('streak.edit');
     Route::put('/aturan-streak', [\App\Http\Controllers\StreakController::class, 'update'])->name('streak.update');
     Route::get('/mitra', [MitraController::class, 'index'])->name('mitra.index');

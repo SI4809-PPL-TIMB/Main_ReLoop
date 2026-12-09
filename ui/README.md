@@ -178,3 +178,23 @@ Sesuai kriteria penerimaan Story 11.2:
    - Ketuk notifikasi menandai dibaca dan membuka objek terkait; tersedia pula aksi "Tandai dibaca" per item dan "Tandai semua" di header.
 4. **Filter & State**:
    - Filter chip (`?kat=semua|belum|tawaran|pesanan|setor|mitra`), pengelompokan per tanggal, serta dukungan `?state=empty`, `?state=loading`, dan `?state=error`.
+---
+
+# 11.3.1 Desain UI/UX dashboard admin: statistik transaksi dan setoran
+
+Buka `admin-dashboard.html` (dapat dicoba via `?rentang=semua|7hari|30hari|bulan_ini` dan `?state=ok|empty|loading`).
+
+Sesuai kriteria penerimaan Story 11.3:
+1. **Ringkasan Utama & Finansial**:
+   - Menampilkan nilai transaksi berhasil (GMV), komisi platform 3% (terpisah antara terealisasi dari pesanan selesai dan tertahan di escrow), nilai setoran daur ulang (bebas komisi 0%), serta total berat sampah terkumpul.
+   - Menggunakan aset ilustrasi resmi ReLoop (`reloop-wordmark-dark.svg`, `coin-stack-poin.png`, `promo-jual.png`, `promo-daur.png`, `auth/account-ready.png`).
+2. **Statistik Pesanan & Setoran per Status + Pengguna**:
+   - Distribusi pesanan barang bekas per 5 status (`menunggu_bayar`, `dibayar`, `diserahkan`, `selesai`, `dibatalkan`) beserta bar proporsi dan nominal transaksi.
+   - Distribusi order setor daur ulang per 6 status (`menunggu`, `diterima`, `ditimbang`, `selesai`, `dibatalkan`, `ditolak`) beserta berat dan nilai bayar.
+   - Jumlah pengguna berdasarkan peran (`pengguna`, `pengepul`, `admin`) serta ringkasan status verifikasi mitra pengepul.
+3. **Filter Rentang Tanggal**:
+   - Preset cepat (Semua, 7 Hari, 30 Hari, Bulan Ini) serta input rentang tanggal kustom (`dari` dan `sampai`).
+4. **Ekspor Laporan CSV**:
+   - Tombol ekspor CSV (Lengkap, Pesanan, Setoran) yang mengikuti rentang tanggal aktif.
+5. **Pembatasan Hak Akses**:
+   - Hanya akun dengan peran **Admin** yang dapat mengakses halaman dashboard, API statistik, dan endpoint ekspor CSV.
