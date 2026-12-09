@@ -45,6 +45,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/pengepul/{mitra}/setor', [OrderSetorController::class, 'store'])->whereNumber('mitra')->name('setor.store');
     Route::get('/setor/{orderNumber}', [OrderSetorController::class, 'show'])->name('setor.show');
     Route::post('/setor/{orderNumber}/batal', [OrderSetorController::class, 'cancel'])->name('setor.batal');
+    // 9.4 · Riwayat setoran dan rating pengepul (PPLTIMB-182)
+    Route::post('/setor/{orderNumber}/rating', [\App\Http\Controllers\MitraReviewController::class, 'store'])->name('setor.rating.store');
+    Route::post('/setor/{orderNumber}/konfirmasi', [OrderSetorController::class, 'konfirmasi'])->name('setor.konfirmasi');
     Route::get('/profil', [ProfilController::class, 'show'])->name('account');
     Route::get('/profil/ubah', [ProfilController::class, 'edit'])->name('account.edit');
     Route::match(['post', 'put'], '/profil', [ProfilController::class, 'update'])->name('account.update');
@@ -130,6 +133,9 @@ Route::middleware(['auth', 'peran:admin'])->prefix('admin')->name('admin.')->gro
     Route::post('/mitra/{mitra}/verifikasi', [MitraController::class, 'verifikasi'])->name('mitra.verifikasi');
     Route::delete('/mitra/{mitra}', [MitraController::class, 'destroy'])->name('mitra.destroy');
 
+    // 10.3 · Badge dan kriterianya (PPLTIMB-183)
+    Route::resource('badge', \App\Http\Controllers\Admin\BadgeController::class)->except('show');
+
     // 11.1 · Moderasi & Sengketa Admin
     Route::get('/moderasi', [\App\Http\Controllers\Admin\ModerasiController::class, 'index'])->name('moderasi.index');
     Route::get('/moderasi/{report}', [\App\Http\Controllers\Admin\ModerasiController::class, 'show'])->name('moderasi.show');
@@ -150,7 +156,8 @@ Route::middleware(['auth', 'peran:pengepul'])->prefix('mitra')->name('mitra.')->
     Route::post('/order-setor/{orderNumber}/tolak', [MitraOrderSetorController::class, 'tolak'])->name('order-setor.tolak');
     Route::post('/order-setor/{orderNumber}/jadwal', [MitraOrderSetorController::class, 'jadwal'])->name('order-setor.jadwal');
     Route::post('/order-setor/{orderNumber}/timbang', [MitraOrderSetorController::class, 'timbang'])->name('order-setor.timbang');
-    Route::post('/order-setor/{orderNumber}/selesai', [MitraOrderSetorController::class, 'selesai'])->name('order-setor.selesai');
+    // 9.3.2 · Pembayaran setoran ke penyetor (PPLTIMB-201)
+    Route::post('/order-setor/{orderNumber}/bayar', [MitraOrderSetorController::class, 'bayar'])->name('order-setor.bayar');
 });
 
 Route::get('/', function () {

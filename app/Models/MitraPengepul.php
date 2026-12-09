@@ -166,4 +166,9 @@ class MitraPengepul extends Model
     {
         return $this->hasMany(OrderSetor::class, 'mitra_id');
     }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(MitraReview::class, 'mitra_id');
+    }
 }

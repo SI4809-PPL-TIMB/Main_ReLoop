@@ -86,11 +86,24 @@ class AktivitasController extends Controller
             ]);
 
             $setorItems = collect();
+            $statusSetor = $request->query('status_setor');
+            $validSetorStatus = [
+                OrderSetor::STATUS_MENUNGGU,
+                OrderSetor::STATUS_DITERIMA,
+                OrderSetor::STATUS_DITIMBANG,
+                OrderSetor::STATUS_SELESAI,
+                OrderSetor::STATUS_DITOLAK,
+                OrderSetor::STATUS_DIBATALKAN,
+            ];
             if (in_array($f, [null, 'setor'])) {
-                $setorStatus = $tab === 'berjalan' ? self::SETOR_BERJALAN : [OrderSetor::STATUS_SELESAI, OrderSetor::STATUS_DIBATALKAN];
+                $setorStatus = ($f === 'setor' && in_array($statusSetor, $validSetorStatus, true))
+                    ? [$statusSetor]
+                    : ($tab === 'berjalan'
+                        ? self::SETOR_BERJALAN
+                        : [OrderSetor::STATUS_SELESAI, OrderSetor::STATUS_DITOLAK, OrderSetor::STATUS_DIBATALKAN]);
                 $setors = OrderSetor::where('user_id', $user->id)
                     ->whereIn('status', $setorStatus)
-                    ->with('mitra', 'category')
+                    ->with('mitra', 'category', 'review')
                     ->latest()
                     ->get();
                 $setorItems = $setors->map(fn ($s) => [
@@ -104,9 +117,10 @@ class AktivitasController extends Controller
         }
 
         return view('aktivitas', [
-            'tab'  => $tab,
-            'f'    => $f,
-            'grup' => $item->groupBy(fn ($i) => $i['waktu']->toDateString()),
+            'tab'         => $tab,
+            'f'           => $f,
+            'statusSetor' => $statusSetor ?? null,
+            'grup'        => $item->groupBy(fn ($i) => $i['waktu']->toDateString()),
         ]);
     }
 }

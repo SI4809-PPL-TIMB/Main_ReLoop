@@ -6,6 +6,7 @@
     $hasImg = $slug && file_exists(public_path('assets/illust/categories/'.$slug.'.png'));
     $user = auth()->user();
     $isCustomer = $order->isCustomer($user);
+    $bayar = $order->pembayaran?->isBerhasil() ? $order->pembayaran : null;
 
     $step = match($order->status) {
         \App\Models\OrderSetor::STATUS_MENUNGGU => 1,
@@ -89,8 +90,13 @@
                         <path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>
                     </svg>
                     <div>
-                        <p class="text-sm font-bold">Sedang Ditimbang &amp; Dihitung</p>
-                        <p class="mt-0.5 text-xs text-slate-600">Sampah sedang ditimbang di hadapan customer untuk menghitung pembayaran final.</p>
+                        @if ($bayar)
+                            <p class="text-sm font-bold">Pembayaran Tercatat</p>
+                            <p class="mt-0.5 text-xs text-slate-600">Pengepul membayar {{ $rupiah($bayar->amount) }} lewat {{ $bayar->metodeLabel() }}. Cek uangnya sudah diterima, lalu konfirmasi di bawah.</p>
+                        @else
+                            <p class="text-sm font-bold">Sudah Ditimbang, Menunggu Pembayaran</p>
+                            <p class="mt-0.5 text-xs text-slate-600">Nilai bayar {{ $rupiah($order->total_aktual) }}. Pengepul sedang membayar setoranmu.</p>
+                        @endif
                     </div>
                 </section>
             @elseif ($step === 4)
@@ -102,6 +108,24 @@
                         <p class="text-sm font-bold">Setoran Selesai!</p>
                         <p class="mt-0.5 text-xs text-slate-600">Pembayaran telah diterima penuh. Terima kasih sudah mendaur ulang!</p>
                     </div>
+                </section>
+            @endif
+
+            @if ($bayar)
+                {{-- 9.3.3 · Rincian pembayaran setoran --}}
+                <section class="rounded-2xl border border-slate-200 p-4">
+                    <h2 class="text-sm font-bold">Rincian Pembayaran</h2>
+                    <dl class="mt-3 space-y-2 text-sm">
+                        <div class="flex justify-between gap-4"><dt class="text-slate-500">Diterima</dt><dd class="font-bold tabular-nums">{{ $rupiah($bayar->amount) }}</dd></div>
+                        <div class="flex justify-between gap-4"><dt class="text-slate-500">Metode</dt><dd class="font-semibold">{{ $bayar->metodeLabel() }}</dd></div>
+                        <div class="flex justify-between gap-4"><dt class="text-slate-500">Dibayar</dt><dd class="font-semibold">{{ $bayar->paid_at?->translatedFormat('d M Y, H.i') }}</dd></div>
+                        @if ($order->completed_at)
+                            <div class="flex justify-between gap-4"><dt class="text-slate-500">Dikonfirmasi</dt><dd class="font-semibold">{{ $order->completed_at->translatedFormat('d M Y, H.i') }}</dd></div>
+                        @endif
+                        @if ($bayar->midtrans_order_id)
+                            <div class="flex justify-between gap-4"><dt class="text-slate-500">ID transaksi</dt><dd class="font-mono text-xs">{{ $bayar->midtrans_order_id }}</dd></div>
+                        @endif
+                    </dl>
                 </section>
             @endif
 
@@ -249,6 +273,36 @@
                 </div>
             @endif
         </section>
+
+        @if ($order->isSelesai() && $isCustomer)
+            <section class="rounded-2xl border border-slate-200 p-4 text-sm">
+                <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400">Rating Pengepul</h3>
+                @if ($order->review)
+                    <div class="mt-2 space-y-1">
+                        <p class="font-semibold text-amber-600">★ {{ $order->review->rating }} / 5</p>
+                        @if ($order->review->body)
+                            <p class="text-xs text-slate-600">"{{ $order->review->body }}"</p>
+                        @endif
+                    </div>
+                @else
+                    <p class="mt-1 text-xs text-slate-500">Bagaimana pengalamanmu setor ke {{ $mitra->nama_usaha }}?</p>
+                    <form method="POST" action="{{ route('setor.rating.store', $order->order_number) }}" class="mt-3 space-y-3">
+                        @csrf
+                        <div class="flex items-center gap-1.5" id="show-star-picker">
+                            @for ($i = 1; $i <= 5; $i++)
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="rating" value="{{ $i }}" {{ $i === 5 ? 'checked' : '' }} class="sr-only">
+                                    <span class="text-2xl {{ $i <= 5 ? 'text-amber-400' : 'text-slate-300' }}">★</span>
+                                </label>
+                            @endfor
+                        </div>
+                        <textarea name="body" rows="2" maxlength="500" placeholder="Tulis ulasan singkat (opsional)..."
+                                  class="w-full rounded-xl border border-slate-200 p-2.5 text-xs outline-none focus:border-ink"></textarea>
+                        <button type="submit" class="w-full rounded-full bg-ink py-2.5 text-xs font-semibold text-white">Kirim Rating</button>
+                    </form>
+                @endif
+            </section>
+        @endif
     </main>
 
     <!-- Bottom Actions -->
@@ -264,6 +318,11 @@
                     Lihat Lapak
                 </a>
             </div>
+        @elseif ($isCustomer && $order->canBeCompleted())
+            <button type="button" onclick="document.getElementById('dlg-konfirmasi').showModal()"
+                    class="w-full rounded-full bg-ink py-3.5 font-semibold text-white">
+                Uang Sudah Diterima
+            </button>
         @elseif ($order->isDibatalkan())
             <a href="{{ route('setor.create', $mitra) }}" class="block w-full rounded-full bg-ink py-3.5 text-center font-semibold text-white">
                 Buat Order Baru
@@ -275,6 +334,24 @@
             </a>
         @endif
     </div>
+
+    @if ($isCustomer && $order->canBeCompleted())
+        {{-- 9.3.3 · Konfirmasi penerimaan pembayaran --}}
+        <dialog id="dlg-konfirmasi" class="w-[min(92vw,360px)] rounded-3xl p-0">
+            <form method="POST" action="{{ route('setor.konfirmasi', $order->order_number) }}" class="p-6 text-center">
+                @csrf
+                <h2 class="text-lg font-bold">Uang {{ $rupiah($bayar->amount) }} sudah diterima?</h2>
+                <p class="mt-1 text-sm text-slate-500">Setoran akan ditandai selesai dan tidak bisa diubah lagi.</p>
+                <div class="mt-5 grid gap-2">
+                    <button type="submit" class="rounded-full bg-ink py-3 font-semibold text-white">Ya, Sudah Diterima</button>
+                    <button type="button" onclick="document.getElementById('dlg-konfirmasi').close()"
+                            class="rounded-full border border-slate-300 py-3 font-semibold text-slate-700 hover:bg-slate-50">
+                        Belum
+                    </button>
+                </div>
+            </form>
+        </dialog>
+    @endif
 
     <!-- Modal Dialog Batal Order -->
     @if ($order->canBeCancelled() && $isCustomer)

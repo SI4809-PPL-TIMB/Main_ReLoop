@@ -110,7 +110,7 @@ class ProsesOrderSetorBackendTest extends TestCase
                 'jam_selesai' => '17:00',
             ])->assertForbidden();
             $this->actingAs($bukanPengepul)->post(route('mitra.order-setor.timbang', $order->order_number), ['berat_aktual' => 5.2])->assertForbidden();
-            $this->actingAs($bukanPengepul)->post(route('mitra.order-setor.selesai', $order->order_number))->assertForbidden();
+            $this->actingAs($bukanPengepul)->post(route('mitra.order-setor.bayar', $order->order_number))->assertForbidden();
         }
     }
 
@@ -131,7 +131,7 @@ class ProsesOrderSetorBackendTest extends TestCase
         $this->actingAs($this->pengepulB)->post(route('mitra.order-setor.timbang', $orderMilikA->order_number), [
             'berat_aktual' => 4.5,
         ])->assertForbidden();
-        $this->actingAs($this->pengepulB)->post(route('mitra.order-setor.selesai', $orderMilikA->order_number))->assertForbidden();
+        $this->actingAs($this->pengepulB)->post(route('mitra.order-setor.bayar', $orderMilikA->order_number))->assertForbidden();
 
         // Daftar order milik pengepul B tidak menampilkan order milik pengepul A
         $this->actingAs($this->pengepulB)
@@ -272,7 +272,7 @@ class ProsesOrderSetorBackendTest extends TestCase
             ->postJson(route('mitra.order-setor.timbang', $order->order_number), ['berat_aktual' => 4.0])
             ->assertStatus(422);
         $this->actingAs($this->pengepulA)
-            ->postJson(route('mitra.order-setor.selesai', $order->order_number))
+            ->postJson(route('mitra.order-setor.bayar', $order->order_number))
             ->assertStatus(422);
 
         // 1. Terima (menunggu -> diterima)
@@ -283,7 +283,7 @@ class ProsesOrderSetorBackendTest extends TestCase
 
         // Tidak boleh langsung selesai sebelum ditimbang
         $this->actingAs($this->pengepulA)
-            ->postJson(route('mitra.order-setor.selesai', $order->order_number))
+            ->postJson(route('mitra.order-setor.bayar', $order->order_number))
             ->assertStatus(422);
 
         // 2. Atur jadwal penjemputan (tetap diterima)
@@ -300,17 +300,20 @@ class ProsesOrderSetorBackendTest extends TestCase
         $this->actingAs($this->pengepulA)
             ->postJson(route('mitra.order-setor.timbang', $order->order_number), [
                 'berat_aktual' => 6.5,
-                'metode_bayar' => OrderSetor::METODE_BAYAR_TRANSFER,
+                'metode_bayar' => OrderSetor::METODE_BAYAR_TUNAI,
             ])
             ->assertOk()
             ->assertJsonPath('order.status', OrderSetor::STATUS_DITIMBANG)
             ->assertJsonPath('order.total_aktual', 22750);
 
-        // 4. Selesai (ditimbang -> selesai)
+        // 9.3 · Mitra membayar tunai, lalu penyetor mengonfirmasi (ditimbang -> selesai)
         $this->actingAs($this->pengepulA)
-            ->postJson(route('mitra.order-setor.selesai', $order->order_number))
+            ->postJson(route('mitra.order-setor.bayar', $order->order_number))
             ->assertOk()
-            ->assertJsonPath('order.status', OrderSetor::STATUS_SELESAI);
+            ->assertJsonPath('order.status', OrderSetor::STATUS_DITIMBANG);
+        $this->actingAs($order->user)
+            ->post(route('setor.konfirmasi', $order->order_number))
+            ->assertRedirect(route('setor.show', $order->order_number));
 
         $order->refresh();
         $this->assertSame(OrderSetor::STATUS_SELESAI, $order->status);

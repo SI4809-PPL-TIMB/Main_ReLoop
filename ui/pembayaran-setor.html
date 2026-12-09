@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>ReLoop · Pembayaran Setoran</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="js/config.js"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="bg-[#e9ebe8] text-ink antialiased">
+<div class="relative mx-auto min-h-screen max-w-[420px] overflow-x-hidden bg-white pb-36">
+
+  <!-- 9.3.1 · Pembayaran setoran & konfirmasi penyetor (PPLTIMB-200)
+       ?sisi=pengepul|penyetor  ·  ?step=1 belum dibayar · 2 dibayar, menunggu konfirmasi · 3 selesai -->
+  <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-100 bg-white px-4 py-4">
+    <a href="setor-status.html?step=3" aria-label="Kembali" class="grid size-10 place-items-center rounded-full border border-slate-200">
+      <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </a>
+    <div>
+      <h1 class="text-xl font-bold leading-tight">Pembayaran Setoran</h1>
+      <p class="text-xs text-slate-500">#ST-20261126-0042</p>
+    </div>
+  </header>
+
+  <!-- Pengalih sisi (hanya untuk demo mockup) -->
+  <div data-seg="sisi" data-on="bg-ink text-white" data-off="text-slate-600" class="mx-4 mt-4 grid grid-cols-2 rounded-full border border-slate-200 p-1 text-sm font-semibold">
+    <button type="button" value="pengepul" class="rounded-full py-2">Sisi pengepul</button>
+    <button type="button" value="penyetor" class="rounded-full py-2">Sisi penyetor</button>
+  </div>
+
+  <main data-flow="1" class="space-y-5 px-4 pt-5">
+    <!-- Nilai bayar: angka utama halaman -->
+    <section class="text-center">
+      <p class="text-sm font-medium text-slate-500" data-sisi="pengepul">Bayar ke penyetor</p>
+      <p class="text-sm font-medium text-slate-500" data-sisi="penyetor">Kamu menerima</p>
+      <p class="mt-1 text-4xl font-extrabold tracking-tight tabular-nums">Rp 18.200</p>
+      <p class="mt-2 text-sm text-slate-500">5,2 kg × Rp 3.500/kg · Plastik PET</p>
+      <p class="mt-1 text-xs font-medium text-loop-dark">Harga per kg dikunci saat order dibuat · Bebas komisi</p>
+    </section>
+
+    <!-- Status -->
+    <section data-at="1" class="flex items-center gap-3.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
+      <svg class="size-7 shrink-0 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <div>
+        <p class="text-sm font-bold">Menunggu pembayaran</p>
+        <p class="mt-0.5 text-xs text-amber-800" data-sisi="pengepul">Pilih cara bayar, lalu selesaikan pembayaran ke penyetor.</p>
+        <p class="mt-0.5 text-xs text-amber-800" data-sisi="penyetor">Pengepul sedang membayar setoranmu.</p>
+      </div>
+    </section>
+    <section data-at="2" hidden class="flex items-center gap-3.5 rounded-2xl border border-loop bg-loop-soft p-4">
+      <svg class="size-7 shrink-0 text-loop-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+      <div>
+        <p class="text-sm font-bold">Pembayaran tercatat</p>
+        <p class="mt-0.5 text-xs text-slate-600" data-sisi="pengepul">Menunggu penyetor mengonfirmasi uang sudah diterima.</p>
+        <p class="mt-0.5 text-xs text-slate-600" data-sisi="penyetor">Cek uangnya sudah masuk, lalu konfirmasi di bawah.</p>
+      </div>
+    </section>
+    <section data-at="3" hidden class="flex items-center gap-3.5 rounded-2xl border border-loop bg-loop-soft p-4">
+      <svg class="size-7 shrink-0 text-loop-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg>
+      <div>
+        <p class="text-sm font-bold">Setoran selesai</p>
+        <p class="mt-0.5 text-xs text-slate-600">Penyetor sudah mengonfirmasi pembayaran diterima.</p>
+      </div>
+    </section>
+
+    <!-- Pilih cara bayar (pengepul, langkah 1) -->
+    <fieldset data-at="1" data-sisi="pengepul">
+      <legend class="text-base font-bold">Cara bayar</legend>
+      <div class="mt-3 divide-y divide-slate-100 rounded-2xl border border-slate-200">
+        <label class="flex cursor-pointer items-center gap-3 p-4">
+          <input type="radio" name="cara" checked class="size-4 accent-[#1f2a1b]">
+          <span class="flex-1">
+            <span class="block text-sm font-semibold">Transfer lewat Midtrans</span>
+            <span class="block text-xs text-slate-500">QRIS, virtual account, atau e-wallet (sandbox)</span>
+          </span>
+        </label>
+        <label class="flex cursor-pointer items-center gap-3 p-4">
+          <input type="radio" name="cara" class="size-4 accent-[#1f2a1b]">
+          <span class="flex-1">
+            <span class="block text-sm font-semibold">Tunai di tempat</span>
+            <span class="block text-xs text-slate-500">Catat setelah uang diserahkan langsung</span>
+          </span>
+        </label>
+      </div>
+    </fieldset>
+
+    <!-- Rincian pembayaran -->
+    <section data-at="2 3" hidden>
+      <h2 class="text-base font-bold">Rincian pembayaran</h2>
+      <dl class="mt-3 space-y-2.5 text-sm">
+        <div class="flex justify-between"><dt class="text-slate-500">Metode</dt><dd class="font-semibold">QRIS · Midtrans</dd></div>
+        <div class="flex justify-between"><dt class="text-slate-500">Dibayar</dt><dd class="font-semibold">26 Nov 2026, 14.32</dd></div>
+        <div class="flex justify-between" data-at="3"><dt class="text-slate-500">Dikonfirmasi</dt><dd class="font-semibold">26 Nov 2026, 14.40</dd></div>
+        <div class="flex justify-between"><dt class="text-slate-500">ID transaksi</dt><dd class="font-mono text-xs">ST-20261126-0042-K7Q</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <!-- Aksi bawah -->
+  <div class="fixed bottom-0 left-1/2 z-30 w-full max-w-[420px] -translate-x-1/2 border-t border-slate-200 bg-white px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3">
+    <div data-at="1" data-sisi="pengepul">
+      <button type="button" data-step="2" data-toast="Pembayaran berhasil (sandbox)" class="w-full rounded-full bg-ink py-3.5 font-semibold text-white">Bayar Rp 18.200</button>
+    </div>
+    <div data-at="1" data-sisi="penyetor">
+      <a href="pesan.html?f=pengepul" class="block w-full rounded-full border border-slate-300 py-3.5 text-center font-semibold">Chat Pengepul</a>
+    </div>
+    <div data-at="2" data-sisi="pengepul">
+      <p class="py-3 text-center text-sm font-medium text-slate-500">Menunggu konfirmasi penyetor</p>
+    </div>
+    <div data-at="2" data-sisi="penyetor">
+      <button type="button" data-open="dlg-konfirmasi" class="w-full rounded-full bg-ink py-3.5 font-semibold text-white">Uang Sudah Diterima</button>
+    </div>
+    <div data-at="3">
+      <a href="setor-status.html?step=4" class="block w-full rounded-full bg-ink py-3.5 text-center font-semibold text-white">Lihat Detail Setoran</a>
+    </div>
+  </div>
+
+  <dialog id="dlg-konfirmasi" class="w-[min(92vw,360px)] rounded-3xl p-0">
+    <div class="p-6 text-center">
+      <h2 class="text-lg font-bold">Uang Rp 18.200 sudah diterima?</h2>
+      <p class="mt-1 text-sm text-slate-500">Setoran akan ditandai selesai dan tidak bisa diubah lagi.</p>
+      <div class="mt-5 grid gap-2">
+        <button type="button" data-close data-step="3" data-toast="Setoran selesai" class="rounded-full bg-ink py-3 font-semibold text-white">Ya, Sudah Diterima</button>
+        <button type="button" data-close class="rounded-full border border-slate-300 py-3 font-semibold">Belum</button>
+      </div>
+    </div>
+  </dialog>
+</div>
+
+<script src="js/app.js?v=3"></script>
+</body>
+</html>

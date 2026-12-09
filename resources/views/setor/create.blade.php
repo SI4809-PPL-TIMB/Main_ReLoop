@@ -132,10 +132,10 @@
                 @if ($bisaJemput)
                     <label id="opt-jemput" class="block cursor-pointer">
                         <input type="radio" name="metode" value="jemput" {{ $defaultMetode === 'jemput' ? 'checked' : '' }} required class="peer sr-only">
-                        <span class="flex items-start gap-3 rounded-2xl border border-slate-200 p-3.5 transition peer-checked:border-loop-dark/60 peer-checked:bg-loop-soft peer-checked:[&>i]:border-loop-dark peer-checked:[&>i]:bg-loop-dark peer-checked:[&>i]:shadow-[inset_0_0_0_3px_#f3fbe3]">
-                            <span class="grid size-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-lg">🚚</span>
+                        <span class="flex items-center gap-3 rounded-2xl border border-slate-200 py-3 pl-3 pr-5 transition peer-checked:border-loop-dark/60 peer-checked:bg-loop-soft peer-checked:[&>i]:border-loop-dark peer-checked:[&>i]:bg-loop-dark peer-checked:[&>i]:shadow-[inset_0_0_0_3px_#f3fbe3]">
+                            <img src="{{ asset('assets/illust/checkout/kirim-delivery.png') }}" alt="" width="48" height="48" class="size-12 shrink-0 object-contain">
                             <span class="min-w-0 flex-1">
-                                <b class="block text-sm">Jemput ke Rumah</b>
+                                <b class="block">Jemput ke Rumah</b>
                                 <span class="mt-0.5 block text-xs text-slate-500">Pengepul datang ke alamatmu sesuai jadwal</span>
                                 <span class="mt-1.5 inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                                     ✓ Alamatmu di area layanan ({{ $kelurahan?->kecamatan?->nama }})
@@ -146,10 +146,10 @@
                     </label>
                 @else
                     <div class="opacity-75">
-                        <div class="flex items-start gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-3.5 cursor-not-allowed">
-                            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-200 text-lg opacity-70">🚚</span>
+                        <div class="flex items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 py-3 pl-3 pr-5 cursor-not-allowed">
+                            <img src="{{ asset('assets/illust/checkout/kirim-delivery.png') }}" alt="" width="48" height="48" class="size-12 shrink-0 object-contain grayscale opacity-60">
                             <div class="min-w-0 flex-1">
-                                <b class="block text-sm text-slate-600">Jemput ke Rumah (Tidak Tersedia)</b>
+                                <b class="block text-slate-600">Jemput ke Rumah (Tidak Tersedia)</b>
                                 @if (! $mitra->layanan_jemput)
                                     <span class="mt-0.5 block text-xs font-medium text-slate-500">Mitra ini tidak menyediakan layanan jemput.</span>
                                 @elseif (! $kelurahan)
@@ -167,10 +167,10 @@
                 @if ($mitra->layanan_antar)
                     <label id="opt-antar" class="block cursor-pointer">
                         <input type="radio" name="metode" value="antar" {{ $defaultMetode === 'antar' ? 'checked' : '' }} required class="peer sr-only">
-                        <span class="flex items-start gap-3 rounded-2xl border border-slate-200 p-3.5 transition peer-checked:border-loop-dark/60 peer-checked:bg-loop-soft peer-checked:[&>i]:border-loop-dark peer-checked:[&>i]:bg-loop-dark peer-checked:[&>i]:shadow-[inset_0_0_0_3px_#f3fbe3]">
-                            <span class="grid size-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-lg">🏪</span>
+                        <span class="flex items-center gap-3 rounded-2xl border border-slate-200 py-3 pl-3 pr-5 transition peer-checked:border-loop-dark/60 peer-checked:bg-loop-soft peer-checked:[&>i]:border-loop-dark peer-checked:[&>i]:bg-loop-dark peer-checked:[&>i]:shadow-[inset_0_0_0_3px_#f3fbe3]">
+                            <img src="{{ asset('assets/illust/checkout/ambil-penjual.png') }}" alt="" width="48" height="48" class="size-12 shrink-0 object-contain">
                             <span class="min-w-0 flex-1">
-                                <b class="block text-sm">Antar Sendiri ke Lapak</b>
+                                <b class="block">Antar Sendiri ke Lapak</b>
                                 <span class="mt-0.5 block text-xs text-slate-500">Bawa sampah langsung ke lapak pengepul</span>
                                 <span class="mt-1 block text-[11px] text-slate-500">Lokasi: {{ $kel ? $kel->nama : 'Sesuai profil mitra' }}</span>
                             </span>

@@ -101,7 +101,7 @@
                     @endif
                 @endforeach
             </ul>
-            <a href="#" class="mt-4 block rounded-full bg-ink py-3 text-center font-semibold text-white">Setor sekarang</a>
+            <a href="{{ route('pengepul.index') }}" class="mt-4 block rounded-full bg-ink py-3 text-center font-semibold text-white">Setor sekarang</a>
         </section>
         @endif
 
