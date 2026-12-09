@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\OrderSetor;
+use App\Services\MidtransService;
 use App\Services\NotificationService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,7 @@ class ProsesOrderSetor extends Component
 {
     public OrderSetor $order;
 
-    public ?string $modal = null; // null | 'terima' | 'tolak' | 'jadwal' | 'selesai'
+    public ?string $modal = null; // null | 'terima' | 'tolak' | 'jadwal' | 'bayar'
 
     public bool $lanjutJadwal = true;
 
@@ -56,7 +57,14 @@ class ProsesOrderSetor extends Component
             'user.profile.kelurahan.kecamatan.kabupaten',
             'category',
             'mitra.kelurahan.kecamatan.kabupaten',
+            'pembayaran',
         ]);
+
+        // 9.3 · Webhook Midtrans tidak sampai ke localhost, jadi cek transaksi setoran yang masih menunggu.
+        if ($this->order->pembayaran?->snap_token && ! app()->environment('testing')) {
+            app(MidtransService::class)->syncSetorWithMidtrans($this->order);
+            $this->order->load('pembayaran');
+        }
 
         $this->lanjutJadwal = $this->order->isJemput();
         $this->sinkronkanFormDariOrder();
@@ -100,8 +108,8 @@ class ProsesOrderSetor extends Component
             $this->pesanError = 'Jadwal penjemputan hanya berlaku untuk order Jemput yang sudah diterima.';
             return;
         }
-        if ($nama === 'selesai' && ! $this->order->canBeCompleted()) {
-            $this->pesanError = 'Order hanya dapat diselesaikan setelah berat aktual dan nilai bayar diinput.';
+        if ($nama === 'bayar' && ! $this->order->canBePaid()) {
+            $this->pesanError = 'Pembayaran hanya bisa dilakukan setelah ditimbang dan belum dibayar.';
             return;
         }
 
@@ -340,21 +348,25 @@ class ProsesOrderSetor extends Component
         $this->pesanSukses = $hasil['pesan'];
     }
 
-    public function selesaikanOrder(): void
+    /**
+     * 9.3.2 · Bayar setoran ke penyetor. Tunai langsung tercatat; transfer membuka Snap Midtrans.
+     * Order baru selesai setelah penyetor mengonfirmasi penerimaan.
+     */
+    public function bayarSetoran(): void
     {
         $this->pesanError = null;
 
         $hasil = $this->jalankanMutasi(function (OrderSetor $order) {
-            if (! $order->canBeCompleted()) {
-                return ['ok' => false, 'pesan' => 'Order hanya dapat diselesaikan setelah berat aktual dan nilai bayar diinput.'];
+            if (! $order->canBePaid()) {
+                return ['ok' => false, 'pesan' => 'Pembayaran hanya bisa dilakukan setelah ditimbang dan belum dibayar.'];
+            }
+            if ($order->metode_bayar !== OrderSetor::METODE_BAYAR_TRANSFER) {
+                $order->catatPembayaranTunai();
+
+                return ['ok' => true, 'tunai' => true, 'pesan' => 'Pembayaran tunai tercatat. Menunggu konfirmasi penyetor.'];
             }
 
-            $order->update([
-                'status'       => OrderSetor::STATUS_SELESAI,
-                'completed_at' => now(),
-            ]);
-
-            return ['ok' => true, 'pesan' => 'Order setoran telah ditandai selesai.'];
+            return ['ok' => true, 'tunai' => false];
         });
 
         $this->modal = null;
@@ -364,9 +376,21 @@ class ProsesOrderSetor extends Component
             return;
         }
 
-        app(NotificationService::class)->orderSetorSelesai($this->order);
+        if ($hasil['tunai']) {
+            app(NotificationService::class)->pembayaranSetoranTercatat($this->order);
+            $this->pesanSukses = $hasil['pesan'];
+            return;
+        }
 
-        $this->pesanSukses = $hasil['pesan'];
+        try {
+            $snap = app(MidtransService::class)->createSetorSnapToken($this->order);
+        } catch (\RuntimeException $e) {
+            $this->pesanError = $e->getMessage();
+            return;
+        }
+
+        $this->order->load('pembayaran');
+        $this->dispatch('bayar-snap', token: $snap['token'], url: $snap['redirect_url']);
     }
 
     private function jalankanMutasi(callable $aksi): array
@@ -385,6 +409,7 @@ class ProsesOrderSetor extends Component
             'user.profile.kelurahan.kecamatan.kabupaten',
             'category',
             'mitra.kelurahan.kecamatan.kabupaten',
+            'pembayaran',
         ]);
 
         return $hasil;

@@ -317,7 +317,7 @@ class ProsesOrderSetorTest extends TestCase
                 'jam_selesai' => '11:00',
             ])->assertForbidden();
             $this->actingAs($aktor)->post(route('mitra.order-setor.timbang', $order->order_number), ['berat_aktual' => 5.0])->assertForbidden();
-            $this->actingAs($aktor)->post(route('mitra.order-setor.selesai', $order->order_number))->assertForbidden();
+            $this->actingAs($aktor)->post(route('mitra.order-setor.bayar', $order->order_number))->assertForbidden();
 
             Livewire::actingAs($aktor)
                 ->test(ProsesOrderSetor::class, ['order' => $order])
@@ -335,7 +335,7 @@ class ProsesOrderSetorTest extends TestCase
         $this->actingAs($this->pengepulB)->post(route('mitra.order-setor.tolak', $orderMilikA->order_number), ['alasan' => ''])->assertForbidden();
         $this->actingAs($this->pengepulB)->post(route('mitra.order-setor.jadwal', $orderMilikA->order_number), [])->assertForbidden();
         $this->actingAs($this->pengepulB)->post(route('mitra.order-setor.timbang', $orderMilikA->order_number), [])->assertForbidden();
-        $this->actingAs($this->pengepulB)->post(route('mitra.order-setor.selesai', $orderMilikA->order_number))->assertForbidden();
+        $this->actingAs($this->pengepulB)->post(route('mitra.order-setor.bayar', $orderMilikA->order_number))->assertForbidden();
 
         // Livewire mount langsung ke dashboard / detail milik mitra lain -> 403
         Livewire::actingAs($this->pengepulB)
@@ -386,11 +386,14 @@ class ProsesOrderSetorTest extends TestCase
             ->assertJsonPath('order.status', OrderSetor::STATUS_DITIMBANG)
             ->assertJsonPath('order.total_aktual', 15000);
 
-        // ditimbang -> selesai
+        // 9.3 · Mitra membayar tunai, lalu penyetor mengonfirmasi (ditimbang -> selesai)
         $this->actingAs($this->pengepulA)
-            ->postJson(route('mitra.order-setor.selesai', $order->order_number))
+            ->postJson(route('mitra.order-setor.bayar', $order->order_number))
             ->assertOk()
-            ->assertJsonPath('order.status', OrderSetor::STATUS_SELESAI);
+            ->assertJsonPath('order.status', OrderSetor::STATUS_DITIMBANG);
+        $this->actingAs($order->user)
+            ->post(route('setor.konfirmasi', $order->order_number))
+            ->assertRedirect(route('setor.show', $order->order_number));
 
         $order->refresh();
         $this->assertSame(OrderSetor::STATUS_SELESAI, $order->status);
@@ -418,7 +421,7 @@ class ProsesOrderSetorTest extends TestCase
                 'jam_selesai' => '11:00',
             ])->assertStatus(422);
             $this->actingAs($this->pengepulA)->postJson(route('mitra.order-setor.timbang', $order->order_number), ['berat_aktual' => 5.0])->assertStatus(422);
-            $this->actingAs($this->pengepulA)->postJson(route('mitra.order-setor.selesai', $order->order_number))->assertStatus(422);
+            $this->actingAs($this->pengepulA)->postJson(route('mitra.order-setor.bayar', $order->order_number))->assertStatus(422);
 
             $this->assertSame($statusAwal, $order->fresh()->status);
         }

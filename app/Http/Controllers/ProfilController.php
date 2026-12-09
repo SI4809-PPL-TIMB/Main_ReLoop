@@ -18,7 +18,12 @@ class ProfilController extends Controller
         $user    = Auth::user()->load('profile.kelurahan');
         $profil  = $user->profile;
 
-        $achievement = $user->isAdmin() || $user->isPengepul() ? null : app(\App\Services\DailyStreak::class)->summary($user);
+        $achievement = null;
+        if (! $user->isAdmin() && ! $user->isPengepul()) {
+            $streak = app(\App\Services\DailyStreak::class);
+            $achievement = $streak->summary($user);
+            $streak->award($user, $achievement['metrics']);
+        }
         return view('account', compact('user', 'profil', 'achievement'));
     }
 

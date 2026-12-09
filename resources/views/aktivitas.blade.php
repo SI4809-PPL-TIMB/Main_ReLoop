@@ -52,6 +52,21 @@
             @endforeach
         </div>
 
+        @if (! isset($mitra) && $f === 'setor')
+            @php
+                $subStatus = $tab === 'berjalan'
+                    ? ['' => 'Semua', 'menunggu' => 'Menunggu', 'diterima' => 'Diterima', 'ditimbang' => 'Ditimbang']
+                    : ['' => 'Semua', 'selesai' => 'Selesai', 'ditolak' => 'Ditolak', 'dibatalkan' => 'Dibatalkan'];
+                $aktifSub = $statusSetor ?? '';
+            @endphp
+            <div class="no-scrollbar -mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 py-1 text-xs font-semibold">
+                @foreach ($subStatus as $sk => $snama)
+                    <a href="{{ route('aktivitas', array_filter(['tab' => $tab, 'f' => 'setor', 'status_setor' => $sk ?: null])) }}"
+                       class="shrink-0 rounded-full border px-3 py-1.5 {{ $aktifSub === $sk ? 'border-loop-dark/30 bg-loop-soft text-loop-dark' : 'border-slate-200 text-slate-600' }}">{{ $snama }}</a>
+                @endforeach
+            </div>
+        @endif
+
         @if (auth()->user()->role !== 'admin')
         <a href="{{ route('streak') }}" class="mt-3 flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium">
             <span class="flex items-center gap-2">
@@ -127,7 +142,20 @@
                                     <p class="font-semibold">{{ $rupiah($s->total_final ?: $s->total_estimasi) }}</p>
                                     <p class="text-[11px] text-slate-500">{{ $s->metodeLabel() }}</p>
                                 </div>
-                                <a href="{{ route('setor.show', $s->order_number) }}" class="rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white">Detail</a>
+                                <div class="flex items-center gap-2">
+                                    @if ($s->status === \App\Models\OrderSetor::STATUS_SELESAI)
+                                        @if ($s->review)
+                                            <span class="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">★ {{ $s->review->rating }} · Dirating</span>
+                                        @else
+                                            <button type="button"
+                                                    onclick="bukaDialogRating('{{ route('setor.rating.store', $s->order_number) }}', '{{ addslashes($s->mitra?->nama_usaha ?? 'Pengepul') }}')"
+                                                    class="rounded-full border border-ink px-3.5 py-1.5 text-xs font-semibold text-ink hover:bg-slate-50">
+                                                ★ Beri Rating
+                                            </button>
+                                        @endif
+                                    @endif
+                                    <a href="{{ route('setor.show', $s->order_number) }}" class="rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white">Detail</a>
+                                </div>
                             </div>
                         </li>
                     @elseif ($b['jenis'] === 'setor_masuk')
@@ -213,4 +241,59 @@
             </div>
         @endforelse
     </main>
+
+    {{-- Dialog Rating Pengepul (9.4.3 · PPLTIMB-206) --}}
+    <dialog id="dlg-rating-mitra" class="m-auto w-[min(92vw,380px)] rounded-3xl p-0 backdrop:bg-black/40">
+        <form id="form-rating-mitra" method="POST" action="" class="space-y-4 p-6">
+            @csrf
+            <div class="text-center">
+                <h2 class="text-lg font-bold text-ink">Beri Rating Pengepul</h2>
+                <p id="rating-mitra-nama" class="mt-0.5 text-xs text-slate-500"></p>
+            </div>
+
+            <input type="hidden" name="rating" id="rating-mitra-val" value="5" required>
+            <div class="flex justify-center gap-2 py-2" id="star-picker-mitra">
+                @for ($i = 1; $i <= 5; $i++)
+                    <button type="button" data-star="{{ $i }}" class="text-3xl text-amber-400 transition hover:scale-110" aria-label="{{ $i }} bintang">★</button>
+                @endfor
+            </div>
+
+            <label class="block">
+                <span class="text-xs font-semibold text-slate-600">Ulasan untuk pengepul (opsional)</span>
+                <textarea name="body" rows="3" maxlength="500" placeholder="Penjemputan tepat waktu, timbangan jujur..."
+                          class="mt-1.5 w-full rounded-xl border border-slate-200 p-3 text-xs outline-none focus:border-ink"></textarea>
+            </label>
+
+            <div class="grid gap-2">
+                <button type="submit" class="w-full rounded-full bg-ink py-3 text-sm font-semibold text-white">Kirim Rating</button>
+                <button type="button" onclick="document.getElementById('dlg-rating-mitra').close()"
+                        class="w-full rounded-full border border-slate-200 py-3 text-sm font-semibold text-slate-600">Batal</button>
+            </div>
+        </form>
+    </dialog>
+
+    @push('scripts')
+    <script>
+        function bukaDialogRating(actionUrl, namaMitra) {
+            const dlg = document.getElementById('dlg-rating-mitra');
+            document.getElementById('form-rating-mitra').action = actionUrl;
+            document.getElementById('rating-mitra-nama').textContent = namaMitra;
+            setBintangMitra(5);
+            dlg.showModal();
+        }
+        function setBintangMitra(val) {
+            document.getElementById('rating-mitra-val').value = val;
+            document.querySelectorAll('#star-picker-mitra button').forEach(function (btn) {
+                const s = Number(btn.dataset.star);
+                btn.classList.toggle('text-amber-400', s <= val);
+                btn.classList.toggle('text-slate-300', s > val);
+            });
+        }
+        document.querySelectorAll('#star-picker-mitra button').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                setBintangMitra(Number(btn.dataset.star));
+            });
+        });
+    </script>
+    @endpush
 </x-app-layout>

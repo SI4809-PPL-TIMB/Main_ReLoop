@@ -33,6 +33,7 @@
             ['Dashboard statistik', route('admin.dashboard'), '<path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/>'],
             ['Aturan streak', route('admin.streak.edit'), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
             ['Kelola mitra pengepul', route('admin.mitra.index'), '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="M9 12h6M12 9v6"/>'],
+            ['Kelola badge', route('admin.badge.index'), '<circle cx="12" cy="9" r="6"/><path d="m9 14-2 7 5-3 5 3-2-7"/>'],
             ['Moderasi & sengketa', route('admin.moderasi.index'), '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>'],
         ]] + $grup;
     }
