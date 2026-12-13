@@ -15,21 +15,27 @@ class ListingPhotos
 
     private const KUALITAS = 80;
 
+    public static function disk(): string
+    {
+        return (string) config('filesystems.media_disk', 'public');
+    }
+
     public static function simpan(Listing $listing, array $files): void
     {
         $urutan = (int) $listing->photos()->max('sort_order');
         $ada = $listing->photos()->exists();
+        $disk = self::disk();
 
         foreach (array_values($files) as $i => $file) {
             $path = 'listings/'.$listing->id.'/'.Str::uuid().'.jpg';
-            Storage::disk('public')->put($path, self::kompres($file));
+            Storage::disk($disk)->put($path, self::kompres($file), 'public');
             $listing->photos()->create(['path' => $path, 'sort_order' => $ada ? $urutan + $i + 1 : $i]);
         }
     }
 
     public static function hapus(ListingPhoto $foto): void
     {
-        Storage::disk('public')->delete($foto->path);
+        Storage::disk(self::disk())->delete($foto->path);
         $foto->delete();
     }
 

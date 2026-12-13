@@ -3,17 +3,23 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 
 /**
- * 12.2.1 · Cek konfigurasi production di Laravel Cloud.
+ * 12.2.1 & 12.2.2 · Cek konfigurasi production di Laravel Cloud.
  *
  * Memeriksa kesiapan konfigurasi tanpa pernah mencetak nilai rahasia (key/password):
  * - HTTPS pada APP_URL, APP_ENV=production, APP_DEBUG=false, APP_KEY terisi
  * - Koneksi database aktif
- * - Variabel Midtrans sandbox lengkap (server_key, client_key, is_production=false)
+ * - Variabel Midtrans sandbox lengkap & URL webhook production (bukan ngrok)
  * - Variabel Mail lengkap (mailer produksi, host/port/user/password/from)
  * - Seluruh migration terbaru sudah dijalankan (0 pending)
+ * - Scheduler aktif terdaftar (orders:process-auto & streak:reset 10.2)
+ * - Penyimpanan foto permanen (Object Storage S3/R2, bukan disk lokal sementara)
+ * - Perintah demo:reset siap dijalankan non-interaktif (--force) di production
  *
  * Cara jalankan di Laravel Cloud (menu Commands):
  *   php artisan production:check
@@ -22,15 +28,18 @@ class CheckProductionConfig extends Command
 {
     protected $signature = 'production:check';
 
-    protected $description = 'Periksa kesiapan konfigurasi production Laravel Cloud (HTTPS, .env, Midtrans sandbox, Mail, dan status migration)';
+    protected $description = 'Periksa kesiapan konfigurasi production Laravel Cloud (HTTPS, .env, Midtrans, Mail, migration, scheduler, storage foto, demo:reset)';
 
     public function handle(): int
     {
         $hasil = [];
 
         // 1. APP_URL HTTPS, APP_ENV, APP_DEBUG, APP_KEY
-        $appUrl = (string) config('app.url');
-        $httpsOk = str_starts_with($appUrl, 'https://') && ! str_contains($appUrl, 'localhost') && ! str_contains($appUrl, '127.0.0.1');
+        $appUrl = rtrim((string) config('app.url'), '/');
+        $isLocalOrTunnel = str_contains($appUrl, 'localhost')
+            || str_contains($appUrl, '127.0.0.1')
+            || str_contains($appUrl, 'ngrok');
+        $httpsOk = str_starts_with($appUrl, 'https://') && ! $isLocalOrTunnel;
         $hasil[] = ['HTTPS (APP_URL)', $httpsOk ? 'PASS' : 'FAIL', $httpsOk ? $appUrl : 'APP_URL harus domain production dengan https:// (saat ini: '.($appUrl ?: 'kosong').')'];
 
         $envOk = config('app.env') === 'production' && config('app.debug') === false;
@@ -67,7 +76,19 @@ class CheckProductionConfig extends Command
                 : 'Pastikan MIDTRANS_IS_PRODUCTION=false serta MIDTRANS_SERVER_KEY (SB-Mid-server-...) dan MIDTRANS_CLIENT_KEY (SB-Mid-client-...) terisi',
         ];
 
-        // 4. Mail
+        // 4. Webhook Midtrans (domain production, bukan ngrok)
+        $hasWebhookRoute = Route::has('midtrans.webhook');
+        $webhookUrl = $httpsOk && $hasWebhookRoute ? $appUrl.'/api/midtrans/webhook' : null;
+        $webhookOk = $webhookUrl !== null;
+        $hasil[] = [
+            'Webhook Midtrans',
+            $webhookOk ? 'PASS' : 'FAIL',
+            $webhookOk
+                ? "Endpoint siap: {$webhookUrl} (pastikan disetel di Dashboard Midtrans Sandbox, bukan ngrok)"
+                : 'Route midtrans.webhook / APP_URL production HTTPS belum valid (tidak boleh ngrok/localhost)',
+        ];
+
+        // 5. Mail
         $mailer = (string) config('mail.default');
         $fromAddress = (string) config('mail.from.address');
         $mailOk = ! in_array($mailer, ['', 'log', 'array'], true)
@@ -87,7 +108,7 @@ class CheckProductionConfig extends Command
                 : 'Konfigurasi MAIL_* belum lengkap untuk production (mailer, host, port, username, password, from address)',
         ];
 
-        // 5. Migration terbaru
+        // 6. Migration terbaru
         $migrasiOk = false;
         $migrasiKet = '';
         if ($dbOk) {
@@ -109,6 +130,52 @@ class CheckProductionConfig extends Command
             $migrasiKet = 'Dilewati karena koneksi database gagal';
         }
         $hasil[] = ['Migration Terbaru', $migrasiOk ? 'PASS' : 'FAIL', $migrasiKet];
+
+        // 7. Scheduler (orders:process-auto + jadwal streak 10.2 bila tersedia)
+        $events = collect(app(Schedule::class)->events())
+            ->map(fn ($e) => (string) $e->command);
+        $hasOrdersAuto = $events->contains(fn ($cmd) => str_contains($cmd, 'orders:process-auto'));
+        $perluStreak = class_exists(\App\Services\DailyStreak::class);
+        $hasStreakReset = ! $perluStreak || $events->contains(fn ($cmd) => str_contains($cmd, 'streak:reset'));
+        $schedulerOk = $hasOrdersAuto && $hasStreakReset;
+        $hasil[] = [
+            'Scheduler',
+            $schedulerOk ? 'PASS' : 'FAIL',
+            $schedulerOk
+                ? ($perluStreak ? 'orders:process-auto & streak:reset terdaftar' : 'orders:process-auto terdaftar')
+                : 'Pastikan orders:process-auto dan streak:reset terdaftar di routes/console.php',
+        ];
+
+        // 8. Penyimpanan foto permanen (tidak hilang saat redeploy Laravel Cloud)
+        $mediaDisk = (string) config('filesystems.media_disk', 'public');
+        $diskDriver = (string) config("filesystems.disks.{$mediaDisk}.driver");
+        $storageOk = false;
+        $storageKet = '';
+        if ($diskDriver === 's3') {
+            $hasAdapter = class_exists(\League\Flysystem\AwsS3V3\AwsS3V3Adapter::class);
+            $hasBucket = filled(config("filesystems.disks.{$mediaDisk}.bucket"))
+                && filled(config("filesystems.disks.{$mediaDisk}.key"))
+                && filled(config("filesystems.disks.{$mediaDisk}.secret"));
+            $storageOk = $hasAdapter && $hasBucket;
+            $storageKet = $storageOk
+                ? "Disk permanen {$mediaDisk} (S3/R2) siap"
+                : 'Pastikan paket league/flysystem-aws-s3-v3 terpasang serta AWS_BUCKET, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY terisi';
+        } else {
+            $storageKet = "Disk media saat ini '{$mediaDisk}' (lokal sementara — hilang saat redeploy). Set FILESYSTEM_DISK=s3 atau MEDIA_DISK=s3 di Laravel Cloud";
+        }
+        $hasil[] = ['Penyimpanan Foto', $storageOk ? 'PASS' : 'FAIL', $storageKet];
+
+        // 9. Perintah demo:reset siap dijalankan di production (--force)
+        $commands = Artisan::all();
+        $demoCmd = $commands['demo:reset'] ?? null;
+        $demoOk = $demoCmd !== null && $demoCmd->getDefinition()->hasOption('force');
+        $hasil[] = [
+            'Perintah demo:reset',
+            $demoOk ? 'PASS' : 'FAIL',
+            $demoOk
+                ? 'Tersedia (jalankan di Laravel Cloud Commands: php artisan demo:reset --force)'
+                : 'Command demo:reset atau opsi --force tidak ditemukan',
+        ];
 
         $this->table(['Komponen', 'Status', 'Keterangan'], $hasil);
 

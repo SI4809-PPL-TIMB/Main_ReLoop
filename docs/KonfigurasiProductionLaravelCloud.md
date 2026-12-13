@@ -72,4 +72,46 @@ Total terdapat **35 file migration** di `database/migrations/` hingga `2026_12_0
    ```bash
    php artisan production:check
    ```
-   Pastikan seluruh baris (`HTTPS (APP_URL)`, `Mode Production`, `APP_KEY`, `Database`, `Midtrans Sandbox`, `Mail`, `Migration Terbaru`) berstatus **PASS**.
+   Pastikan seluruh baris (`HTTPS (APP_URL)`, `Mode Production`, `APP_KEY`, `Database`, `Midtrans Sandbox`, `Webhook Midtrans`, `Mail`, `Migration Terbaru`, `Scheduler`, `Penyimpanan Foto`, `Perintah demo:reset`) berstatus **PASS**.
+
+---
+
+## 4. Scheduler, Webhook Midtrans, Penyimpanan Foto Permanen, & `demo:reset` (Task 12.2.2)
+
+### A. Scheduler di Laravel Cloud
+- Jadwal otomatis aplikasi didefinisikan di `routes/console.php`:
+  - `orders:process-auto` — berjalan tiap jam (`hourly()->withoutOverlapping()`), membatalkan pesanan belum dibayar > 24 jam dan menyelesaikan pesanan diserahkan > 3 hari.
+  - `streak:reset` (10.2) — berjalan tiap `00:00` WIB (`dailyAt('00:00')->timezone('Asia/Jakarta')->withoutOverlapping()`).
+- **Aktifkan di Laravel Cloud**: buka menu **Environment → Settings / Scheduler** lalu aktifkan toggle **Laravel Scheduler** (Laravel Cloud otomatis menjalankan `php artisan schedule:run` setiap menit).
+- Cek daftar jadwal aktif lewat menu **Commands**:
+  ```bash
+  php artisan schedule:list
+  ```
+
+### B. URL Notifikasi Webhook Midtrans Sandbox (Domain Production, Bukan ngrok)
+- Endpoint webhook tersedia di `POST /api/midtrans/webhook` (sudah dikecualikan dari CSRF di `bootstrap/app.php` dan memverifikasi signature SHA-512).
+- **Langkah di Midtrans Sandbox Dashboard** (`https://dashboard.sandbox.midtrans.com`):
+  1. Buka **Settings → Configuration**.
+  2. Ganti **Payment Notification URL** dari URL `ngrok` lokal menjadi URL production HTTPS:
+     ```
+     https://<domain-production>/api/midtrans/webhook
+     ```
+  3. Klik **Save Changes**, lalu uji menggunakan **Midtrans Payment Simulator** atau tombol *Check Notification*.
+
+### C. Penyimpanan Foto Permanen (Tidak Hilang Saat Deploy Ulang)
+- Filesystem kontainer Laravel Cloud bersifat sementara (*ephemeral*) — folder lokal `storage/app/public` terhapus tiap redeploy.
+- Kode unggah foto barang (`ListingPhotos`, `ListingPhoto`), foto profil (`ProfilController`, `User::avatarUrl()`), dan `ResetDemo` sudah menggunakan `config('filesystems.media_disk')` (bawaan `public` di lokal, otomatis beralih ke `s3` saat `FILESYSTEM_DISK=s3` atau `MEDIA_DISK=s3`), lengkap dengan paket `league/flysystem-aws-s3-v3`.
+- **Langkah di Laravel Cloud**:
+  1. Tambahkan **Object Storage Bucket** (Cloudflare R2 / S3) pada environment production Laravel Cloud dengan akses publik untuk foto.
+  2. Pastikan variabel environment berikut terhubung/terisi:
+     - `FILESYSTEM_DISK=s3` (atau `MEDIA_DISK=s3`)
+     - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_URL`, `AWS_ENDPOINT`, `AWS_USE_PATH_STYLE_ENDPOINT`
+  3. Uji unggah foto barang, lakukan redeploy, dan pastikan foto tetap tampil normal.
+
+### D. Menjalankan `php artisan demo:reset` (8.2) di Production
+- Perintah `demo:reset` sudah mendukung `--force` agar dapat dijalankan secara non-interaktif di Laravel Cloud, sekaligus membersihkan folder `listings` dan `avatars` pada disk permanen (`media_disk`) sebelum mengisi ulang data demo.
+- **Langkah di Laravel Cloud**: buka menu **Commands** pada environment production dan jalankan:
+  ```bash
+  php artisan demo:reset --force
+  ```
+  > Hanya jalankan saat memang ingin mereset seluruh database dan unggahan pengguna kembali ke data demo awal.

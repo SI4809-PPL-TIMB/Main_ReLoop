@@ -17,6 +17,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Media Upload Disk (12.2.2 · Penyimpanan Foto Permanen di Laravel Cloud)
+    |--------------------------------------------------------------------------
+    |
+    | Lokal memakai disk "public" (storage/app/public). Di production Laravel
+    | Cloud dengan Object Storage (S3/R2), cukup set FILESYSTEM_DISK=s3 atau
+    | MEDIA_DISK=s3 agar foto barang & avatar tidak hilang saat deploy ulang.
+    |
+    */
+
+    'media_disk' => env('MEDIA_DISK', env('FILESYSTEM_DISK') === 's3' ? 's3' : 'public'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------
     |
@@ -56,6 +69,7 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'visibility' => env('AWS_VISIBILITY', 'public'),
             'throw' => false,
             'report' => false,
         ],

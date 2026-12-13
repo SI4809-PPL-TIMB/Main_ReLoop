@@ -111,7 +111,15 @@ class User extends Authenticatable
      */
     public function avatarUrl(): ?string
     {
-        return $this->profile?->avatar ? asset('storage/' . $this->profile->avatar) : null;
+        if (! $this->profile?->avatar) {
+            return null;
+        }
+
+        $disk = (string) config('filesystems.media_disk', 'public');
+
+        return $disk === 'public'
+            ? asset('storage/' . $this->profile->avatar)
+            : \Illuminate\Support\Facades\Storage::disk($disk)->url($this->profile->avatar);
     }
 
     public function listings(): HasMany

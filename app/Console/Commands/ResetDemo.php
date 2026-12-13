@@ -45,9 +45,10 @@ class ResetDemo extends Command
             }
         }
 
-        $this->line('• Menghapus file unggahan pengguna…');
+        $disk = (string) config('filesystems.media_disk', 'public');
+        $this->line("• Menghapus file unggahan pengguna di disk {$disk}…");
         foreach (self::FOLDER_UNGGAHAN as $folder) {
-            Storage::disk('public')->deleteDirectory($folder);
+            Storage::disk($disk)->deleteDirectory($folder);
         }
 
         $this->newLine();

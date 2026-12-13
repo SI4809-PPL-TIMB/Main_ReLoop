@@ -88,6 +88,23 @@ class DemoResetTest extends TestCase
         $this->assertTrue(User::where('email', 'admin@reloop.test')->firstOrFail()->isAdmin());
     }
 
+    public function test_reset_berjalan_di_mode_production_dan_membersihkan_storage_permanen(): void
+    {
+        Storage::fake('s3');
+        config([
+            'app.env'                => 'production',
+            'filesystems.media_disk' => 's3',
+        ]);
+
+        Storage::disk('s3')->put('listings/99/foto-prod.jpg', 'x');
+        Storage::disk('s3')->put('avatars/99/avatar-prod.jpg', 'x');
+
+        $this->artisan('demo:reset', ['--force' => true])->assertSuccessful();
+
+        Storage::disk('s3')->assertMissing(['listings/99/foto-prod.jpg', 'avatars/99/avatar-prod.jpg']);
+        $this->assertTrue(User::where('email', 'pembeli@reloop.test')->exists());
+    }
+
     private function statusBarang(): array
     {
         return Listing::query()->selectRaw('status, COUNT(*) AS total')->groupBy('status')->orderBy('status')->pluck('total', 'status')->all();
