@@ -11,6 +11,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // 12.2.1 · Percayai reverse proxy (Laravel Cloud / Cloudflare) agar HTTPS & IP klien terbaca benar.
+        $middleware->trustProxies(at: '*');
         $middleware->redirectGuestsTo('/masuk');
         $middleware->redirectUsersTo('/profil');
         $middleware->alias([

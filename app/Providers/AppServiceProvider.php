@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\ViewErrorBag;
+use Illuminate\Support\Facades\URL;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -49,5 +50,10 @@ class AppServiceProvider extends ServiceProvider
                     'errors' => (new ViewErrorBag)->put('default', new MessageBag(['identifier' => $message])),
                 ], 429, $headers);
             }));
+
+        // 12.2.1 · Paksa skema HTTPS di production atau saat APP_URL memakai https:// (Laravel Cloud).
+        if ($this->app->isProduction() || str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
     }
 }
