@@ -9,7 +9,7 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 // 7.2.2 — Jadwal otomatisasi status pesanan: pembatalan tak dibayar dan penyelesaian otomatis (PPLTIMB-99)
-Schedule::command('orders:process-auto')->hourly();
+Schedule::command('orders:process-auto')->hourly()->withoutOverlapping();
 
 Artisan::command('streak:reset', function () {
     \App\Models\User::whereHas('profile')->chunkById(200, function ($users) {

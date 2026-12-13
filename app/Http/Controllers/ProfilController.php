@@ -108,15 +108,17 @@ class ProfilController extends Controller
         $user   = Auth::user();
         $profil = $user->profile;
 
+        $disk = (string) config('filesystems.media_disk', 'public');
+
         // Hapus avatar lama jika ada dan bukan null
         if ($profil && $profil->avatar) {
-            Storage::disk('public')->delete($profil->avatar);
+            Storage::disk($disk)->delete($profil->avatar);
         }
 
-        // Simpan foto baru ke storage/app/public/avatars/{user_id}/
-        $path = $request->file('avatar')->store(
+        // Simpan foto baru ke disk media (public di lokal, s3/R2 permanen di production)
+        $path = $request->file('avatar')->storePublicly(
             'avatars/' . $user->id,
-            'public'
+            $disk
         );
 
         // Update atau buat record profil
@@ -143,7 +145,7 @@ class ProfilController extends Controller
         $profil = $user->profile;
 
         if ($profil && $profil->avatar) {
-            Storage::disk('public')->delete($profil->avatar);
+            Storage::disk((string) config('filesystems.media_disk', 'public'))->delete($profil->avatar);
             $profil->update(['avatar' => null]);
         }
 
