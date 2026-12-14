@@ -58,11 +58,22 @@
         </form>
 
         @if (! $baru && $badge->users_count === 0)
-            <form method="POST" action="{{ route('admin.badge.destroy', $badge) }}" onsubmit="return confirm('Hapus badge ini?')">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="w-full rounded-full border border-slate-300 py-3 text-sm font-semibold text-red-500">Hapus badge</button>
-            </form>
+            <button type="button" onclick="document.getElementById('hapus').showModal()" class="w-full rounded-full border border-slate-300 py-3 text-sm font-semibold text-red-500">Hapus badge</button>
+
+            <dialog id="hapus" class="m-auto w-[min(92vw,360px)] rounded-3xl p-0">
+                <div class="p-6 text-center">
+                    <h2 class="text-lg font-bold">Hapus badge {{ $badge->name }}?</h2>
+                    <p class="mt-1 text-sm text-slate-500">Belum ada pengguna yang memilikinya. Badge yang dihapus tidak bisa dikembalikan.</p>
+                    <div class="mt-5 grid gap-2">
+                        <form method="POST" action="{{ route('admin.badge.destroy', $badge) }}">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" data-loading-text="Menghapus…" class="w-full rounded-full bg-red-500 py-3 font-semibold text-white">Ya, hapus</button>
+                        </form>
+                        <button type="button" onclick="document.getElementById('hapus').close()" class="rounded-full border border-slate-300 py-3 font-semibold">Batal</button>
+                    </div>
+                </div>
+            </dialog>
         @endif
     </main>
 </x-app-layout>

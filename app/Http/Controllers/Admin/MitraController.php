@@ -34,7 +34,9 @@ class MitraController extends Controller
             // yang menunggu verifikasi tampil paling atas
             ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [MitraPengepul::MENUNGGU])
             ->latest()
-            ->get();
+            ->orderByDesc('id') // urutan tetap antar halaman bila waktunya sama
+            ->paginate(20)
+            ->withQueryString();
 
         return view('admin.mitra.index', [
             'mitra'  => $mitra,

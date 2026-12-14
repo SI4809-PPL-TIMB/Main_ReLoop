@@ -81,17 +81,29 @@
     <script>
         const wilayah = [...document.querySelectorAll('[data-wilayah]')];
         wilayah.forEach((pilihan, i) => pilihan.addEventListener('change', async () => {
-            wilayah.slice(i + 1).forEach((s) => (s.length = 1));
+            wilayah.slice(i + 1).forEach((s) => {
+                s.length = 1;
+                s.options[0].text = s.options[0].dataset.teks ?? s.options[0].text;
+            });
             const anak = wilayah[i + 1];
             const induk = pilihan.value;
             if (!anak || !induk) return;
 
-            const res = await fetch(`{{ url('/wilayah') }}/${anak.dataset.wilayah}?parent=${induk}`, { headers: { Accept: 'application/json' } });
-            const daftar = await res.json();
-            if (pilihan.value !== induk) return; // pilihan sudah diganti saat menunggu
+            const kosong = anak.options[0].dataset.teks ??= anak.options[0].text;
+            anak.options[0].text = 'Memuat…';
 
-            anak.length = 1;
-            daftar.forEach((d) => anak.add(new Option(d.nama, d.id)));
+            try {
+                const res = await fetch(`{{ url('/wilayah') }}/${anak.dataset.wilayah}?parent=${induk}`, { headers: { Accept: 'application/json' } });
+                if (!res.ok) throw new Error(res.status);
+                const daftar = await res.json();
+                if (pilihan.value !== induk) return; // pilihan sudah diganti saat menunggu
+
+                anak.length = 1;
+                anak.options[0].text = kosong;
+                daftar.forEach((d) => anak.add(new Option(d.nama, d.id)));
+            } catch {
+                if (pilihan.value === induk) anak.options[0].text = 'Gagal memuat, muat ulang halaman';
+            }
         }));
     </script>
     @endpush
