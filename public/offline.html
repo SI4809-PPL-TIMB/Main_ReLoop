@@ -214,7 +214,7 @@
             Kamu sedang offline. Periksa kembali sambungan Wi-Fi atau data seluler kamu agar bisa melanjutkan aktivitas di ReLoop.
         </p>
 
-        <button type="button" id="btn-retry" class="retry-button" onclick="window.location.reload()">
+        <button type="button" id="btn-retry" class="retry-button">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
                 <polyline points="21 3 21 9 15 9"/>
@@ -222,5 +222,21 @@
             Coba Lagi
         </button>
     </main>
+
+    <script>
+        (function () {
+            var retryButton = document.getElementById('btn-retry');
+
+            if (retryButton) {
+                retryButton.addEventListener('click', function () {
+                    window.location.reload();
+                });
+            }
+
+            window.addEventListener('online', function () {
+                window.location.reload();
+            });
+        })();
+    </script>
 </body>
 </html>
