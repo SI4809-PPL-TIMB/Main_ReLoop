@@ -43,6 +43,18 @@ const AUTH_PATH_PREFIXES = [
     '/api',
 ];
 
+const MIDTRANS_DOMAINS = [
+    'midtrans.com',
+    'veritrans.co.id',
+];
+
+function isMidtransHost(hostname) {
+    const host = hostname.toLowerCase();
+    return MIDTRANS_DOMAINS.some(
+        (domain) => host === domain || host.endsWith(`.${domain}`)
+    );
+}
+
 function isAuthProtectedPath(pathname) {
     return AUTH_PATH_PREFIXES.some(
         (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
@@ -82,6 +94,11 @@ self.addEventListener('fetch', (event) => {
     }
 
     const url = new URL(request.url);
+
+    // Pengecualian eksplisit domain Midtrans / Veritrans agar Snap selalu langsung ke jaringan
+    if (isMidtransHost(url.hostname)) {
+        return;
+    }
 
     // Abaikan request lintas origin
     if (url.origin !== self.location.origin) {
