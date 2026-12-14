@@ -124,6 +124,15 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
+    // Request navigasi: selalu ambil langsung dari jaringan (tidak pernah di-cache),
+    // fallback ke /offline.html dari cache saat koneksi terputus
+    if (request.mode === 'navigate') {
+        event.respondWith(
+            fetch(request).catch(() => caches.match(OFFLINE_URL))
+        );
+        return;
+    }
+
     // Jangan pernah cache request yang membawa kredensial Authorization atau rute yang butuh autentikasi
     if (request.headers.has('Authorization') || isAuthProtectedPath(url.pathname)) {
         return;
