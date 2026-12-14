@@ -348,6 +348,22 @@ class MitraPengepulTest extends TestCase
 
     // --- Seeder --------------------------------------------------------------------
 
+    public function test_daftar_area_hanya_kota_lapak_dan_yang_sudah_dipilih(): void
+    {
+        $kota = $this->mitra->kelurahan->kecamatan->kabupaten_id;
+        [$pertama, $kedua] = WilayahKecamatan::where('kabupaten_id', '!=', $kota)->limit(2)->pluck('id')->all();
+        $this->mitra->area()->sync([$pertama]);
+
+        $daftar = $this->actingAs($this->pengepul)->get('/mitra/pengaturan')->assertOk()
+            ->viewData('kecamatan')->flatten()->pluck('id');
+
+        $this->assertEqualsCanonicalizing(
+            WilayahKecamatan::where('kabupaten_id', $kota)->pluck('id')->push($pertama)->all(),
+            $daftar->all(),
+        );
+        $this->assertNotContains($kedua, $daftar);
+    }
+
     public function test_seeder_menyediakan_akun_demo_admin_dan_pengepul(): void
     {
         $this->seed(DatabaseSeeder::class);
