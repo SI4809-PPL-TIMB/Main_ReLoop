@@ -151,6 +151,18 @@ class MitraPengepulTest extends TestCase
         $this->get('/admin/mitra?q=tidak-ada-yang-cocok')->assertOk()->assertSee('Mitra tidak ditemukan');
     }
 
+    public function test_daftar_admin_menaruh_yang_menunggu_verifikasi_di_atas(): void
+    {
+        // Dibuat lebih baru daripada mitra yang menunggu, jadi tanpa aturan status ia akan tampil duluan.
+        $this->travel(1)->hours();
+        [, $terverifikasi] = $this->mitraBaru('Lapak Kenari', MitraPengepul::TERVERIFIKASI);
+
+        $urutan = $this->actingAs($this->admin)->get('/admin/mitra')->assertOk()
+            ->viewData('mitra')->pluck('id')->all();
+
+        $this->assertSame([$this->mitra->id, $terverifikasi->id], $urutan);
+    }
+
     public function test_admin_menambah_mitra_beserta_akun_pengepul(): void
     {
         $res = $this->actingAs($this->admin)->post('/admin/mitra', $this->dataMitra());
