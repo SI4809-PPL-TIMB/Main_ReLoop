@@ -343,7 +343,7 @@
                 <h2 class="text-lg font-bold">Uang {{ $rupiah($bayar->amount) }} sudah diterima?</h2>
                 <p class="mt-1 text-sm text-slate-500">Setoran akan ditandai selesai dan tidak bisa diubah lagi.</p>
                 <div class="mt-5 grid gap-2">
-                    <button type="submit" class="rounded-full bg-ink py-3 font-semibold text-white">Ya, Sudah Diterima</button>
+                    <button type="submit" data-loading-text="Menyimpan…" class="rounded-full bg-ink py-3 font-semibold text-white">Ya, Sudah Diterima</button>
                     <button type="button" onclick="document.getElementById('dlg-konfirmasi').close()"
                             class="rounded-full border border-slate-300 py-3 font-semibold text-slate-700 hover:bg-slate-50">
                         Belum
