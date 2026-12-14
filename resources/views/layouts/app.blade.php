@@ -41,6 +41,8 @@
             <x-bottom-nav :active="$nav" />
         @endif
 
+        <x-pwa-install-banner :has-nav="(bool) $nav" />
+
         @stack('scripts')
         <script src="/js/pwa.js" defer></script>
     </body>
