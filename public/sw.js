@@ -48,6 +48,9 @@ const MIDTRANS_DOMAINS = [
     'veritrans.co.id',
 ];
 
+const STATIC_DESTINATIONS = new Set(['style', 'script', 'image', 'font']);
+const STATIC_ASSET_PATTERN = /\.(?:css|js|mjs|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|eot)$/i;
+
 function isMidtransHost(hostname) {
     const host = hostname.toLowerCase();
     return MIDTRANS_DOMAINS.some(
@@ -58,6 +61,17 @@ function isMidtransHost(hostname) {
 function isAuthProtectedPath(pathname) {
     return AUTH_PATH_PREFIXES.some(
         (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    );
+}
+
+function isStaticAssetRequest(request, url) {
+    if (url.pathname === '/sw.js') {
+        return false;
+    }
+
+    return (
+        STATIC_DESTINATIONS.has(request.destination) ||
+        STATIC_ASSET_PATTERN.test(url.pathname)
     );
 }
 
@@ -113,5 +127,31 @@ self.addEventListener('fetch', (event) => {
     // Jangan pernah cache request yang membawa kredensial Authorization atau rute yang butuh autentikasi
     if (request.headers.has('Authorization') || isAuthProtectedPath(url.pathname)) {
         return;
+    }
+
+    // Strategi Cache-First khusus untuk aset statis (CSS, JS, gambar, font)
+    if (isStaticAssetRequest(request, url)) {
+        event.respondWith(
+            caches.match(request).then((cachedResponse) => {
+                if (cachedResponse) {
+                    return cachedResponse;
+                }
+
+                return fetch(request).then((networkResponse) => {
+                    if (
+                        networkResponse &&
+                        networkResponse.ok &&
+                        networkResponse.type === 'basic'
+                    ) {
+                        const responseToCache = networkResponse.clone();
+                        caches
+                            .open(CACHE_NAME)
+                            .then((cache) => cache.put(request, responseToCache));
+                    }
+
+                    return networkResponse;
+                });
+            })
+        );
     }
 });
