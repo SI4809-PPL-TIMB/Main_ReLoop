@@ -5,6 +5,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
         <meta name="theme-color" content="#ffffff">
+        <link rel="manifest" href="/manifest.json">
 
         <title>{{ $title ?? config('app.name') }}</title>
 
