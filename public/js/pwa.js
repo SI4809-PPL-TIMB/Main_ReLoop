@@ -10,10 +10,11 @@ if ('serviceWorker' in navigator) {
 
 let deferredInstallPrompt = null;
 const INSTALL_DISMISS_KEY = 'reloop-pwa-install-dismissed';
+const standaloneMediaQuery = window.matchMedia('(display-mode: standalone)');
 
 function isStandaloneMode() {
     return (
-        window.matchMedia('(display-mode: standalone)').matches ||
+        standaloneMediaQuery.matches ||
         window.navigator.standalone === true
     );
 }
@@ -27,19 +28,39 @@ function isBannerDismissed() {
 }
 
 function setBannerVisible(visible) {
-    const banner = document.querySelector('[data-pwa-install-banner]');
-    if (!banner) {
-        return;
-    }
+    const banners = document.querySelectorAll('[data-pwa-install-banner]');
+    banners.forEach((banner) => {
+        banner.hidden = !visible;
+    });
+}
 
-    banner.hidden = !visible;
+function hideInstallUI() {
+    setBannerVisible(false);
+    const triggers = document.querySelectorAll('[data-pwa-install-trigger]');
+    triggers.forEach((button) => {
+        button.hidden = true;
+    });
+}
+
+if (typeof standaloneMediaQuery.addEventListener === 'function') {
+    standaloneMediaQuery.addEventListener('change', (event) => {
+        if (event.matches) {
+            deferredInstallPrompt = null;
+            hideInstallUI();
+        }
+    });
 }
 
 window.addEventListener('beforeinstallprompt', (event) => {
+    if (isStandaloneMode()) {
+        hideInstallUI();
+        return;
+    }
+
     event.preventDefault();
     deferredInstallPrompt = event;
 
-    if (!isStandaloneMode() && !isBannerDismissed()) {
+    if (!isBannerDismissed()) {
         setBannerVisible(true);
     }
 
@@ -48,12 +69,12 @@ window.addEventListener('beforeinstallprompt', (event) => {
 
 window.addEventListener('appinstalled', () => {
     deferredInstallPrompt = null;
-    setBannerVisible(false);
+    hideInstallUI();
     window.dispatchEvent(new CustomEvent('reloop:pwa-installed'));
 });
 
 async function triggerInstallPrompt() {
-    if (!deferredInstallPrompt) {
+    if (isStandaloneMode() || !deferredInstallPrompt) {
         return null;
     }
 
@@ -62,12 +83,22 @@ async function triggerInstallPrompt() {
 
     await promptEvent.prompt();
     const choiceResult = await promptEvent.userChoice;
-    setBannerVisible(false);
+
+    if (choiceResult && choiceResult.outcome === 'accepted') {
+        hideInstallUI();
+    } else {
+        setBannerVisible(false);
+    }
 
     return choiceResult;
 }
 
 function bindInstallBannerControls() {
+    if (isStandaloneMode()) {
+        hideInstallUI();
+        return;
+    }
+
     const triggers = document.querySelectorAll('[data-pwa-install-trigger]');
     triggers.forEach((button) => {
         button.addEventListener('click', () => {
@@ -87,7 +118,7 @@ function bindInstallBannerControls() {
         });
     });
 
-    if (deferredInstallPrompt && !isStandaloneMode() && !isBannerDismissed()) {
+    if (deferredInstallPrompt && !isBannerDismissed()) {
         setBannerVisible(true);
     }
 }
@@ -99,6 +130,7 @@ if (document.readyState === 'loading') {
 }
 
 window.ReLoopPWA = {
-    canInstall: () => Boolean(deferredInstallPrompt),
+    isInstalled: isStandaloneMode,
+    canInstall: () => !isStandaloneMode() && Boolean(deferredInstallPrompt),
     promptInstall: triggerInstallPrompt,
 };
