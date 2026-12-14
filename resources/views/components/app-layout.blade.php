@@ -42,5 +42,6 @@
         @endif
 
         @stack('scripts')
+        <script src="/js/pwa.js" defer></script>
     </body>
 </html>
