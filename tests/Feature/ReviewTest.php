@@ -313,4 +313,13 @@ class ReviewTest extends TestCase
         $responseSudah->assertSee('4,8');
         $responseSudah->assertSee('Rating');
     }
+
+    public function test_halaman_ulasan_menampilkan_foto_barang(): void
+    {
+        $foto = $this->listing->photos()->create(['path' => 'listings/sepeda.jpg', 'sort_order' => 0]);
+
+        $this->actingAs($this->pembeli)->get(route('ulasan.create', $this->orderSelesai->order_number))
+            ->assertOk()
+            ->assertSee('src="'.$foto->url.'"', false);
+    }
 }

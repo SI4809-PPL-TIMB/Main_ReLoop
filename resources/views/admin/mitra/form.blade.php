@@ -27,20 +27,20 @@
                 <input name="telepon" type="tel" inputmode="tel" value="{{ $nilai('telepon') }}" maxlength="20" required placeholder="081234567890" class="{{ $inputKelas }}">
                 {!! $err('telepon') !!}
             </label>
-            <label class="block">
-                <span class="text-sm font-semibold">Kelurahan lapak *</span>
-                <select name="kelurahan_id" required class="{{ $inputKelas }} bg-white">
-                    <option value="">Pilih kelurahan</option>
-                    @foreach ($kelurahan as $grup => $daftar)
-                        <optgroup label="{{ $grup }}">
-                            @foreach ($daftar as $k)
-                                <option value="{{ $k->id }}" @selected((int) $nilai('kelurahan_id') === $k->id)>{{ $k->nama }}</option>
-                            @endforeach
-                        </optgroup>
-                    @endforeach
-                </select>
-                {!! $err('kelurahan_id') !!}
-            </label>
+            @foreach (['provinsi' => 'Provinsi', 'kabupaten' => 'Kota/kabupaten', 'kecamatan' => 'Kecamatan', 'kelurahan' => 'Kelurahan'] as $level => $label)
+                <label class="block">
+                    <span class="text-sm font-semibold">{{ $label }} lapak *</span>
+                    <select data-wilayah="{{ $level }}" @if ($level === 'kelurahan') name="kelurahan_id" @endif required class="{{ $inputKelas }} bg-white">
+                        <option value="">Pilih {{ strtolower($label) }}</option>
+                        @foreach ($wilayah[$level]['opsi'] as $o)
+                            <option value="{{ $o->id }}" @selected($wilayah[$level]['pilih'] === $o->id)>{{ $o->nama }}</option>
+                        @endforeach
+                    </select>
+                    @if ($level === 'kelurahan')
+                        {!! $err('kelurahan_id') !!}
+                    @endif
+                </label>
+            @endforeach
             <label class="block">
                 <span class="text-sm font-semibold">Alamat lapak *</span>
                 <textarea name="alamat" rows="2" maxlength="255" required placeholder="Nama jalan, nomor, patokan" class="{{ $inputKelas }}">{{ $nilai('alamat') }}</textarea>
@@ -76,4 +76,23 @@
             <button type="submit" data-loading-text="Menyimpan…" class="w-full rounded-full bg-ink py-3.5 font-semibold text-white">{{ $ubah ? 'Simpan perubahan' : 'Tambah mitra' }}</button>
         </div>
     </form>
+
+    @push('scripts')
+    <script>
+        const wilayah = [...document.querySelectorAll('[data-wilayah]')];
+        wilayah.forEach((pilihan, i) => pilihan.addEventListener('change', async () => {
+            wilayah.slice(i + 1).forEach((s) => (s.length = 1));
+            const anak = wilayah[i + 1];
+            const induk = pilihan.value;
+            if (!anak || !induk) return;
+
+            const res = await fetch(`{{ url('/wilayah') }}/${anak.dataset.wilayah}?parent=${induk}`, { headers: { Accept: 'application/json' } });
+            const daftar = await res.json();
+            if (pilihan.value !== induk) return; // pilihan sudah diganti saat menunggu
+
+            anak.length = 1;
+            daftar.forEach((d) => anak.add(new Option(d.nama, d.id)));
+        }));
+    </script>
+    @endpush
 @endcomponent

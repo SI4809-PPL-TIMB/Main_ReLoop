@@ -16,11 +16,17 @@ class MitraPengaturanController extends Controller
 {
     public function edit(Request $request): View
     {
-        $mitra = $this->mitra($request)->load(['area', 'harga', 'jam']);
+        $mitra = $this->mitra($request)->load(['area', 'harga', 'jam', 'kelurahan.kecamatan']);
+
+        // Hanya kecamatan di kota/kabupaten lapak (plus yang sudah dipilih): data wilayah lengkap berisi ribuan kecamatan.
+        $kabupatenId = $mitra->kelurahan?->kecamatan?->kabupaten_id;
+        $dipilih = array_map('intval', (array) $request->old('area', $mitra->area->pluck('id')->all()));
 
         return view('mitra.pengaturan', [
             'mitra'     => $mitra,
-            'kecamatan' => WilayahKecamatan::with('kabupaten')->orderBy('kabupaten_id')->orderBy('nama')->get()->groupBy('kabupaten.nama'),
+            'kecamatan' => WilayahKecamatan::with('kabupaten')
+                ->when($kabupatenId, fn ($q) => $q->where(fn ($q) => $q->where('kabupaten_id', $kabupatenId)->orWhereIn('id', $dipilih)))
+                ->orderBy('kabupaten_id')->orderBy('nama')->get()->groupBy('kabupaten.nama'),
             'sampah'    => Category::forSelect(Category::TYPE_DAUR_ULANG),
             'harga'     => $mitra->harga->pluck('harga_per_kg', 'category_id'),
             'jam'       => $mitra->jam->keyBy('hari'),

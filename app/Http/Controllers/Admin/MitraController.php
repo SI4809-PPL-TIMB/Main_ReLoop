@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\MitraRequest;
 use App\Models\MitraPengepul;
 use App\Models\User;
+use App\Models\WilayahKabupaten;
+use App\Models\WilayahKecamatan;
 use App\Models\WilayahKelurahan;
+use App\Models\WilayahProvinsi;
 use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,7 +46,7 @@ class MitraController extends Controller
 
     public function create(): View
     {
-        return view('admin.mitra.form', ['mitra' => new MitraPengepul(), 'kelurahan' => $this->kelurahan()]);
+        return view('admin.mitra.form', ['mitra' => new MitraPengepul(), 'wilayah' => $this->wilayah(old('kelurahan_id'))]);
     }
 
     public function store(MitraRequest $request): RedirectResponse
@@ -68,7 +71,7 @@ class MitraController extends Controller
 
     public function edit(MitraPengepul $mitra): View
     {
-        return view('admin.mitra.form', ['mitra' => $mitra->load('user'), 'kelurahan' => $this->kelurahan()]);
+        return view('admin.mitra.form', ['mitra' => $mitra->load('user'), 'wilayah' => $this->wilayah(old('kelurahan_id', $mitra->kelurahan_id))]);
     }
 
     public function update(MitraRequest $request, MitraPengepul $mitra): RedirectResponse
@@ -117,9 +120,21 @@ class MitraController extends Controller
         return redirect()->route('admin.mitra.index')->with('sukses', 'Mitra dihapus. Akunnya kembali menjadi pengguna biasa.');
     }
 
-    private function kelurahan()
+    /**
+     * Opsi kaskade provinsi > kab/kota > kecamatan > kelurahan. Hanya anak dari pilihan saat ini yang dimuat
+     * (data wilayah lengkap berisi puluhan ribu kelurahan); sisanya diambil form lewat /wilayah/{level}.
+     */
+    private function wilayah($kelurahanId): array
     {
-        return WilayahKelurahan::with('kecamatan.kabupaten')->orderBy('kecamatan_id')->orderBy('nama')->get()
-            ->groupBy(fn ($k) => $k->kecamatan->nama.', '.$k->kecamatan->kabupaten->nama);
+        $kel = WilayahKelurahan::with('kecamatan.kabupaten')->find((int) $kelurahanId);
+        $kec = $kel?->kecamatan;
+        $kab = $kec?->kabupaten;
+
+        return [
+            'provinsi'  => ['pilih' => $kab?->provinsi_id, 'opsi' => WilayahProvinsi::orderBy('nama')->get()],
+            'kabupaten' => ['pilih' => $kab?->id, 'opsi' => $kab ? WilayahKabupaten::where('provinsi_id', $kab->provinsi_id)->orderBy('nama')->get() : collect()],
+            'kecamatan' => ['pilih' => $kec?->id, 'opsi' => $kec ? WilayahKecamatan::where('kabupaten_id', $kec->kabupaten_id)->orderBy('nama')->get() : collect()],
+            'kelurahan' => ['pilih' => $kel?->id, 'opsi' => $kel ? WilayahKelurahan::where('kecamatan_id', $kel->kecamatan_id)->orderBy('nama')->get() : collect()],
+        ];
     }
 }
