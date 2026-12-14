@@ -76,6 +76,28 @@ function isStaticAssetRequest(request, url) {
     );
 }
 
+function isCacheableStaticResponse(response, url) {
+    if (!response || !response.ok || response.type !== 'basic' || response.redirected) {
+        return false;
+    }
+
+    const cacheControl = (response.headers.get('Cache-Control') || '').toLowerCase();
+    if (cacheControl.includes('no-store') || cacheControl.includes('private')) {
+        return false;
+    }
+
+    const contentType = (response.headers.get('Content-Type') || '').toLowerCase();
+    if (contentType.includes('text/html')) {
+        return false;
+    }
+
+    if (contentType.includes('application/json') && url.pathname !== '/manifest.json') {
+        return false;
+    }
+
+    return true;
+}
+
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches
@@ -128,8 +150,13 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Jangan pernah cache endpoint Livewire
-    if (url.pathname === '/livewire' || url.pathname.startsWith('/livewire/')) {
+    // Jangan pernah cache endpoint Livewire atau request XHR / X-Livewire
+    if (
+        url.pathname === '/livewire' ||
+        url.pathname.startsWith('/livewire/') ||
+        request.headers.has('X-Livewire') ||
+        request.headers.get('X-Requested-With') === 'XMLHttpRequest'
+    ) {
         return;
     }
 
@@ -174,11 +201,7 @@ self.addEventListener('fetch', (event) => {
 
                 return fetch(request)
                     .then((networkResponse) => {
-                        if (
-                            networkResponse &&
-                            networkResponse.ok &&
-                            networkResponse.type === 'basic'
-                        ) {
+                        if (isCacheableStaticResponse(networkResponse, url)) {
                             const responseToCache = networkResponse.clone();
                             caches
                                 .open(CACHE_NAME)
