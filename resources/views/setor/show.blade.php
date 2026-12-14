@@ -337,7 +337,7 @@
 
     @if ($isCustomer && $order->canBeCompleted())
         {{-- 9.3.3 · Konfirmasi penerimaan pembayaran --}}
-        <dialog id="dlg-konfirmasi" class="w-[min(92vw,360px)] rounded-3xl p-0">
+        <dialog id="dlg-konfirmasi" class="m-auto w-[min(92vw,360px)] rounded-3xl p-0">
             <form method="POST" action="{{ route('setor.konfirmasi', $order->order_number) }}" class="p-6 text-center">
                 @csrf
                 <h2 class="text-lg font-bold">Uang {{ $rupiah($bayar->amount) }} sudah diterima?</h2>
@@ -355,7 +355,7 @@
 
     <!-- Modal Dialog Batal Order -->
     @if ($order->canBeCancelled() && $isCustomer)
-        <dialog id="dlg-batal" class="w-[min(92vw,360px)] rounded-3xl p-0">
+        <dialog id="dlg-batal" class="m-auto w-[min(92vw,360px)] rounded-3xl p-0">
             <form method="POST" action="{{ route('setor.batal', $order->order_number) }}" class="p-6 text-center">
                 @csrf
                 <h2 class="text-lg font-bold">Batalkan order setoran?</h2>
