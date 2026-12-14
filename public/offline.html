@@ -225,17 +225,22 @@
 
     <script>
         (function () {
+            function retryConnection() {
+                if (window.location.pathname === '/offline.html' && navigator.onLine) {
+                    window.location.replace('/');
+                    return;
+                }
+
+                window.location.reload();
+            }
+
             var retryButton = document.getElementById('btn-retry');
 
             if (retryButton) {
-                retryButton.addEventListener('click', function () {
-                    window.location.reload();
-                });
+                retryButton.addEventListener('click', retryConnection);
             }
 
-            window.addEventListener('online', function () {
-                window.location.reload();
-            });
+            window.addEventListener('online', retryConnection);
         })();
     </script>
 </body>

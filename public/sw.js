@@ -38,6 +38,7 @@ const AUTH_PATH_PREFIXES = [
     '/daftar',
     '/lupa-sandi',
     '/atur-ulang-sandi',
+    '/kata-sandi-diperbarui',
     '/verifikasi',
     '/selesai',
     '/api',
@@ -48,7 +49,7 @@ const MIDTRANS_DOMAINS = [
     'veritrans.co.id',
 ];
 
-const STATIC_DESTINATIONS = new Set(['style', 'script', 'image', 'font']);
+const STATIC_DESTINATIONS = new Set(['style', 'script', 'image', 'font', 'manifest']);
 const STATIC_ASSET_PATTERN = /\.(?:css|js|mjs|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|eot)$/i;
 
 function isMidtransHost(hostname) {
@@ -79,7 +80,15 @@ self.addEventListener('install', (event) => {
     event.waitUntil(
         caches
             .open(CACHE_NAME)
-            .then((cache) => cache.addAll(PRECACHE_ASSETS))
+            .then((cache) =>
+                cache.addAll(
+                    PRECACHE_ASSETS.map((assetUrl) =>
+                        assetUrl === OFFLINE_URL
+                            ? new Request(assetUrl, { cache: 'reload' })
+                            : assetUrl
+                    )
+                )
+            )
             .then(() => self.skipWaiting())
     );
 });
@@ -128,7 +137,24 @@ self.addEventListener('fetch', (event) => {
     // fallback ke /offline.html dari cache saat koneksi terputus
     if (request.mode === 'navigate') {
         event.respondWith(
-            fetch(request).catch(() => caches.match(OFFLINE_URL))
+            fetch(request).catch(() =>
+                caches
+                    .open(CACHE_NAME)
+                    .then((cache) => cache.match(OFFLINE_URL))
+                    .then((cached) => cached || caches.match(OFFLINE_URL))
+                    .then(
+                        (offlineResponse) =>
+                            offlineResponse ||
+                            new Response(
+                                'Koneksi internet terputus. Silakan periksa jaringan Anda lalu coba lagi.',
+                                {
+                                    status: 503,
+                                    statusText: 'Service Unavailable',
+                                    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+                                }
+                            )
+                    )
+            )
         );
         return;
     }
@@ -138,7 +164,7 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Strategi Cache-First khusus untuk aset statis (CSS, JS, gambar, font)
+    // Strategi Cache-First khusus untuk aset statis (CSS, JS, gambar, font, manifest)
     if (isStaticAssetRequest(request, url)) {
         event.respondWith(
             caches.match(request).then((cachedResponse) => {
@@ -146,20 +172,22 @@ self.addEventListener('fetch', (event) => {
                     return cachedResponse;
                 }
 
-                return fetch(request).then((networkResponse) => {
-                    if (
-                        networkResponse &&
-                        networkResponse.ok &&
-                        networkResponse.type === 'basic'
-                    ) {
-                        const responseToCache = networkResponse.clone();
-                        caches
-                            .open(CACHE_NAME)
-                            .then((cache) => cache.put(request, responseToCache));
-                    }
+                return fetch(request)
+                    .then((networkResponse) => {
+                        if (
+                            networkResponse &&
+                            networkResponse.ok &&
+                            networkResponse.type === 'basic'
+                        ) {
+                            const responseToCache = networkResponse.clone();
+                            caches
+                                .open(CACHE_NAME)
+                                .then((cache) => cache.put(request, responseToCache));
+                        }
 
-                    return networkResponse;
-                });
+                        return networkResponse;
+                    })
+                    .catch(() => Response.error());
             })
         );
     }
