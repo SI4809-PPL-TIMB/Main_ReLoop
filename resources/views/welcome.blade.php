@@ -1,6 +1,23 @@
 <x-app-layout>
     <x-slot name="title">Reloop · Selamat Datang</x-slot>
 
+    {{-- Splash (mockup splash.html): logo di tengah, hilang sendiri setelah 1,6 detik; sekali per sesi tab. ?tahan=1 menahannya. --}}
+    <div id="splash" class="fixed inset-0 z-50 grid place-items-center bg-white transition-opacity duration-300">
+        <img src="{{ asset('assets/reloop-logo.png') }}" alt="Reloop" class="size-28 object-contain">
+    </div>
+    <script>
+        (function () {
+            const splash = document.getElementById('splash');
+            if (sessionStorage.getItem('splash')) return splash.remove();
+            if (new URLSearchParams(location.search).get('tahan')) return;
+            sessionStorage.setItem('splash', '1');
+            setTimeout(function () {
+                splash.classList.add('opacity-0', 'pointer-events-none');
+                setTimeout(function () { splash.remove(); }, 300);
+            }, 1600);
+        })();
+    </script>
+
     <div class="relative mx-auto flex min-h-screen max-w-[420px] flex-col overflow-x-hidden bg-white px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-6">
 
         {{-- Main Slider Section --}}
