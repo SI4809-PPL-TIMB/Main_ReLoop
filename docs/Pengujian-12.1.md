@@ -100,3 +100,11 @@ Setelah perbaikan tersedia di production, ulangi skenario yang gagal dan periksa
 - **Kesiapan demo:** belum dapat disimpulkan. Targetnya semua bug prioritas tinggi ditutup sebelum Sprint 2 Review pada 18 Desember.
 
 Skenario disusun berdasarkan kode `main` commit `1b29228` dan panduan proyek. Hasil simulasi dalam `UjiCepatProduction.md` bukan hasil pengujian langsung di production.
+
+## Pemeriksaan lanjutan — 15 Desember 2026
+
+- **Filter kondisi (B01, sebagian):** memilih kondisi melalui dialog filter menghasilkan 27 barang berlabel “Baik” pada halaman pertama. Kondisi filter yang diterapkan adalah `baik`; hanya hasil yang terlihat pada halaman pertama diperiksa.
+- **Halaman checkout (B03, sebagian):** checkout barang demo menampilkan nama barang, harga Rp800.000, tiga pilihan serah terima dan total Rp800.000. Pembuatan pesanan dan pembayaran belum dijalankan karena mode Sandbox di production belum dipastikan. Status B03 tetap belum selesai.
+- Pengujian lanjutan alur setor masih terhalang oleh error 500 yang sebelumnya ditemukan. Tidak ada bug baru yang dipastikan dari dua pemeriksaan ini.
+
+Temuan prioritas tinggi sebelumnya belum dicatat di Jira. Pemeriksaan ini belum menyelesaikan seluruh skenario 12.1.2.
