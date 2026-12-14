@@ -163,6 +163,20 @@ class MitraPengepulTest extends TestCase
         $this->assertSame([$this->mitra->id, $terverifikasi->id], $urutan);
     }
 
+    public function test_daftar_admin_dibagi_20_per_halaman_dan_filter_ikut_terbawa(): void
+    {
+        foreach (range(1, 20) as $i) {
+            $this->mitraBaru("Lapak Uji {$i}");
+        }
+
+        $halaman1 = $this->actingAs($this->admin)->get('/admin/mitra?status=menunggu')->assertOk()->viewData('mitra');
+        $this->assertCount(20, $halaman1);
+        $this->assertSame(21, $halaman1->total());
+        $this->assertStringContainsString('status=menunggu', $halaman1->nextPageUrl());
+
+        $this->assertCount(1, $this->get('/admin/mitra?status=menunggu&page=2')->assertOk()->viewData('mitra'));
+    }
+
     public function test_admin_menambah_mitra_beserta_akun_pengepul(): void
     {
         $res = $this->actingAs($this->admin)->post('/admin/mitra', $this->dataMitra());
