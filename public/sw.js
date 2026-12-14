@@ -9,3 +9,12 @@ const PRECACHE_ASSETS = [
     '/images/icons/icon-512x512.png',
     '/images/icons/icon-512x512-maskable.png',
 ];
+
+self.addEventListener('install', (event) => {
+    event.waitUntil(
+        caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.addAll(PRECACHE_ASSETS))
+            .then(() => self.skipWaiting())
+    );
+});
