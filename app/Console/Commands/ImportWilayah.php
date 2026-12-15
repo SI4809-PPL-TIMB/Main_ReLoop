@@ -56,16 +56,7 @@ class ImportWilayah extends Command
         $tabel = self::TABEL[$n];
         $fk = self::FK[$n] ?? null;
         $ada = DB::table($tabel)->pluck('id', 'kode');
-        $resmi = array_flip(array_column($baris, 0));
-        $namaIdx = [];
-        if ($fk) {
-            // hanya baris seed lama (kode di luar CSV) yang perlu dicocokkan lewat nama
-            foreach (DB::table($tabel)->select('id', 'kode', 'nama', $fk)->cursor() as $r) {
-                if (! isset($resmi[$r->kode])) {
-                    $namaIdx[$r->$fk.'|'.mb_strtolower($r->nama)] = $r;
-                }
-            }
-        }
+        $namaIdx = $this->indeksSeedLama($tabel, $fk, $baris);
 
         $baru = [];
         $now = now();
@@ -73,27 +64,66 @@ class ImportWilayah extends Command
             if ($ada->has($kode)) {
                 continue;
             }
-            $parentId = $fk ? ($induk[$this->kodeInduk($kode, $n)] ?? null) : null;
+            $parentId = $fk ? $this->idInduk($induk, $kode, $n) : null;
             if ($fk && ! $parentId) {
                 continue;
             }
-            // seed lama berkode non-resmi: cocokkan lewat (induk, nama), ganti kodenya
-            if ($fk && ($lama = $namaIdx[$parentId.'|'.mb_strtolower($nama)] ?? null)) {
-                DB::table($tabel)->where('id', $lama->id)->update(['kode' => $kode]);
-
+            if ($fk && $this->gantiKodeSeedLama($tabel, $namaIdx, $parentId, $nama, $kode)) {
                 continue;
             }
             $baru[] = ($fk ? [$fk => $parentId] : []) + ['nama' => $nama, 'kode' => $kode, 'created_at' => $now, 'updated_at' => $now];
-            if (count($baru) === 500) {
-                DB::table($tabel)->insertOrIgnore($baru);
-                $baru = [];
-            }
         }
-        if ($baru) {
-            DB::table($tabel)->insertOrIgnore($baru);
+        foreach (array_chunk($baru, 500) as $bagian) {
+            DB::table($tabel)->insertOrIgnore($bagian);
         }
 
+        return $this->petaKodeKeId($tabel, $n);
+    }
+
+    private function idInduk(array $induk, string $kode, int $n): int|string|null
+    {
+        return $induk[$this->kodeInduk($kode, $n)] ?? null;
+    }
+
+    /** Peta kode => id hanya untuk level yang punya turunan (provinsi s.d. kecamatan). */
+    private function petaKodeKeId(string $tabel, int $n): array
+    {
         return $n < 3 ? DB::table($tabel)->pluck('id', 'kode')->all() : [];
+    }
+
+    /**
+     * Baris seed lama (kode di luar CSV) diindeks lewat "induk|nama" supaya bisa dicocokkan.
+     *
+     * @return array<string,object>
+     */
+    private function indeksSeedLama(string $tabel, ?string $fk, array $baris): array
+    {
+        if (! $fk) {
+            return [];
+        }
+
+        $resmi = array_flip(array_column($baris, 0));
+        $namaIdx = [];
+        foreach (DB::table($tabel)->select('id', 'kode', 'nama', $fk)->cursor() as $r) {
+            if (! isset($resmi[$r->kode])) {
+                $namaIdx[$r->$fk.'|'.mb_strtolower($r->nama)] = $r;
+            }
+        }
+
+        return $namaIdx;
+    }
+
+    /** Seed lama berkode non-resmi: cocokkan lewat (induk, nama), ganti kodenya. */
+    private function gantiKodeSeedLama(string $tabel, array $namaIdx, int|string $parentId, string $nama, string $kode): bool
+    {
+        $lama = $namaIdx[$parentId.'|'.mb_strtolower($nama)] ?? null;
+        if (! $lama) {
+            return false;
+        }
+
+        DB::table($tabel)->where('id', $lama->id)->update(['kode' => $kode]);
+
+        return true;
     }
 
     /** Panjang kode resmi: provinsi 2, kab/kota 4, kecamatan 6, desa 10. */
