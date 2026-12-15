@@ -1,0 +1,53 @@
+
+   FAIL  Tests\Browser\FiturAdminTest
+  ✓ ekspor csv mengikuti rentang tanggal                                                                         4.43s
+  ✓ pengguna biasa ditolak dari admin                                                                            2.95s
+  ⨯ admin menambah kategori daur ulang                                                                           3.37s
+  ✓ dashboard menolak tanggal akhir sebelum awal                                                                 4.08s
+
+   PASS  Tests\Browser\FiturDaurUlangTest
+  ✓ admin memverifikasi mitra dan mitra dapat dicari                                                             5.29s
+  ✓ cari mitra menurut wilayah dan jenis                                                                         3.25s
+  ✓ di luar area hanya bisa antar sendiri                                                                        3.29s
+  ✓ berat aktual memakai harga terkunci                                                                          4.51s
+  ✓ berat aktual nol tidak dapat disimpan                                                                        3.57s
+
+   PASS  Tests\Browser\FiturMarketplaceTest
+  ✓ pilih daur ulang menuju mitra                                                                                5.06s
+  ✓ pasang barang dan foto valid muncul di pencarian                                                             5.51s
+  ✓ pasang barang tanpa harga ditolak                                                                            3.75s
+  ✓ pencarian kata kategori dan wilayah                                                                          3.48s
+  ✓ tawaran diterima menjadi harga checkout                                                                      7.93s
+  ✓ barang dipesan pembeli lain tidak dapat checkout                                                             3.44s
+  ✓ tawaran nol ditolak                                                                                          4.46s
+  ✓ pesanan belum dibayar tidak dapat diserahkan                                                                 3.34s
+  ✓ rating sebelum pesanan selesai ditolak                                                                       3.52s
+
+   PASS  Tests\Browser\FiturUmumTest
+  ✓ registrasi email yang sudah terdaftar                                                                        4.00s
+  ✓ login email dan sandi valid                                                                                  3.83s
+  ✓ login sandi salah ditolak                                                                                    3.88s
+  ✓ tawaran baru menambah notifikasi penjual                                                                     6.44s
+  ✓ notifikasi pengguna lain ditolak                                                                             3.07s
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   FAILED  Tests\Browser\FiturAdminTest > admin menambah kategori daur ulang
+  Element [body a[href*="/admin/kategori"]] is not present.
+Failed asserting that false is true.
+
+  at tests\Browser\FiturAdminTest.php:55
+     51▕     public function test_admin_menambah_kategori_daur_ulang(): void
+     52▕     {
+     53▕         $this->scenario('T37-04-positif', function (Browser $browser): void {
+     54▕             $browser->loginAs($this->admin)->visitReady('/profil')
+  ➜  55▕                 ->assertPresent('a[href*="/admin/kategori"]')
+     56▕                 ->click('a[href*="/admin/kategori"]')->assertSee('Kategori')
+     57▕                 ->type('name', 'UJI Kategori Dusk')->type('slug', 'uji-kategori-dusk')
+     58▕                 ->select('type', 'daur_ulang')->press('Simpan')
+     59▕                 ->logout()->loginAs($this->buyer)->visitReady('/pengepul')->assertSee('UJI Kategori Dusk');
+
+  1   tests\Browser\BlackboxTestCase.php:132
+  2   tests\Browser\BlackboxTestCase.php:117
+
+
+  Tests:    1 failed, 22 passed (60 assertions)
+  Duration: 97.55s
