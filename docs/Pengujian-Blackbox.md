@@ -52,3 +52,11 @@ Dokumen ini adalah kerangka tabel pengujian yang sama dengan **Bab 7 Laporan Akh
 | 4 | Proses setor | Positif | Mitra memasukkan berat aktual | Nilai bayar sama dengan berat aktual dikali harga per kg yang terkunci | | |
 | 5 | Pembayaran setoran | Positif | Mitra membayar setoran, lalu penyetor mengonfirmasi | Order setor berstatus Selesai dan masuk ke riwayat setoran | | |
 
+## Tabel 36. Hasil Pengujian Fitur Gamifikasi
+
+| No | Fitur | Type | Test Case | Expected Result | Status | Evidence |
+|---|---|---|---|---|---|---|
+| 1 | Streak | Positif | Menyelesaikan aktivitas sah pada dua hari berturut-turut | Streak bertambah satu setiap hari | | |
+| 1 | Streak | Negatif | Tidak ada aktivitas sah selama satu hari | Streak kembali ke nol | | |
+| 2 | Badge | Positif | Menyelesaikan setoran pertama | Badge setoran pertama muncul di profil | | |
+
