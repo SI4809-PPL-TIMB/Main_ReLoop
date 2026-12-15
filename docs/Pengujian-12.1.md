@@ -498,3 +498,13 @@ Rincian pengamatan yang tidak memuat sesi atau kredensial:
   }
 ]
 ```
+
+#### T23 · Logout sesi dan akses profil
+
+Waktu pemeriksaan: 15 Des 2026, 18.57.43 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T23 | Logout sesi dan akses profil | Kirim POST /keluar dengan token CSRF sesi pembeli; buka /profil kembali. | Logout HTTP 302 dan akses profil sesudahnya diarahkan ke /masuk. | POST logout HTTP 302; sesudah logout, GET /profil berakhir di /masuk. Tombol logout pada profil tidak dapat diuji karena profil mengalami error 500. | **PASS** |
+
+Catatan pelaksanaan ulang: Memperbaiki langkah pelaksanaan atau penantian browser; bukan bukti perbaikan kode produk.
