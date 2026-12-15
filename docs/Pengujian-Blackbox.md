@@ -42,3 +42,13 @@ Dokumen ini adalah kerangka tabel pengujian yang sama dengan **Bab 7 Laporan Akh
 | 6 | Kelola pesanan | Positif | Penjual menandai pesanan diserahkan, lalu pembeli mengonfirmasi penerimaan | Pesanan berstatus Selesai dan dana dicairkan setelah dipotong komisi | | |
 | 7 | Rating | Positif | Memberi rating pada pesanan yang sudah selesai | Rating tersimpan dan tampil di profil penjual | | |
 
+## Tabel 35. Hasil Pengujian Fitur Daur Ulang
+
+| No | Fitur | Type | Test Case | Expected Result | Status | Evidence |
+|---|---|---|---|---|---|---|
+| 1 | Mitra pengepul | Positif | Admin menyetujui pendaftaran mitra | Mitra berstatus Terverifikasi dan dapat dicari | | |
+| 2 | Cari mitra | Positif | Mencari mitra berdasarkan wilayah dan jenis sampah | Hanya mitra terverifikasi yang sesuai filter yang tampil | | |
+| 3 | Order setor | Negatif | Membuat order dari alamat di luar area layanan mitra | Opsi Jemput nonaktif, hanya Antar Sendiri yang dapat dipilih | | |
+| 4 | Proses setor | Positif | Mitra memasukkan berat aktual | Nilai bayar sama dengan berat aktual dikali harga per kg yang terkunci | | |
+| 5 | Pembayaran setoran | Positif | Mitra membayar setoran, lalu penyetor mengonfirmasi | Order setor berstatus Selesai dan masuk ke riwayat setoran | | |
+
