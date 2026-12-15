@@ -235,3 +235,11 @@ Waktu pemeriksaan: 15 Des 2026, 18.53.04 WIB.
 | No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
 |---|---|---|---|---|---|
 | T08 | Urutkan harga termurah | Buka menu urutkan dan klik Harga termurah. | Harga pada daftar yang tampil tidak menurun. | Harga 12 kartu yang dimuat: 45000, 50000, 50000, 55000, 60000, 65000, 65000, 70000, 70000, 75000, 85000, 90000 rupiah. | **PASS** |
+
+#### T09 · Detail barang
+
+Waktu pemeriksaan: 15 Des 2026, 18.53.07 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T09 | Detail barang | Buka Kursi Gaming Merah dari hasil pencarian. | Nama, harga Rp800.000, kondisi dan deskripsi tampil. | Detail /barang/7 menampilkan nama, harga Rp800.000, kondisi Seperti baru, detail dan deskripsi. | **PASS** |
