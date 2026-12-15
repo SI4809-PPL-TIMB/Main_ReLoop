@@ -405,3 +405,13 @@ Waktu pemeriksaan: 15 Des 2026, 18.53.49 WIB.
 | T20 | Fallback offline | Setelah online dan service worker aktif, putuskan jaringan konteks browser dan muat ulang. | Halaman Koneksi internet terputus tampil. | Halaman offline tampil=true; koneksi dinonaktifkan pada konteks browser, bukan sekadar memuat /offline.html secara online. | **PASS** |
 
 Bukti layar: [Halaman fallback saat jaringan diputus](bukti-12.1/offline.png).
+
+#### T21 · Pulih setelah online
+
+Waktu pemeriksaan: 15 Des 2026, 18.59.00 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T21 | Pulih setelah online | Tampilkan fallback offline, lalu aktifkan kembali jaringan konteks browser; amati pemulihan otomatis. | Halaman pencarian kembali tampil. | Setelah jaringan konteks browser dipulihkan, halaman offline otomatis memuat ulang dan kolom pencarian tampil kembali. | **PASS** |
+
+Catatan pelaksanaan ulang: Ulang pelaksanaan setelah memperbaiki sinkronisasi browser; tidak ada perubahan kode aplikasi.
