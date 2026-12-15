@@ -69,3 +69,12 @@ Dokumen ini adalah kerangka tabel pengujian yang sama dengan **Bab 7 Laporan Akh
 | 3 | Hak akses | Negatif | Pengguna biasa membuka halaman admin | Sistem menolak akses | | |
 | 4 | Kelola data master | Positif | Admin menambah kategori baru bertipe Daur Ulang | Kategori baru tampil di pilihan kategori saat menjual | | |
 
+## Pembagian penguji
+
+| Tabel | Penguji | Catatan |
+|---|---|---|
+| 33 Umum | | PWA butuh Android fisik |
+| 34 Marketplace | | Butuh dua akun (pembeli dan penjual) dan Midtrans Sandbox |
+| 35 Daur Ulang | | Butuh akun admin, pengepul, dan penyetor |
+| 36 Gamifikasi | | Streak dua hari berturut-turut butuh uji di dua hari berbeda |
+| 37 Admin | | Butuh akun admin yang valid |
