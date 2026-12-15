@@ -150,3 +150,24 @@ Daftar ini membagi pekerjaan menjadi 25 bagian untuk memudahkan pencatatan berta
 | 23 | 12.1.4 | Uji ulang temuan setelah perbaikan tersedia di production. | Belum dilakukan. |
 | 24 | 12.1.4 | Regresi alur terkait belanja, setor, admin, dan PWA. | Belum dilakukan. |
 | 25 | 12.1.4 | Susun laporan akhir, status bug, dan kesiapan review. | Belum dilakukan. |
+
+## Eksekusi browser di production — 15 Desember 2026
+
+### Ringkasan Eksekusi Test
+
+- **Target**: https://si4809-reloop.laravel.cloud/.
+- **Lingkungan**: Chrome 153.0.8010.48, headless di Windows, viewport 420 × 900; akun demo pembeli dan penjual sesuai README. Versi kode yang terpasang belum dapat dipastikan.
+- **Metode**: interaksi browser nyata untuk formulir, pencarian, filter, chat dan PWA. T12 dan T23 memeriksa endpoint lewat sesi browser dengan CSRF yang valid; keduanya ditandai pada langkah uji. Tidak ada mock atau simulasi respons server.
+- **Waktu**: setiap skenario mencantumkan waktu WIB. Waktu bukti JSON memakai UTC.
+- **Status**: PASS berarti ekspektasi pemeriksaan tersebut terpenuhi; FAIL berarti ditemukan perbedaan; TERHALANG berarti prasyarat tidak terpenuhi. PASS pada satu bagian tidak menyatakan seluruh alur selesai.
+- **Batas cakupan**: headless tidak membuktikan pemasangan PWA fisik di Android. Pembayaran, UAT bersama peserta, dan regresi setelah perbaikan belum dilakukan.
+
+### Tabel Hasil Pengujian per Skenario
+
+#### T01 · Login pembeli melalui form
+
+Waktu pemeriksaan: 15 Des 2026, 18.52.28 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T01 | Login pembeli melalui form | Isi akun demo pembeli dan klik Masuk. | Login berhasil dan profil pembeli dapat dibuka. | Setelah submit menuju /profil; profil HTTP 500. | **FAIL** |
