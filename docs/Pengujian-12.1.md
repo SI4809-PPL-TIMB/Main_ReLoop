@@ -261,3 +261,13 @@ Waktu pemeriksaan: 15 Des 2026, 18.53.15 WIB.
 | No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
 |---|---|---|---|---|---|
 | T11 | Ringkasan checkout | Klik Beli sekarang pada detail barang demo 7. | Checkout menampilkan barang, Rp800.000, biaya layanan Rp0 dan tiga pilihan serah terima. | Halaman checkout tampil; nama barang, harga Rp800.000, biaya layanan Rp0; 3 pilihan serah terima. Pesanan belum dibuat. | **PASS** |
+
+#### T12 · Validasi backend checkout kosong
+
+Waktu pemeriksaan: 15 Des 2026, 18.57.28 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T12 | Validasi backend checkout kosong | Kirim POST pembuatan pesanan dengan body kosong dan CSRF sesi demo yang valid. | HTTP 422 dengan error delivery_method; tidak mengembalikan pesanan baru. | POST data kosong HTTP 422; field error=delivery_method. Respons tidak memuat order=true. Pada percobaan UI sebelumnya COD ternyata terpilih otomatis dan satu pesanan demo dibuat; itu bukan uji input kosong. | **PASS** |
+
+Catatan pelaksanaan ulang: Memperbaiki langkah pelaksanaan atau penantian browser; bukan bukti perbaikan kode produk.
