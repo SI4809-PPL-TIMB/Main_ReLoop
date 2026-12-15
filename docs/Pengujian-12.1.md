@@ -387,3 +387,11 @@ Waktu pemeriksaan: 15 Des 2026, 18.53.47 WIB.
 | No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
 |---|---|---|---|---|---|
 | T18 | Manifest PWA melalui browser | Buka halaman login lalu baca manifest yang dirujuk halaman. | Manifest valid dengan nama, standalone, start_url, ikon 192 dan 512. | Manifest HTTP 200; nama=ReLoop - Jual Beli & Daur Ulang; display=standalone; start_url=/; ikon=192x192, 512x512, 512x512. Instalasi belum dilakukan. | **PASS** |
+
+#### T19 · Service worker aktif
+
+Waktu pemeriksaan: 15 Des 2026, 18.53.49 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T19 | Service worker aktif | Buka aplikasi online, tunggu registrasi dan periksa pengendali halaman. | Service worker activated dan halaman dikendalikan. | {"controlled":true,"registrations":[{"scope":"/","state":"activated"}]} | **PASS** |
