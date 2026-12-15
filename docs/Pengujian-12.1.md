@@ -253,3 +253,11 @@ Waktu pemeriksaan: 15 Des 2026, 18.53.11 WIB.
 | T10 | Foto barang di katalog dan detail | Amati foto dua hasil Kursi dan foto utama detail barang 7. | Foto barang tampil dan dapat dimuat. | Dua kartu hanya menampilkan placeholder; elemen foto kartu=[{"images":0,"backgroundImages":0},{"images":0,"backgroundImages":0}]. Gambar detail yang tersedia berupa ilustrasi kondisi dan ikon PWA; foto barang utama tidak ditemukan. | **FAIL** |
 
 Bukti layar: [Placeholder foto pada katalog](bukti-12.1/photos-catalog.png).
+
+#### T11 · Ringkasan checkout
+
+Waktu pemeriksaan: 15 Des 2026, 18.53.15 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T11 | Ringkasan checkout | Klik Beli sekarang pada detail barang demo 7. | Checkout menampilkan barang, Rp800.000, biaya layanan Rp0 dan tiga pilihan serah terima. | Halaman checkout tampil; nama barang, harga Rp800.000, biaya layanan Rp0; 3 pilihan serah terima. Pesanan belum dibuat. | **PASS** |
