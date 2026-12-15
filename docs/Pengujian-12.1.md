@@ -243,3 +243,13 @@ Waktu pemeriksaan: 15 Des 2026, 18.53.07 WIB.
 | No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
 |---|---|---|---|---|---|
 | T09 | Detail barang | Buka Kursi Gaming Merah dari hasil pencarian. | Nama, harga Rp800.000, kondisi dan deskripsi tampil. | Detail /barang/7 menampilkan nama, harga Rp800.000, kondisi Seperti baru, detail dan deskripsi. | **PASS** |
+
+#### T10 · Foto barang di katalog dan detail
+
+Waktu pemeriksaan: 15 Des 2026, 18.53.11 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T10 | Foto barang di katalog dan detail | Amati foto dua hasil Kursi dan foto utama detail barang 7. | Foto barang tampil dan dapat dimuat. | Dua kartu hanya menampilkan placeholder; elemen foto kartu=[{"images":0,"backgroundImages":0},{"images":0,"backgroundImages":0}]. Gambar detail yang tersedia berupa ilustrasi kondisi dan ikon PWA; foto barang utama tidak ditemukan. | **FAIL** |
+
+Bukti layar: [Placeholder foto pada katalog](bukti-12.1/photos-catalog.png).
