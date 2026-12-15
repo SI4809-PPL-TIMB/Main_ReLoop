@@ -1,0 +1,388 @@
+{
+  "executed_on": "2026-12-15",
+  "source_commit": "1f1f3f2",
+  "summary": {
+    "core": {
+      "Pass": 18,
+      "Fail": 1,
+      "Terhalang": 0,
+      "Manual": 8
+    },
+    "additional": {
+      "Pass": 9,
+      "Fail": 0,
+      "Terhalang": 0
+    },
+    "dusk": {
+      "Pass": 22,
+      "Fail": 1
+    },
+    "phpunit": {
+      "Pass": 5,
+      "Fail": 0
+    }
+  },
+  "results": [
+    {
+      "id": "T33-01-positif",
+      "method": "Manual tim",
+      "environment": "Belum dijalankan dalam lingkup otomasi",
+      "status": null
+    },
+    {
+      "id": "T33-01-negatif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/daftar",
+      "executed_at": "2026-12-15T13:51:40+00:00",
+      "evidence": "bukti-12.1/T33-01-negatif.png",
+      "additional": false
+    },
+    {
+      "id": "T33-02-positif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/profil",
+      "executed_at": "2026-12-15T13:51:44+00:00",
+      "evidence": "bukti-12.1/T33-02-positif.png",
+      "additional": false
+    },
+    {
+      "id": "T33-02-negatif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/masuk",
+      "executed_at": "2026-12-15T13:51:48+00:00",
+      "evidence": "bukti-12.1/T33-02-negatif.png",
+      "additional": false
+    },
+    {
+      "id": "T33-03-positif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/notifikasi",
+      "executed_at": "2026-12-15T13:51:55+00:00",
+      "evidence": "bukti-12.1/T33-03-positif.png",
+      "additional": false
+    },
+    {
+      "id": "T33-04-positif",
+      "method": "Manual tim",
+      "environment": "Belum dijalankan dalam lingkup otomasi",
+      "status": null
+    },
+    {
+      "id": "T33-03-negatif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/notifikasi/ee680d1d-c6fe-494e-b7a0-4a4ec3787d1e/buka",
+      "executed_at": "2026-12-15T13:51:58+00:00",
+      "evidence": "bukti-12.1/T33-03-negatif.png",
+      "additional": true
+    },
+    {
+      "id": "T34-01-positif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/pengepul",
+      "executed_at": "2026-12-15T13:51:01+00:00",
+      "evidence": "bukti-12.1/T34-01-positif.png",
+      "additional": false
+    },
+    {
+      "id": "T34-02-positif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/cari?q=UJI%20Kursi%20Terbit%20Dusk",
+      "executed_at": "2026-12-15T13:51:06+00:00",
+      "evidence": "bukti-12.1/T34-02-positif.png",
+      "additional": false
+    },
+    {
+      "id": "T34-02-negatif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/jual",
+      "executed_at": "2026-12-15T13:51:10+00:00",
+      "evidence": "bukti-12.1/T34-02-negatif.png",
+      "additional": false
+    },
+    {
+      "id": "T34-03-positif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/cari?q=UJI%20Kursi&kategori=perabot&kelurahan_id=1",
+      "executed_at": "2026-12-15T13:51:14+00:00",
+      "evidence": "bukti-12.1/T34-03-positif.png",
+      "additional": false
+    },
+    {
+      "id": "T34-04-positif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/barang/1/checkout",
+      "executed_at": "2026-12-15T13:51:22+00:00",
+      "evidence": "bukti-12.1/T34-04-positif.png",
+      "additional": false
+    },
+    {
+      "id": "T34-05-positif",
+      "method": "Manual tim",
+      "environment": "Belum dijalankan dalam lingkup otomasi",
+      "status": null
+    },
+    {
+      "id": "T34-05-negatif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/barang/1",
+      "executed_at": "2026-12-15T13:51:25+00:00",
+      "evidence": "bukti-12.1/T34-05-negatif.png",
+      "additional": false
+    },
+    {
+      "id": "T34-06-positif",
+      "method": "Manual tim",
+      "environment": "Belum dijalankan dalam lingkup otomasi",
+      "status": null
+    },
+    {
+      "id": "T34-07-positif",
+      "method": "Manual tim",
+      "environment": "Belum dijalankan dalam lingkup otomasi",
+      "status": null
+    },
+    {
+      "id": "T34-04-negatif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/pesan/1",
+      "executed_at": "2026-12-15T13:51:29+00:00",
+      "evidence": "bukti-12.1/T34-04-negatif.png",
+      "additional": true
+    },
+    {
+      "id": "T34-06-negatif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/pesanan/RL-UJI-DUSK",
+      "executed_at": "2026-12-15T13:51:33+00:00",
+      "evidence": "bukti-12.1/T34-06-negatif.png",
+      "additional": true
+    },
+    {
+      "id": "T34-07-negatif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/pesanan/RL-UJI-DUSK",
+      "executed_at": "2026-12-15T13:51:36+00:00",
+      "evidence": "bukti-12.1/T34-07-negatif.png",
+      "additional": true
+    },
+    {
+      "id": "T35-01-positif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/pengepul",
+      "executed_at": "2026-12-15T13:50:41+00:00",
+      "evidence": "bukti-12.1/T35-01-positif.png",
+      "additional": false
+    },
+    {
+      "id": "T35-02-positif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/pengepul?kecamatan_id=1&jenis=plastik",
+      "executed_at": "2026-12-15T13:50:44+00:00",
+      "evidence": "bukti-12.1/T35-02-positif.png",
+      "additional": false
+    },
+    {
+      "id": "T35-03-negatif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/pengepul/1/setor",
+      "executed_at": "2026-12-15T13:50:48+00:00",
+      "evidence": "bukti-12.1/T35-03-negatif.png",
+      "additional": false
+    },
+    {
+      "id": "T35-04-positif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/mitra/order-setor/ST-20261215-Q273",
+      "executed_at": "2026-12-15T13:50:52+00:00",
+      "evidence": "bukti-12.1/T35-04-positif.png",
+      "additional": false
+    },
+    {
+      "id": "T35-05-positif",
+      "method": "Manual tim",
+      "environment": "Belum dijalankan dalam lingkup otomasi",
+      "status": null
+    },
+    {
+      "id": "T35-04-negatif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/mitra/order-setor/ST-20261215-TXMP",
+      "executed_at": "2026-12-15T13:50:56+00:00",
+      "evidence": "bukti-12.1/T35-04-negatif.png",
+      "additional": true
+    },
+    {
+      "id": "T36-01-positif",
+      "status": "Pass",
+      "method": "PHPUnit + travelTo",
+      "environment": "local SQLite :memory:",
+      "streak": 2,
+      "application_date": "2026-12-15",
+      "executed_at": "2026-12-15T13:40:11+00:00",
+      "evidence": "bukti-12.1/T36-01-positif.png",
+      "evidence_kind": "Screenshot rendered from the actual server response produced by the PHPUnit HTTP test, not a Dusk browser session.",
+      "additional": false
+    },
+    {
+      "id": "T36-01-negatif",
+      "status": "Pass",
+      "method": "PHPUnit + travelTo",
+      "environment": "local SQLite :memory:",
+      "streak": 0,
+      "application_date": "2026-12-16",
+      "executed_at": "2026-12-15T13:40:11+00:00",
+      "evidence": "bukti-12.1/T36-01-negatif.png",
+      "evidence_kind": "Screenshot rendered from the actual server response produced by the PHPUnit HTTP test, not a Dusk browser session.",
+      "additional": false
+    },
+    {
+      "id": "T36-02-positif",
+      "method": "Manual tim",
+      "environment": "Belum dijalankan dalam lingkup otomasi",
+      "status": null
+    },
+    {
+      "id": "T36-01-tambahan-7hari",
+      "status": "Pass",
+      "method": "PHPUnit + travelTo",
+      "environment": "local SQLite :memory:",
+      "streak": 7,
+      "application_date": "2026-12-14",
+      "executed_at": "2026-12-15T13:40:11+00:00",
+      "evidence": "bukti-12.1/T36-01-tambahan-7hari.png",
+      "evidence_kind": "Screenshot rendered from the actual server response produced by the PHPUnit HTTP test, not a Dusk browser session.",
+      "additional": true
+    },
+    {
+      "id": "T36-01-tambahan-duplikat",
+      "status": "Pass",
+      "method": "PHPUnit + travelTo",
+      "environment": "local SQLite :memory:",
+      "streak": 1,
+      "application_date": "2026-12-14",
+      "executed_at": "2026-12-15T13:40:11+00:00",
+      "evidence": "bukti-12.1/T36-01-tambahan-duplikat.png",
+      "evidence_kind": "Screenshot rendered from the actual server response produced by the PHPUnit HTTP test, not a Dusk browser session.",
+      "additional": true
+    },
+    {
+      "id": "T36-02-tambahan-tetap",
+      "status": "Pass",
+      "method": "PHPUnit + travelTo",
+      "environment": "local SQLite :memory:",
+      "streak": 0,
+      "application_date": "2026-12-17",
+      "executed_at": "2026-12-15T13:40:12+00:00",
+      "evidence": "bukti-12.1/T36-02-tambahan-tetap.png",
+      "evidence_kind": "Screenshot rendered from the actual server response produced by the PHPUnit HTTP test, not a Dusk browser session.",
+      "additional": true
+    },
+    {
+      "id": "T37-01-positif",
+      "method": "Manual tim",
+      "environment": "Belum dijalankan dalam lingkup otomasi",
+      "status": null
+    },
+    {
+      "id": "T37-02-positif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/admin/dashboard?dari=2026-12-14&sampai=2026-12-15",
+      "executed_at": "2026-12-15T13:50:25+00:00",
+      "evidence": "bukti-12.1/T37-02-positif.png",
+      "additional": false
+    },
+    {
+      "id": "T37-03-negatif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/admin/dashboard",
+      "executed_at": "2026-12-15T13:50:28+00:00",
+      "evidence": "bukti-12.1/T37-03-negatif.png",
+      "additional": false
+    },
+    {
+      "id": "T37-04-positif",
+      "status": "Fail",
+      "message": "Element [body a[href*=\"/admin/kategori\"]] is not present.",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/profil",
+      "executed_at": "2026-12-15T13:50:31+00:00",
+      "evidence": "bukti-12.1/T37-04-positif.png",
+      "additional": false
+    },
+    {
+      "id": "T37-02-negatif",
+      "status": "Pass",
+      "message": "",
+      "method": "Laravel Dusk",
+      "environment": "local",
+      "url": "http://127.0.0.1:8187/admin/dashboard",
+      "executed_at": "2026-12-15T13:50:35+00:00",
+      "evidence": "bukti-12.1/T37-02-negatif.png",
+      "additional": true
+    }
+  ]
+}
