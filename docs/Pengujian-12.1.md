@@ -271,3 +271,38 @@ Waktu pemeriksaan: 15 Des 2026, 18.57.28 WIB.
 | T12 | Validasi backend checkout kosong | Kirim POST pembuatan pesanan dengan body kosong dan CSRF sesi demo yang valid. | HTTP 422 dengan error delivery_method; tidak mengembalikan pesanan baru. | POST data kosong HTTP 422; field error=delivery_method. Respons tidak memuat order=true. Pada percobaan UI sebelumnya COD ternyata terpilih otomatis dan satu pesanan demo dibuat; itu bukan uji input kosong. | **PASS** |
 
 Catatan pelaksanaan ulang: Memperbaiki langkah pelaksanaan atau penantian browser; bukan bukti perbaikan kode produk.
+
+#### T13 · Perlindungan tamu
+
+Waktu pemeriksaan: 15 Des 2026, 18.53.20 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T13 | Perlindungan tamu | Dalam konteks tanpa login buka cari, pengepul, mitra admin, moderasi dan order setor. | Semua diarahkan ke /masuk. | Semua lima alamat diarahkan ke /masuk. | **PASS** |
+
+Rincian pengamatan yang tidak memuat sesi atau kredensial:
+
+```json
+[
+  {
+    "path": "/cari",
+    "destination": "/masuk"
+  },
+  {
+    "path": "/pengepul",
+    "destination": "/masuk"
+  },
+  {
+    "path": "/admin/mitra",
+    "destination": "/masuk"
+  },
+  {
+    "path": "/admin/moderasi",
+    "destination": "/masuk"
+  },
+  {
+    "path": "/mitra/order-setor",
+    "destination": "/masuk"
+  }
+]
+```
