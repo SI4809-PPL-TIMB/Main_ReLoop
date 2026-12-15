@@ -371,3 +371,11 @@ Waktu pemeriksaan: 15 Des 2026, 18.53.36 WIB.
 | No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
 |---|---|---|---|---|---|
 | T16 | Prasyarat pengujian admin | Coba login akun demo admin dari README, kemudian periksa tujuan. | Akun demo dapat login agar pengujian admin dapat dilakukan. | Tujuan login admin=/masuk; pesan kredensial salah tampil=true. Jika login ditolak, penyebab akun perlu dikonfirmasi; fungsi admin belum diuji. | **TERHALANG** |
+
+#### T17 · Chat dua akun demo
+
+Waktu pemeriksaan: 15 Des 2026, 18.53.46 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T17 | Chat dua akun demo | Buka percakapan Demo Penjual yang sudah ada, kirim satu pesan uji bertanda PPLTIMB-187; masuk sebagai demo penjual dan periksa percakapan yang sama. | Pesan tersimpan dan terlihat pada pembeli serta penjual. | Pesan bertanda PPLTIMB-187 tersimpan setelah reload; terlihat di pembeli=true, penjual=true. Satu pesan uji ditambahkan pada percakapan demo 1; tidak ada tawaran atau transaksi dibuat. | **PASS** |
