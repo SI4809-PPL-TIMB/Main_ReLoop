@@ -155,25 +155,19 @@ class OrderController extends Controller
                 return $order;
             });
         } catch (\DomainException $e) {
-            if ($request->expectsJson()) {
-                return response()->json(['message' => $e->getMessage()], 422);
-            }
-
-            return back()->withErrors(['order' => $e->getMessage()]);
+            return $this->tolak($request, $e->getMessage());
         }
 
         $order->load(['listing.primaryPhoto', 'payment', 'seller.profile', 'buyer.profile']);
         app(NotificationService::class)->pesananDibuat($order);
 
-        if ($request->expectsJson()) {
-            return response()->json([
-                'message' => 'Pesanan berhasil dibuat, barang telah dikunci.',
-                'order' => $order,
-            ], 201);
-        }
-
-        return redirect()->route('order.show', $order->order_number)
-            ->with('success', 'Pesanan berhasil dibuat. Silakan selesaikan pembayaran.');
+        return $this->berhasil(
+            $request,
+            $order,
+            'Pesanan berhasil dibuat, barang telah dikunci.',
+            'Pesanan berhasil dibuat. Silakan selesaikan pembayaran.',
+            201
+        );
     }
 
     /**
@@ -288,13 +282,7 @@ class OrderController extends Controller
 
         // Pesanan harus dalam status sudah dibayar
         if ($order->status !== Order::STATUS_DIBAYAR) {
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'message' => 'Hanya pesanan yang sudah dibayar yang dapat diserahkan.',
-                ], 422);
-            }
-
-            return back()->withErrors(['order' => 'Hanya pesanan yang sudah dibayar yang dapat diserahkan.']);
+            return $this->tolak($request, 'Hanya pesanan yang sudah dibayar yang dapat diserahkan.');
         }
 
         DB::transaction(function () use ($order) {
@@ -308,15 +296,12 @@ class OrderController extends Controller
         $order->refresh();
         app(NotificationService::class)->pesananDiserahkan($order);
 
-        if ($request->expectsJson()) {
-            return response()->json([
-                'message' => 'Barang berhasil ditandai diserahkan. Menunggu konfirmasi pembeli.',
-                'order' => $order,
-            ]);
-        }
-
-        return redirect()->route('order.show', $order->order_number)
-            ->with('success', 'Barang berhasil ditandai diserahkan. Pembeli diberi waktu 3 hari untuk konfirmasi.');
+        return $this->berhasil(
+            $request,
+            $order,
+            'Barang berhasil ditandai diserahkan. Menunggu konfirmasi pembeli.',
+            'Barang berhasil ditandai diserahkan. Pembeli diberi waktu 3 hari untuk konfirmasi.'
+        );
     }
 
     /**
@@ -338,13 +323,7 @@ class OrderController extends Controller
 
         // Pesanan harus dalam status diserahkan
         if ($order->status !== Order::STATUS_DISERAHKAN) {
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'message' => 'Pesanan belum diserahkan oleh penjual.',
-                ], 422);
-            }
-
-            return back()->withErrors(['order' => 'Pesanan belum diserahkan oleh penjual.']);
+            return $this->tolak($request, 'Pesanan belum diserahkan oleh penjual.');
         }
 
         $berubahSelesai = false;
@@ -385,15 +364,12 @@ class OrderController extends Controller
             app(NotificationService::class)->pesananSelesai($order, false);
         }
 
-        if ($request->expectsJson()) {
-            return response()->json([
-                'message' => 'Pesanan selesai! Dana telah dicairkan ke penjual.',
-                'order' => $order,
-            ]);
-        }
-
-        return redirect()->route('order.show', $order->order_number)
-            ->with('success', 'Pesanan selesai! Dana telah diteruskan ke penjual. Terima kasih telah bertransaksi di ReLoop.');
+        return $this->berhasil(
+            $request,
+            $order,
+            'Pesanan selesai! Dana telah dicairkan ke penjual.',
+            'Pesanan selesai! Dana telah diteruskan ke penjual. Terima kasih telah bertransaksi di ReLoop.'
+        );
     }
 
     /**
@@ -415,12 +391,7 @@ class OrderController extends Controller
 
         // Pesanan hanya bisa dibatalkan sebelum diserahkan (menunggu_bayar atau dibayar)
         if (! $order->canBeCancelled()) {
-            $msg = 'Pesanan yang sudah diserahkan atau selesai tidak dapat dibatalkan.';
-            if ($request->expectsJson()) {
-                return response()->json(['message' => $msg], 422);
-            }
-
-            return back()->withErrors(['order' => $msg]);
+            return $this->tolak($request, 'Pesanan yang sudah diserahkan atau selesai tidak dapat dibatalkan.');
         }
 
         DB::transaction(function () use ($request, $order, $user) {
@@ -446,14 +417,22 @@ class OrderController extends Controller
         $order->refresh();
         app(NotificationService::class)->pesananDibatalkan($order, $user);
 
-        if ($request->expectsJson()) {
-            return response()->json([
-                'message' => 'Pesanan berhasil dibatalkan.',
-                'order' => $order,
-            ]);
-        }
+        return $this->berhasil($request, $order, 'Pesanan berhasil dibatalkan.', 'Pesanan berhasil dibatalkan.');
+    }
 
-        return redirect()->route('order.show', $order->order_number)
-            ->with('success', 'Pesanan berhasil dibatalkan.');
+    /** Respons gagal: JSON 422 untuk permintaan API, atau kembali dengan pesan error untuk form web. */
+    private function tolak(Request $request, string $pesan): JsonResponse|RedirectResponse
+    {
+        return $request->expectsJson()
+            ? response()->json(['message' => $pesan], 422)
+            : back()->withErrors(['order' => $pesan]);
+    }
+
+    /** Respons sukses: JSON berisi pesanan untuk API, atau redirect ke detail pesanan untuk form web. */
+    private function berhasil(Request $request, Order $order, string $pesanJson, string $pesanFlash, int $status = 200): JsonResponse|RedirectResponse
+    {
+        return $request->expectsJson()
+            ? response()->json(['message' => $pesanJson, 'order' => $order], $status)
+            : redirect()->route('order.show', $order->order_number)->with('success', $pesanFlash);
     }
 }
