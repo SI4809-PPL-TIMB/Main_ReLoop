@@ -379,3 +379,11 @@ Waktu pemeriksaan: 15 Des 2026, 18.53.46 WIB.
 | No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
 |---|---|---|---|---|---|
 | T17 | Chat dua akun demo | Buka percakapan Demo Penjual yang sudah ada, kirim satu pesan uji bertanda PPLTIMB-187; masuk sebagai demo penjual dan periksa percakapan yang sama. | Pesan tersimpan dan terlihat pada pembeli serta penjual. | Pesan bertanda PPLTIMB-187 tersimpan setelah reload; terlihat di pembeli=true, penjual=true. Satu pesan uji ditambahkan pada percakapan demo 1; tidak ada tawaran atau transaksi dibuat. | **PASS** |
+
+#### T18 · Manifest PWA melalui browser
+
+Waktu pemeriksaan: 15 Des 2026, 18.53.47 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T18 | Manifest PWA melalui browser | Buka halaman login lalu baca manifest yang dirujuk halaman. | Manifest valid dengan nama, standalone, start_url, ikon 192 dan 512. | Manifest HTTP 200; nama=ReLoop - Jual Beli & Daur Ulang; display=standalone; start_url=/; ikon=192x192, 512x512, 512x512. Instalasi belum dilakukan. | **PASS** |
