@@ -333,3 +333,33 @@ Rincian pengamatan yang tidak memuat sesi atau kredensial:
   }
 ]
 ```
+
+#### T15 · Ketersediaan halaman utama setelah login
+
+Waktu pemeriksaan: 15 Des 2026, 18.53.28 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T15 | Ketersediaan halaman utama setelah login | Buka beranda, daftar pengepul dan aktivitas sebagai pembeli. | Semua halaman dapat dibuka tanpa error server. | Beranda, pengepul dan aktivitas mengembalikan HTTP 500; indikator debug diperiksa tanpa menyimpan respons mentah. | **FAIL** |
+
+Rincian pengamatan yang tidak memuat sesi atau kredensial:
+
+```json
+[
+  {
+    "path": "/beranda",
+    "http": 500,
+    "debug": true
+  },
+  {
+    "path": "/pengepul",
+    "http": 500,
+    "debug": true
+  },
+  {
+    "path": "/aktivitas",
+    "http": 500,
+    "debug": true
+  }
+]
+```
