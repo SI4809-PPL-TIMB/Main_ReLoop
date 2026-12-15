@@ -60,3 +60,12 @@ Dokumen ini adalah kerangka tabel pengujian yang sama dengan **Bab 7 Laporan Akh
 | 1 | Streak | Negatif | Tidak ada aktivitas sah selama satu hari | Streak kembali ke nol | | |
 | 2 | Badge | Positif | Menyelesaikan setoran pertama | Badge setoran pertama muncul di profil | | |
 
+## Tabel 37. Hasil Pengujian Fitur Admin
+
+| No | Fitur | Type | Test Case | Expected Result | Status | Evidence |
+|---|---|---|---|---|---|---|
+| 1 | Lapor dan moderasi | Positif | Admin memutuskan dana dikembalikan pada pesanan yang disengketakan | Pesanan berstatus Dikembalikan dan kedua pihak menerima notifikasi | | |
+| 2 | Dashboard admin | Positif | Admin mengekspor laporan dengan filter rentang tanggal | File CSV terunduh sesuai rentang tanggal | | |
+| 3 | Hak akses | Negatif | Pengguna biasa membuka halaman admin | Sistem menolak akses | | |
+| 4 | Kelola data master | Positif | Admin menambah kategori baru bertipe Daur Ulang | Kategori baru tampil di pilihan kategori saat menjual | | |
+
