@@ -207,3 +207,15 @@ Waktu pemeriksaan: 15 Des 2026, 18.57.22 WIB.
 | T05 | Pencarian tanpa kecocokan | Cari UJI-PPLTIMB187-TIDAKADA dengan menekan Enter. | Tidak ada kartu barang dan pesan hasil kosong tampil. | 0 kartu barang; pesan kosong terdeteksi=true. | **PASS** |
 
 Catatan pelaksanaan ulang: Memperbaiki langkah pelaksanaan atau penantian browser; bukan bukti perbaikan kode produk.
+
+#### T06 · Filter kondisi Baik
+
+Waktu pemeriksaan: 15 Des 2026, 18.57.25 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T06 | Filter kondisi Baik | Buka filter, pilih hanya Baik, lalu terapkan. | Setiap kartu pada halaman yang terlihat berkondisi Baik. | 12 kartu dimuat; seluruh kartu berkondisi Baik=true. Hanya kartu yang sudah dimuat diperiksa. | **PASS** |
+
+Catatan pelaksanaan ulang: Memperbaiki langkah pelaksanaan atau penantian browser; bukan bukti perbaikan kode produk.
+
+Bukti layar: [Filter kondisi Baik](bukti-12.1/filter-condition.png).
