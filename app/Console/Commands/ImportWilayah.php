@@ -72,12 +72,20 @@ class ImportWilayah extends Command
                 continue;
             }
             $baru[] = ($fk ? [$fk => $parentId] : []) + ['nama' => $nama, 'kode' => $kode, 'created_at' => $now, 'updated_at' => $now];
+            $this->simpanBatch($tabel, $baru, 500);
         }
-        foreach (array_chunk($baru, 500) as $bagian) {
-            DB::table($tabel)->insertOrIgnore($bagian);
-        }
+        $this->simpanBatch($tabel, $baru, 1);
 
         return $this->petaKodeKeId($tabel, $n);
+    }
+
+    /** Insert dan kosongkan $baru bila isinya sudah mencapai $batas (hemat memori). */
+    private function simpanBatch(string $tabel, array &$baru, int $batas): void
+    {
+        if (count($baru) >= $batas) {
+            DB::table($tabel)->insertOrIgnore($baru);
+            $baru = [];
+        }
     }
 
     private function idInduk(array $induk, string $kode, int $n): int|string|null
