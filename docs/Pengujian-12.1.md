@@ -227,3 +227,11 @@ Waktu pemeriksaan: 15 Des 2026, 18.53.01 WIB.
 | No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
 |---|---|---|---|---|---|
 | T07 | Filter harga | Buka filter; isi harga minimum 100000 dan maksimum 200000; terapkan. | Harga semua kartu yang tampil berada dalam rentang Rp100.000–Rp200.000. | Harga pada 11 kartu: 110000, 180000, 120000, 200000, 150000, 150000, 120000, 200000, 175000, 120000, 150000 rupiah; batas diperiksa pada kartu yang dimuat. | **PASS** |
+
+#### T08 · Urutkan harga termurah
+
+Waktu pemeriksaan: 15 Des 2026, 18.53.04 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T08 | Urutkan harga termurah | Buka menu urutkan dan klik Harga termurah. | Harga pada daftar yang tampil tidak menurun. | Harga 12 kartu yang dimuat: 45000, 50000, 50000, 55000, 60000, 65000, 65000, 70000, 70000, 75000, 85000, 90000 rupiah. | **PASS** |
