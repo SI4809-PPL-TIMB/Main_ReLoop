@@ -28,3 +28,17 @@ Dokumen ini adalah kerangka tabel pengujian yang sama dengan **Bab 7 Laporan Akh
 | 3 | Notifikasi | Positif | Penjual menerima tawaran baru | Notifikasi muncul dan jumlah belum dibaca bertambah | | |
 | 4 | PWA | Positif | Memasang aplikasi dari Chrome Android | Aplikasi terpasang dan dapat dibuka dalam mode standalone | | |
 
+## Tabel 34. Hasil Pengujian Fitur Marketplace
+
+| No | Fitur | Type | Test Case | Expected Result | Status | Evidence |
+|---|---|---|---|---|---|---|
+| 1 | Kategorisasi | Positif | Memilih kategori bertipe Daur Ulang saat menjual | Sistem mengarahkan ke daftar mitra pengepul | | |
+| 2 | Pasang barang | Positif | Memasang barang dengan isian lengkap dan foto valid | Barang tersimpan berstatus Aktif dan muncul di pencarian | | |
+| 2 | Pasang barang | Negatif | Memasang barang tanpa mengisi harga | Sistem menolak dan menandai kolom yang kosong | | |
+| 3 | Cari barang | Positif | Mencari barang dengan kata kunci, kategori, dan wilayah | Hanya barang yang sesuai filter yang tampil | | |
+| 4 | Chat dan tawar | Positif | Pembeli mengajukan tawaran dan penjual menerimanya | Harga tawaran menjadi harga checkout | | |
+| 5 | Checkout | Positif | Membayar pesanan melalui Midtrans sandbox | Pesanan berstatus Dibayar dan barang berstatus Dipesan | | |
+| 5 | Checkout | Negatif | Checkout barang yang sedang dipesan pembeli lain | Sistem menolak checkout | | |
+| 6 | Kelola pesanan | Positif | Penjual menandai pesanan diserahkan, lalu pembeli mengonfirmasi penerimaan | Pesanan berstatus Selesai dan dana dicairkan setelah dipotong komisi | | |
+| 7 | Rating | Positif | Memberi rating pada pesanan yang sudah selesai | Rating tersimpan dan tampil di profil penjual | | |
+
