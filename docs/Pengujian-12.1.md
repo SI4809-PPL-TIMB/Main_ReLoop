@@ -306,3 +306,30 @@ Rincian pengamatan yang tidak memuat sesi atau kredensial:
   }
 ]
 ```
+
+#### T14 · Pembatasan peran pembeli
+
+Waktu pemeriksaan: 15 Des 2026, 18.53.22 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T14 | Pembatasan peran pembeli | Saat login pembeli buka mitra admin, moderasi admin dan order setor pengepul. | Ketiga halaman mengembalikan HTTP 403. | Akses ketiga halaman ditolak. | **PASS** |
+
+Rincian pengamatan yang tidak memuat sesi atau kredensial:
+
+```json
+[
+  {
+    "path": "/admin/mitra",
+    "http": 403
+  },
+  {
+    "path": "/admin/moderasi",
+    "http": 403
+  },
+  {
+    "path": "/mitra/order-setor",
+    "http": 403
+  }
+]
+```
