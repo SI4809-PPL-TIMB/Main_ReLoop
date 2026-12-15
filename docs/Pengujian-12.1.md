@@ -187,3 +187,13 @@ Waktu pemeriksaan: 15 Des 2026, 18.52.30 WIB.
 | No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
 |---|---|---|---|---|---|
 | T03 | Login sandi salah | Isi email demo pembeli dan sandi salah satu kali, lalu submit. | Login ditolak dengan pesan umum; sandi tidak dipertahankan. | Pesan umum tampil=true; sandi kosong setelah gagal=true; tujuan=/masuk. | **PASS** |
+
+#### T04 · Pencarian melalui input
+
+Waktu pemeriksaan: 15 Des 2026, 18.58.57 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T04 | Pencarian melalui input | Sertakan semua kondisi pada filter, cari Kursi lewat input dan tekan Enter. | Ada hasil aktif yang relevan dengan Kursi; setiap judul hasil memuat kata tersebut. | Sesudah semua kondisi disertakan, 1 kartu tampil; semua memuat Kursi=true. Barang yang sudah dipesan tidak diharapkan tampil di katalog aktif. | **PASS** |
+
+Catatan pelaksanaan ulang: Prasyarat diperjelas: semua kondisi disertakan dan jumlah hasil tidak diasumsikan tetap setelah barang demo dipesan.
