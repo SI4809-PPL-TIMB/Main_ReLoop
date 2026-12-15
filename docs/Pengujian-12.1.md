@@ -219,3 +219,11 @@ Waktu pemeriksaan: 15 Des 2026, 18.57.25 WIB.
 Catatan pelaksanaan ulang: Memperbaiki langkah pelaksanaan atau penantian browser; bukan bukti perbaikan kode produk.
 
 Bukti layar: [Filter kondisi Baik](bukti-12.1/filter-condition.png).
+
+#### T07 · Filter harga
+
+Waktu pemeriksaan: 15 Des 2026, 18.53.01 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T07 | Filter harga | Buka filter; isi harga minimum 100000 dan maksimum 200000; terapkan. | Harga semua kartu yang tampil berada dalam rentang Rp100.000–Rp200.000. | Harga pada 11 kartu: 110000, 180000, 120000, 200000, 150000, 150000, 120000, 200000, 175000, 120000, 150000 rupiah; batas diperiksa pada kartu yang dimuat. | **PASS** |
