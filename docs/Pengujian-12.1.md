@@ -1,6 +1,16 @@
-﻿# Pengujian ReLoop — 12.1
+# Testing Black-Box dan UAT ReLoop (Story 12.1 / PPLTIMB-187)
 
-Dokumen ini berisi hasil pemeriksaan awal, daftar tes, dan panduan UAT untuk membantu tim menyiapkan demo ReLoop.
+Dokumen ini berisi skenario, riwayat pemeriksaan awal, dan hasil eksekusi langsung untuk Story 12.1 (PPLTIMB-187). Status pada tabel awal merupakan riwayat pemeriksaan sebelumnya; hasil eksekusi browser terbaru dicatat terpisah di bawah.
+
+## Ringkasan Eksekusi Test — pemeriksaan awal
+
+- **Jenis pengujian**: black-box manual di production, bukan feature test otomatis.
+- **Lingkungan**: Chrome di Windows, akun demo pembeli; versi kode production belum dipastikan.
+- **Tanggal pemeriksaan**: 15 Desember 2026.
+- **Total skenario**: 20 (belanja 6, setor 5, admin 4, PWA 5).
+- **Hasil saat ini**: 1 PASS, 1 FAIL, 2 SEBAGIAN, 16 BELUM DIUJI. B03 baru diperiksa sampai tampilan checkout dan belum selesai.
+- **Status Jira**: temuan prioritas tinggi belum dicatat; pemilik card asal perlu menindaklanjuti.
+- **UAT dan regresi**: belum dilakukan.
 
 ## Hasil pemeriksaan awal
 
@@ -29,47 +39,47 @@ Jalankan langkah di situs production dengan akun dan data uji. Bandingkan hasil 
 
 Catat tanggal, penguji, perangkat, browser, hasil aktual, dan bukti atau tautan Jira setiap kali tes dijalankan. Status berikut mencerminkan pemeriksaan awal saja.
 
-## Daftar skenario pengujian
+## Tabel Hasil Pengujian per Skenario
 
 ### Belanja
 
-| No. | Yang dilakukan | Hasil yang diharapkan | Status |
-|---|---|---|---|
-| B01 | Masuk sebagai pembeli; cari dan filter barang, buka detail. | Hasil relevan dan detail, harga serta foto tampil. | Sebagian |
-| B02 | Buka chat barang, kirim pesan dan ajukan tawaran; masuk sebagai penjual dan terima tawaran. | Pesan dan tawaran tampil pada kedua akun; respons tercatat. | Belum diuji |
-| B03 | Checkout barang uji, pilih metode serah terima dan buat pesanan. | Ringkasan benar, pesanan menunggu pembayaran dan barang terkunci. | Belum diuji |
-| B04 | Bayar pesanan melalui Sandbox dan simulator yang sesuai. | Snap tampil; setelah pembayaran berhasil, status berubah menjadi dibayar. | Belum diuji |
-| B05 | Penjual tandai diserahkan; pembeli konfirmasi diterima dan beri ulasan. | Status selesai, barang terjual dan ulasan tersimpan. | Belum diuji |
-| B06 | Coba checkout dengan data wajib kosong atau tidak valid. | Pesan validasi jelas dan pesanan tidak dibuat. | Belum diuji |
+| No. | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|
+| B01 | Masuk sebagai pembeli; cari dan filter barang, buka detail. | Hasil relevan dan detail, harga serta foto tampil. | Katalog, detail, pencarian Kursi, dan filter kondisi halaman pertama diperiksa; foto dan filter lainnya belum diperiksa. | Sebagian |
+| B02 | Buka chat barang, kirim pesan dan ajukan tawaran; masuk sebagai penjual dan terima tawaran. | Pesan dan tawaran tampil pada kedua akun; respons tercatat. | Belum dijalankan. | Belum diuji |
+| B03 | Checkout barang uji, pilih metode serah terima dan buat pesanan. | Ringkasan benar, pesanan menunggu pembayaran dan barang terkunci. | Halaman checkout dan total tampil; pesanan dan pembayaran belum dibuat. | Belum diuji |
+| B04 | Bayar pesanan melalui Sandbox dan simulator yang sesuai. | Snap tampil; setelah pembayaran berhasil, status berubah menjadi dibayar. | Belum dijalankan. | Belum diuji |
+| B05 | Penjual tandai diserahkan; pembeli konfirmasi diterima dan beri ulasan. | Status selesai, barang terjual dan ulasan tersimpan. | Belum dijalankan. | Belum diuji |
+| B06 | Coba checkout dengan data wajib kosong atau tidak valid. | Pesan validasi jelas dan pesanan tidak dibuat. | Belum dijalankan. | Belum diuji |
 
 ### Setor sampah
 
-| No. | Yang dilakukan | Hasil yang diharapkan | Status |
-|---|---|---|---|
-| S01 | Sebagai penyetor, cari pengepul berdasarkan wilayah/jenis, buka detail. | Mitra terverifikasi yang sesuai tampil, detail dan harga terbaca. | Gagal |
-| S02 | Buat setoran jemput dengan kategori dan perkiraan berat valid. | Nomor dan estimasi setoran tercatat sesuai data. | Belum diuji |
-| S03 | Sebagai pengepul, terima order, jadwalkan dan masukkan berat aktual. | Status dan jadwal berubah; total sesuai berat aktual dan harga. | Belum diuji |
-| S04 | Selesaikan pembayaran setoran dengan metode uji yang tersedia; penyetor konfirmasi dan beri rating. | Status selesai, riwayat dan rating tersimpan. | Belum diuji |
-| S05 | Buat setoran antar sendiri dan coba input kosong/berat tidak valid. | Metode antar tercatat; input tidak valid ditolak dengan pesan jelas. | Belum diuji |
+| No. | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|
+| S01 | Sebagai penyetor, cari pengepul berdasarkan wilayah/jenis, buka detail. | Mitra terverifikasi yang sesuai tampil, detail dan harga terbaca. | Halaman /pengepul menampilkan error 500; tabel mitra_pengepul disebut tidak ditemukan. | Gagal |
+| S02 | Buat setoran jemput dengan kategori dan perkiraan berat valid. | Nomor dan estimasi setoran tercatat sesuai data. | Belum dijalankan. | Belum diuji |
+| S03 | Sebagai pengepul, terima order, jadwalkan dan masukkan berat aktual. | Status dan jadwal berubah; total sesuai berat aktual dan harga. | Belum dijalankan. | Belum diuji |
+| S04 | Selesaikan pembayaran setoran dengan metode uji yang tersedia; penyetor konfirmasi dan beri rating. | Status selesai, riwayat dan rating tersimpan. | Belum dijalankan. | Belum diuji |
+| S05 | Buat setoran antar sendiri dan coba input kosong/berat tidak valid. | Metode antar tercatat; input tidak valid ditolak dengan pesan jelas. | Belum dijalankan. | Belum diuji |
 
 ### Admin
 
-| No. | Yang dilakukan | Hasil yang diharapkan | Status |
-|---|---|---|---|
-| A01 | Masuk sebagai admin dan buka dashboard serta filter statistik. | Dashboard dan data sesuai filter tampil tanpa error. | Belum diuji |
-| A02 | Cari dan buka data mitra uji; ubah atau verifikasi hanya mitra uji. | Perubahan tersimpan dan status verifikasi terlihat sesuai. | Belum diuji |
-| A03 | Buka laporan uji pada moderasi dan proses sesuai data uji. | Detail dan hasil tindakan tercatat dengan benar. | Belum diuji |
-| A04 | Masuk sebagai pengguna biasa dan coba akses `/admin/dashboard`. | Akses ditolak; informasi admin tidak terbuka. | Lulus |
+| No. | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|
+| A01 | Masuk sebagai admin dan buka dashboard serta filter statistik. | Dashboard dan data sesuai filter tampil tanpa error. | Belum dijalankan. | Belum diuji |
+| A02 | Cari dan buka data mitra uji; ubah atau verifikasi hanya mitra uji. | Perubahan tersimpan dan status verifikasi terlihat sesuai. | Belum dijalankan. | Belum diuji |
+| A03 | Buka laporan uji pada moderasi dan proses sesuai data uji. | Detail dan hasil tindakan tercatat dengan benar. | Belum dijalankan. | Belum diuji |
+| A04 | Masuk sebagai pengguna biasa dan coba akses `/admin/dashboard`. | Akses ditolak; informasi admin tidak terbuka. | Dashboard admin menolak akses dengan HTTP 403. | Lulus |
 
 ### PWA
 
-| No. | Yang dilakukan | Hasil yang diharapkan | Status |
-|---|---|---|---|
-| P01 | Buka situs HTTPS di Chrome, periksa manifest dan service worker; pasang aplikasi. | Identitas dan ikon tampil, service worker aktif, aplikasi dapat dipasang. | Sebagian |
-| P02 | Buka aplikasi terpasang di Android dari layar utama. | Aplikasi terbuka dalam tampilan standalone. | Belum diuji |
-| P03 | Setelah membuka aplikasi saat online, putuskan koneksi dan navigasi/muat ulang; sambungkan kembali. | Halaman offline tampil; setelah online aplikasi dapat dimuat kembali. | Belum diuji |
-| P04 | Di aplikasi Android terpasang, lakukan checkout dan pembayaran Sandbox dengan data uji. | Snap muncul dan status pembayaran diperbarui. | Belum diuji |
-| P05 | Setelah membuka halaman login, chat dan pesanan, periksa Cache Storage di DevTools. | Halaman/data privat dan request Livewire tidak tersimpan di cache service worker. | Belum diuji |
+| No. | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|
+| P01 | Buka situs HTTPS di Chrome, periksa manifest dan service worker; pasang aplikasi. | Identitas dan ikon tampil, service worker aktif, aplikasi dapat dipasang. | Tombol dan banner pemasangan tampil; instalasi dan service worker belum diperiksa. | Sebagian |
+| P02 | Buka aplikasi terpasang di Android dari layar utama. | Aplikasi terbuka dalam tampilan standalone. | Belum dijalankan. | Belum diuji |
+| P03 | Setelah membuka aplikasi saat online, putuskan koneksi dan navigasi/muat ulang; sambungkan kembali. | Halaman offline tampil; setelah online aplikasi dapat dimuat kembali. | Belum dijalankan. | Belum diuji |
+| P04 | Di aplikasi Android terpasang, lakukan checkout dan pembayaran Sandbox dengan data uji. | Snap muncul dan status pembayaran diperbarui. | Belum dijalankan. | Belum diuji |
+| P05 | Setelah membuka halaman login, chat dan pesanan, periksa Cache Storage di DevTools. | Halaman/data privat dan request Livewire tidak tersimpan di cache service worker. | Belum dijalankan. | Belum diuji |
 
 ## UAT bersama pengguna atau dosen
 
@@ -108,3 +118,35 @@ Skenario disusun berdasarkan kode `main` commit `1b29228` dan panduan proyek. Ha
 - Pengujian lanjutan alur setor masih terhalang oleh error 500 yang sebelumnya ditemukan. Tidak ada bug baru yang dipastikan dari dua pemeriksaan ini.
 
 Temuan prioritas tinggi sebelumnya belum dicatat di Jira. Pemeriksaan ini belum menyelesaikan seluruh skenario 12.1.2.
+
+## Rincian pekerjaan 12.1
+
+Daftar ini membagi pekerjaan menjadi 25 bagian untuk memudahkan pencatatan bertahap. Setiap bagian diselesaikan dan dicatat berdasarkan bukti sebenarnya; satu bagian tidak otomatis berarti satu commit atau pengujian lulus.
+
+| No. | Subtask | Bagian pekerjaan | Status |
+|---|---|---|---|
+| 1 | 12.1.1 | Susun skenario belanja B01–B03. | Tersedia; hasil ada pada tabel di atas. |
+| 2 | 12.1.1 | Susun skenario belanja B04–B06. | Tersedia; hasil ada pada tabel di atas. |
+| 3 | 12.1.1 | Susun skenario setor S01–S05. | Tersedia; hasil ada pada tabel di atas. |
+| 4 | 12.1.1 | Susun skenario admin A01–A04. | Tersedia; hasil ada pada tabel di atas. |
+| 5 | 12.1.1 | Susun skenario PWA P01–P05. | Tersedia; hasil ada pada tabel di atas. |
+| 6 | 12.1.2 | Uji pencarian, filter dan detail barang (B01). | Sebagian; lihat hasil B01. |
+| 7 | 12.1.2 | Uji chat dan tawar-menawar (B02). | Belum diuji. |
+| 8 | 12.1.2 | Uji checkout dan validasi input (B03, B06). | B03 sebagian diperiksa; B06 belum diuji. |
+| 9 | 12.1.2 | Uji pembayaran Sandbox dan penyelesaian belanja (B04–B05). | Belum diuji. |
+| 10 | 12.1.2 | Uji pencarian dan detail pengepul (S01). | Gagal pada pemeriksaan awal; perlu uji ulang. |
+| 11 | 12.1.2 | Uji pembuatan setoran jemput dan antar (S02, S05). | Belum diuji. |
+| 12 | 12.1.2 | Uji pemrosesan, pembayaran, dan rating setoran (S03–S04). | Belum diuji. |
+| 13 | 12.1.2 | Uji dashboard admin dan pengelolaan mitra (A01–A02). | Belum diuji. |
+| 14 | 12.1.2 | Uji moderasi dan pembatasan akses admin (A03–A04). | A03 belum diuji; A04 lulus pada pemeriksaan awal. |
+| 15 | 12.1.2 | Uji manifest, service worker, dan pemasangan PWA (P01–P02). | P01 sebagian; P02 belum diuji. |
+| 16 | 12.1.2 | Uji offline, pembayaran dan cache PWA (P03–P05). | Belum diuji. |
+| 17 | 12.1.2 | Catat temuan dan prioritas pada card asal di Jira. | Belum dicatat. |
+| 18 | 12.1.3 | UAT belanja bersama perwakilan pengguna atau dosen. | Belum dilakukan. |
+| 19 | 12.1.3 | UAT setor bersama perwakilan pengguna atau dosen. | Belum dilakukan. |
+| 20 | 12.1.3 | UAT pemasangan dan penggunaan PWA. | Belum dilakukan. |
+| 21 | 12.1.3 | Catat masukan UAT dan tindak lanjut bersama pemilik fitur. | Belum dilakukan. |
+| 22 | 12.1.3 | Pantau perbaikan temuan prioritas tinggi pada card asal. | Belum dibuktikan selesai. |
+| 23 | 12.1.4 | Uji ulang temuan setelah perbaikan tersedia di production. | Belum dilakukan. |
+| 24 | 12.1.4 | Regresi alur terkait belanja, setor, admin, dan PWA. | Belum dilakukan. |
+| 25 | 12.1.4 | Susun laporan akhir, status bug, dan kesiapan review. | Belum dilakukan. |
