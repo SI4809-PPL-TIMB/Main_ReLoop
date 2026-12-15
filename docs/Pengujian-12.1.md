@@ -415,3 +415,86 @@ Waktu pemeriksaan: 15 Des 2026, 18.59.00 WIB.
 | T21 | Pulih setelah online | Tampilkan fallback offline, lalu aktifkan kembali jaringan konteks browser; amati pemulihan otomatis. | Halaman pencarian kembali tampil. | Setelah jaringan konteks browser dipulihkan, halaman offline otomatis memuat ulang dan kolom pencarian tampil kembali. | **PASS** |
 
 Catatan pelaksanaan ulang: Ulang pelaksanaan setelah memperbaiki sinkronisasi browser; tidak ada perubahan kode aplikasi.
+
+#### T22 · Cache tidak menyimpan halaman privat
+
+Waktu pemeriksaan: 15 Des 2026, 18.53.53 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T22 | Cache tidak menyimpan halaman privat | Setelah login, buka chat dan checkout, lalu periksa semua entri Cache Storage. | Tidak ada halaman privat, API atau Livewire di Cache Storage. | 17 entri cache; entri privat/API/Livewire=0. Hanya snapshot setelah halaman yang disebut dikunjungi, bukan bukti seluruh jalur aplikasi. | **PASS** |
+
+Rincian pengamatan yang tidak memuat sesi atau kredensial:
+
+```json
+[
+  {
+    "cache": "reloop-static-v1",
+    "path": "/offline.html"
+  },
+  {
+    "cache": "reloop-static-v1",
+    "path": "/manifest.json"
+  },
+  {
+    "cache": "reloop-static-v1",
+    "path": "/favicon.ico"
+  },
+  {
+    "cache": "reloop-static-v1",
+    "path": "/images/icons/icon-192x192.png"
+  },
+  {
+    "cache": "reloop-static-v1",
+    "path": "/images/icons/icon-512x512.png"
+  },
+  {
+    "cache": "reloop-static-v1",
+    "path": "/images/icons/icon-512x512-maskable.png"
+  },
+  {
+    "cache": "reloop-static-v1",
+    "path": "/build/assets/app-LVlIdMXn.css"
+  },
+  {
+    "cache": "reloop-static-v1",
+    "path": "/build/assets/app-CHL3OmpP.js"
+  },
+  {
+    "cache": "reloop-static-v1",
+    "path": "/js/pwa.js"
+  },
+  {
+    "cache": "reloop-static-v1",
+    "path": "/assets/illust/conditions/seperti-baru.png"
+  },
+  {
+    "cache": "reloop-static-v1",
+    "path": "/assets/illust/activities/kursi-jati.png"
+  },
+  {
+    "cache": "reloop-static-v1",
+    "path": "/assets/illust/checkout/ketemuan-cod.png"
+  },
+  {
+    "cache": "reloop-static-v1",
+    "path": "/assets/illust/checkout/ambil-penjual.png"
+  },
+  {
+    "cache": "reloop-static-v1",
+    "path": "/assets/illust/checkout/kirim-delivery.png"
+  },
+  {
+    "cache": "reloop-static-v1",
+    "path": "/assets/illust/onboarding/jual-beli.png"
+  },
+  {
+    "cache": "reloop-static-v1",
+    "path": "/assets/illust/categories/buku.png"
+  },
+  {
+    "cache": "reloop-static-v1",
+    "path": "/livewire-46874809/livewire.js"
+  }
+]
+```
