@@ -395,3 +395,13 @@ Waktu pemeriksaan: 15 Des 2026, 18.53.49 WIB.
 | No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
 |---|---|---|---|---|---|
 | T19 | Service worker aktif | Buka aplikasi online, tunggu registrasi dan periksa pengendali halaman. | Service worker activated dan halaman dikendalikan. | {"controlled":true,"registrations":[{"scope":"/","state":"activated"}]} | **PASS** |
+
+#### T20 · Fallback offline
+
+Waktu pemeriksaan: 15 Des 2026, 18.53.49 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T20 | Fallback offline | Setelah online dan service worker aktif, putuskan jaringan konteks browser dan muat ulang. | Halaman Koneksi internet terputus tampil. | Halaman offline tampil=true; koneksi dinonaktifkan pada konteks browser, bukan sekadar memuat /offline.html secara online. | **PASS** |
+
+Bukti layar: [Halaman fallback saat jaringan diputus](bukti-12.1/offline.png).
