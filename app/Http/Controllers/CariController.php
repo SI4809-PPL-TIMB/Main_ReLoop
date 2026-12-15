@@ -41,20 +41,8 @@ class CariController extends Controller
             ->harga($minHarga, $maxHarga)
             ->wilayah($provinsi, $kabupaten, $kecamatan, $kelurahan);
 
-        if (! empty($kondisiFilter)) {
-            $kondisiArr = is_array($kondisiFilter) ? $kondisiFilter : explode(',', (string) $kondisiFilter);
-            $query->whereIn('listings.condition', $kondisiArr);
-        }
-
-        if ($urut === 'baru') {
-            $query->orderByDesc('listings.published_at')->orderByDesc('listings.id');
-        } elseif ($urut === 'murah') {
-            $query->orderBy('listings.price')->orderByDesc('listings.id');
-        } elseif ($urut === 'mahal') {
-            $query->orderByDesc('listings.price')->orderByDesc('listings.id');
-        } else {
-            $query->terdekat($profile);
-        }
+        $this->terapkanKondisi($query, $kondisiFilter);
+        $this->terapkanUrutan($query, $urut, $profile);
 
         $barang = $query
             // Hanya relasi yang dipakai kartu hasil (rating penjual, nama kelurahan, foto utama).
@@ -64,28 +52,10 @@ class CariController extends Controller
 
         $daftarKategori = Category::forSelect(Category::TYPE_BEKAS);
 
-        $kategoriTerpilih = null;
-        if (! empty($kategori)) {
-            $kategoriTerpilih = $daftarKategori->first(function ($c) use ($kategori) {
-                return (string) $c->id === (string) $kategori || $c->slug === (string) $kategori;
-            });
-        }
+        $kategoriTerpilih = $this->cariKategoriTerpilih($daftarKategori, $kategori);
 
         // Resolusi info label wilayah terpilih
-        $wilayahTerpilih = null;
-        if (! empty($kelurahan)) {
-            $kelObj = is_numeric($kelurahan) ? WilayahKelurahan::with('kecamatan.kabupaten.provinsi')->find($kelurahan) : WilayahKelurahan::with('kecamatan.kabupaten.provinsi')->where('nama', 'like', '%'.$kelurahan.'%')->first();
-            if ($kelObj) {
-                $wilayahTerpilih = [
-                    'level'      => 'kelurahan',
-                    'nama'       => $kelObj->nama,
-                    'induk'      => $kelObj->kecamatan?->kabupaten?->nama,
-                    'label'      => 'Desa/Kel: '.$kelObj->nama,
-                    'breadcrumb' => $kelObj->breadcrumb(),
-                    'pipe'       => ($kelObj->kecamatan?->kabupaten?->provinsi?->nama ?? '').'|'.($kelObj->kecamatan?->kabupaten?->nama ?? '').'|'.($kelObj->kecamatan?->nama ?? '').'|'.$kelObj->nama,
-                ];
-            }
-        }
+        $wilayahTerpilih = $this->resolusiWilayahTerpilih($kelurahan);
 
         // Nama daerah untuk teks "X barang di sekitar [nama daerah]"
         $namaDaerah = $wilayahTerpilih['nama'] ?? $profile?->kelurahan?->nama ?? 'lokasimu';
@@ -108,19 +78,12 @@ class CariController extends Controller
             });
 
         // Hitung badge jumlah filter aktif untuk tombol filter di header
-        $jumlahFilterAktif = 0;
-        if ($minHarga !== null || $maxHarga !== null) {
-            $jumlahFilterAktif++;
-        }
-        if (! empty($kondisiFilter) && count((array) $kondisiFilter) < 3) {
-            $jumlahFilterAktif++;
-        }
-        if (! empty($kategori)) {
-            $jumlahFilterAktif++;
-        }
-        if (! empty($provinsi) || ! empty($kabupaten) || ! empty($kecamatan) || ! empty($kelurahan)) {
-            $jumlahFilterAktif++;
-        }
+        $jumlahFilterAktif = count(array_filter([
+            $minHarga !== null || $maxHarga !== null,
+            ! empty($kondisiFilter) && count((array) $kondisiFilter) < 3,
+            ! empty($kategori),
+            ! empty($provinsi) || ! empty($kabupaten) || ! empty($kecamatan) || ! empty($kelurahan),
+        ]));
 
         return view('cari', [
             'keyword'                    => $keyword,
@@ -144,6 +107,64 @@ class CariController extends Controller
             'kondisi'                    => self::KONDISI,
             'lokasi'                     => $profile?->kelurahan?->nama,
         ]);
+    }
+
+    private function terapkanKondisi($query, $kondisiFilter): void
+    {
+        if (empty($kondisiFilter)) {
+            return;
+        }
+
+        $kondisiArr = is_array($kondisiFilter) ? $kondisiFilter : explode(',', (string) $kondisiFilter);
+        $query->whereIn('listings.condition', $kondisiArr);
+    }
+
+    private function terapkanUrutan($query, string $urut, $profile): void
+    {
+        match ($urut) {
+            'baru'  => $query->orderByDesc('listings.published_at')->orderByDesc('listings.id'),
+            'murah' => $query->orderBy('listings.price')->orderByDesc('listings.id'),
+            'mahal' => $query->orderByDesc('listings.price')->orderByDesc('listings.id'),
+            default => $query->terdekat($profile),
+        };
+    }
+
+    private function cariKategoriTerpilih($daftarKategori, $kategori)
+    {
+        if (empty($kategori)) {
+            return null;
+        }
+
+        return $daftarKategori->first(
+            fn ($c) => (string) $c->id === (string) $kategori || $c->slug === (string) $kategori
+        );
+    }
+
+    private function resolusiWilayahTerpilih($kelurahan): ?array
+    {
+        if (empty($kelurahan)) {
+            return null;
+        }
+
+        $dengan = WilayahKelurahan::with('kecamatan.kabupaten.provinsi');
+        $kelObj = is_numeric($kelurahan)
+            ? $dengan->find($kelurahan)
+            : $dengan->where('nama', 'like', '%'.$kelurahan.'%')->first();
+
+        if (! $kelObj) {
+            return null;
+        }
+
+        $kab = $kelObj->kecamatan?->kabupaten;
+
+        return [
+            'level'      => 'kelurahan',
+            'nama'       => $kelObj->nama,
+            'induk'      => $kab?->nama,
+            'label'      => 'Desa/Kel: '.$kelObj->nama,
+            'breadcrumb' => $kelObj->breadcrumb(),
+            'pipe'       => ($kab?->provinsi?->nama ?? '').'|'.($kab?->nama ?? '').'|'.($kelObj->kecamatan?->nama ?? '').'|'.$kelObj->nama,
+        ];
     }
 
     private function bangunBreadcrumbHtml(?array $wilayahTerpilih, $profile): string
