@@ -1,0 +1,367 @@
+{
+  "executedAt": "2026-12-15T11:53:55.620Z",
+  "target": "https://si4809-reloop.laravel.cloud",
+  "browser": "153.0.8010.48",
+  "environment": "Chrome headless, Windows, viewport 420x900; akun demo; production",
+  "results": [
+    {
+      "id": "T01",
+      "title": "Login pembeli melalui form",
+      "steps": "Isi akun demo pembeli dan klik Masuk.",
+      "expected": "Login berhasil dan profil pembeli dapat dibuka.",
+      "startedAt": "2026-12-15T11:52:22.795Z",
+      "finishedAt": "2026-12-15T11:52:28.002Z",
+      "status": "FAIL",
+      "actual": "Setelah submit menuju /profil; profil HTTP 500."
+    },
+    {
+      "id": "T02",
+      "title": "Validasi login kosong",
+      "steps": "Buka halaman masuk, kosongkan email dan sandi, klik Masuk.",
+      "expected": "Validasi browser menahan submit; tetap di halaman masuk.",
+      "startedAt": "2026-12-15T11:52:28.169Z",
+      "finishedAt": "2026-12-15T11:52:29.494Z",
+      "status": "PASS",
+      "actual": "Email wajib kosong=true; POST login=0; halaman=/masuk."
+    },
+    {
+      "id": "T03",
+      "title": "Login sandi salah",
+      "steps": "Isi email demo pembeli dan sandi salah satu kali, lalu submit.",
+      "expected": "Login ditolak dengan pesan umum; sandi tidak dipertahankan.",
+      "startedAt": "2026-12-15T11:52:29.495Z",
+      "finishedAt": "2026-12-15T11:52:30.805Z",
+      "status": "PASS",
+      "actual": "Pesan umum tampil=true; sandi kosong setelah gagal=true; tujuan=/masuk."
+    },
+    {
+      "id": "T04",
+      "title": "Pencarian melalui input",
+      "steps": "Sertakan semua kondisi pada filter, cari Kursi lewat input dan tekan Enter.",
+      "expected": "Ada hasil aktif yang relevan dengan Kursi; setiap judul hasil memuat kata tersebut.",
+      "startedAt": "2026-12-15T11:58:52.403Z",
+      "finishedAt": "2026-12-15T11:58:57.105Z",
+      "status": "PASS",
+      "actual": "Sesudah semua kondisi disertakan, 1 kartu tampil; semua memuat Kursi=true. Barang yang sudah dipesan tidak diharapkan tampil di katalog aktif.",
+      "rerunReason": "Prasyarat diperjelas: semua kondisi disertakan dan jumlah hasil tidak diasumsikan tetap setelah barang demo dipesan."
+    },
+    {
+      "id": "T05",
+      "title": "Pencarian tanpa kecocokan",
+      "steps": "Cari UJI-PPLTIMB187-TIDAKADA dengan menekan Enter.",
+      "expected": "Tidak ada kartu barang dan pesan hasil kosong tampil.",
+      "startedAt": "2026-12-15T11:57:21.745Z",
+      "finishedAt": "2026-12-15T11:57:22.912Z",
+      "status": "PASS",
+      "actual": "0 kartu barang; pesan kosong terdeteksi=true.",
+      "rerunReason": "Memperbaiki langkah pelaksanaan atau penantian browser; bukan bukti perbaikan kode produk."
+    },
+    {
+      "id": "T06",
+      "title": "Filter kondisi Baik",
+      "steps": "Buka filter, pilih hanya Baik, lalu terapkan.",
+      "expected": "Setiap kartu pada halaman yang terlihat berkondisi Baik.",
+      "startedAt": "2026-12-15T11:57:22.912Z",
+      "finishedAt": "2026-12-15T11:57:25.983Z",
+      "status": "PASS",
+      "actual": "12 kartu dimuat; seluruh kartu berkondisi Baik=true. Hanya kartu yang sudah dimuat diperiksa.",
+      "rerunReason": "Memperbaiki langkah pelaksanaan atau penantian browser; bukan bukti perbaikan kode produk."
+    },
+    {
+      "id": "T07",
+      "title": "Filter harga",
+      "steps": "Buka filter; isi harga minimum 100000 dan maksimum 200000; terapkan.",
+      "expected": "Harga semua kartu yang tampil berada dalam rentang Rp100.000–Rp200.000.",
+      "startedAt": "2026-12-15T11:52:57.841Z",
+      "finishedAt": "2026-12-15T11:53:01.681Z",
+      "status": "PASS",
+      "actual": "Harga pada 11 kartu: 110000, 180000, 120000, 200000, 150000, 150000, 120000, 200000, 175000, 120000, 150000 rupiah; batas diperiksa pada kartu yang dimuat."
+    },
+    {
+      "id": "T08",
+      "title": "Urutkan harga termurah",
+      "steps": "Buka menu urutkan dan klik Harga termurah.",
+      "expected": "Harga pada daftar yang tampil tidak menurun.",
+      "startedAt": "2026-12-15T11:53:01.682Z",
+      "finishedAt": "2026-12-15T11:53:04.835Z",
+      "status": "PASS",
+      "actual": "Harga 12 kartu yang dimuat: 45000, 50000, 50000, 55000, 60000, 65000, 65000, 70000, 70000, 75000, 85000, 90000 rupiah."
+    },
+    {
+      "id": "T09",
+      "title": "Detail barang",
+      "steps": "Buka Kursi Gaming Merah dari hasil pencarian.",
+      "expected": "Nama, harga Rp800.000, kondisi dan deskripsi tampil.",
+      "startedAt": "2026-12-15T11:53:04.835Z",
+      "finishedAt": "2026-12-15T11:53:07.866Z",
+      "status": "PASS",
+      "actual": "Detail /barang/7 menampilkan nama, harga Rp800.000, kondisi Seperti baru, detail dan deskripsi."
+    },
+    {
+      "id": "T10",
+      "title": "Foto barang di katalog dan detail",
+      "steps": "Amati foto dua hasil Kursi dan foto utama detail barang 7.",
+      "expected": "Foto barang tampil dan dapat dimuat.",
+      "startedAt": "2026-12-15T11:53:07.867Z",
+      "finishedAt": "2026-12-15T11:53:11.032Z",
+      "status": "FAIL",
+      "actual": "Dua kartu hanya menampilkan placeholder; elemen foto kartu=[{\"images\":0,\"backgroundImages\":0},{\"images\":0,\"backgroundImages\":0}]. Gambar detail yang tersedia berupa ilustrasi kondisi dan ikon PWA; foto barang utama tidak ditemukan."
+    },
+    {
+      "id": "T11",
+      "title": "Ringkasan checkout",
+      "steps": "Klik Beli sekarang pada detail barang demo 7.",
+      "expected": "Checkout menampilkan barang, Rp800.000, biaya layanan Rp0 dan tiga pilihan serah terima.",
+      "startedAt": "2026-12-15T11:53:11.033Z",
+      "finishedAt": "2026-12-15T11:53:15.940Z",
+      "status": "PASS",
+      "actual": "Halaman checkout tampil; nama barang, harga Rp800.000, biaya layanan Rp0; 3 pilihan serah terima. Pesanan belum dibuat."
+    },
+    {
+      "id": "T12",
+      "title": "Validasi backend checkout kosong",
+      "steps": "Kirim POST pembuatan pesanan dengan body kosong dan CSRF sesi demo yang valid.",
+      "expected": "HTTP 422 dengan error delivery_method; tidak mengembalikan pesanan baru.",
+      "startedAt": "2026-12-15T11:57:25.983Z",
+      "finishedAt": "2026-12-15T11:57:28.275Z",
+      "status": "PASS",
+      "actual": "POST data kosong HTTP 422; field error=delivery_method. Respons tidak memuat order=true. Pada percobaan UI sebelumnya COD ternyata terpilih otomatis dan satu pesanan demo dibuat; itu bukan uji input kosong.",
+      "rerunReason": "Memperbaiki langkah pelaksanaan atau penantian browser; bukan bukti perbaikan kode produk."
+    },
+    {
+      "id": "T13",
+      "title": "Perlindungan tamu",
+      "steps": "Dalam konteks tanpa login buka cari, pengepul, mitra admin, moderasi dan order setor.",
+      "expected": "Semua diarahkan ke /masuk.",
+      "startedAt": "2026-12-15T11:53:16.035Z",
+      "finishedAt": "2026-12-15T11:53:20.162Z",
+      "status": "PASS",
+      "actual": "Semua lima alamat diarahkan ke /masuk.",
+      "observations": [
+        {
+          "path": "/cari",
+          "destination": "/masuk"
+        },
+        {
+          "path": "/pengepul",
+          "destination": "/masuk"
+        },
+        {
+          "path": "/admin/mitra",
+          "destination": "/masuk"
+        },
+        {
+          "path": "/admin/moderasi",
+          "destination": "/masuk"
+        },
+        {
+          "path": "/mitra/order-setor",
+          "destination": "/masuk"
+        }
+      ]
+    },
+    {
+      "id": "T14",
+      "title": "Pembatasan peran pembeli",
+      "steps": "Saat login pembeli buka mitra admin, moderasi admin dan order setor pengepul.",
+      "expected": "Ketiga halaman mengembalikan HTTP 403.",
+      "startedAt": "2026-12-15T11:53:20.164Z",
+      "finishedAt": "2026-12-15T11:53:22.422Z",
+      "status": "PASS",
+      "actual": "Akses ketiga halaman ditolak.",
+      "observations": [
+        {
+          "path": "/admin/mitra",
+          "http": 403
+        },
+        {
+          "path": "/admin/moderasi",
+          "http": 403
+        },
+        {
+          "path": "/mitra/order-setor",
+          "http": 403
+        }
+      ]
+    },
+    {
+      "id": "T15",
+      "title": "Ketersediaan halaman utama setelah login",
+      "steps": "Buka beranda, daftar pengepul dan aktivitas sebagai pembeli.",
+      "expected": "Semua halaman dapat dibuka tanpa error server.",
+      "startedAt": "2026-12-15T11:53:22.424Z",
+      "finishedAt": "2026-12-15T11:53:28.992Z",
+      "status": "FAIL",
+      "actual": "Beranda, pengepul dan aktivitas mengembalikan HTTP 500; indikator debug diperiksa tanpa menyimpan respons mentah.",
+      "observations": [
+        {
+          "path": "/beranda",
+          "http": 500,
+          "debug": true
+        },
+        {
+          "path": "/pengepul",
+          "http": 500,
+          "debug": true
+        },
+        {
+          "path": "/aktivitas",
+          "http": 500,
+          "debug": true
+        }
+      ]
+    },
+    {
+      "id": "T16",
+      "title": "Prasyarat pengujian admin",
+      "steps": "Coba login akun demo admin dari README, kemudian periksa tujuan.",
+      "expected": "Akun demo dapat login agar pengujian admin dapat dilakukan.",
+      "startedAt": "2026-12-15T11:53:28.993Z",
+      "finishedAt": "2026-12-15T11:53:36.858Z",
+      "status": "TERHALANG",
+      "actual": "Tujuan login admin=/masuk; pesan kredensial salah tampil=true. Jika login ditolak, penyebab akun perlu dikonfirmasi; fungsi admin belum diuji."
+    },
+    {
+      "id": "T17",
+      "title": "Chat dua akun demo",
+      "steps": "Buka percakapan Demo Penjual yang sudah ada, kirim satu pesan uji bertanda PPLTIMB-187; masuk sebagai demo penjual dan periksa percakapan yang sama.",
+      "expected": "Pesan tersimpan dan terlihat pada pembeli serta penjual.",
+      "startedAt": "2026-12-15T11:53:36.858Z",
+      "finishedAt": "2026-12-15T11:53:46.412Z",
+      "status": "PASS",
+      "actual": "Pesan bertanda PPLTIMB-187 tersimpan setelah reload; terlihat di pembeli=true, penjual=true. Satu pesan uji ditambahkan pada percakapan demo 1; tidak ada tawaran atau transaksi dibuat."
+    },
+    {
+      "id": "T18",
+      "title": "Manifest PWA melalui browser",
+      "steps": "Buka halaman login lalu baca manifest yang dirujuk halaman.",
+      "expected": "Manifest valid dengan nama, standalone, start_url, ikon 192 dan 512.",
+      "startedAt": "2026-12-15T11:53:46.414Z",
+      "finishedAt": "2026-12-15T11:53:47.109Z",
+      "status": "PASS",
+      "actual": "Manifest HTTP 200; nama=ReLoop - Jual Beli & Daur Ulang; display=standalone; start_url=/; ikon=192x192, 512x512, 512x512. Instalasi belum dilakukan."
+    },
+    {
+      "id": "T19",
+      "title": "Service worker aktif",
+      "steps": "Buka aplikasi online, tunggu registrasi dan periksa pengendali halaman.",
+      "expected": "Service worker activated dan halaman dikendalikan.",
+      "startedAt": "2026-12-15T11:53:47.111Z",
+      "finishedAt": "2026-12-15T11:53:49.800Z",
+      "status": "PASS",
+      "actual": "{\"controlled\":true,\"registrations\":[{\"scope\":\"/\",\"state\":\"activated\"}]}"
+    },
+    {
+      "id": "T20",
+      "title": "Fallback offline",
+      "steps": "Setelah online dan service worker aktif, putuskan jaringan konteks browser dan muat ulang.",
+      "expected": "Halaman Koneksi internet terputus tampil.",
+      "startedAt": "2026-12-15T11:53:49.801Z",
+      "finishedAt": "2026-12-15T11:53:49.954Z",
+      "status": "PASS",
+      "actual": "Halaman offline tampil=true; koneksi dinonaktifkan pada konteks browser, bukan sekadar memuat /offline.html secara online."
+    },
+    {
+      "id": "T21",
+      "title": "Pulih setelah online",
+      "steps": "Tampilkan fallback offline, lalu aktifkan kembali jaringan konteks browser; amati pemulihan otomatis.",
+      "expected": "Halaman pencarian kembali tampil.",
+      "startedAt": "2026-12-15T11:58:57.107Z",
+      "finishedAt": "2026-12-15T11:59:00.617Z",
+      "status": "PASS",
+      "actual": "Setelah jaringan konteks browser dipulihkan, halaman offline otomatis memuat ulang dan kolom pencarian tampil kembali.",
+      "rerunReason": "Ulang pelaksanaan setelah memperbaiki sinkronisasi browser; tidak ada perubahan kode aplikasi."
+    },
+    {
+      "id": "T22",
+      "title": "Cache tidak menyimpan halaman privat",
+      "steps": "Setelah login, buka chat dan checkout, lalu periksa semua entri Cache Storage.",
+      "expected": "Tidak ada halaman privat, API atau Livewire di Cache Storage.",
+      "startedAt": "2026-12-15T11:53:49.994Z",
+      "finishedAt": "2026-12-15T11:53:53.092Z",
+      "status": "PASS",
+      "actual": "17 entri cache; entri privat/API/Livewire=0. Hanya snapshot setelah halaman yang disebut dikunjungi, bukan bukti seluruh jalur aplikasi.",
+      "observations": [
+        {
+          "cache": "reloop-static-v1",
+          "path": "/offline.html"
+        },
+        {
+          "cache": "reloop-static-v1",
+          "path": "/manifest.json"
+        },
+        {
+          "cache": "reloop-static-v1",
+          "path": "/favicon.ico"
+        },
+        {
+          "cache": "reloop-static-v1",
+          "path": "/images/icons/icon-192x192.png"
+        },
+        {
+          "cache": "reloop-static-v1",
+          "path": "/images/icons/icon-512x512.png"
+        },
+        {
+          "cache": "reloop-static-v1",
+          "path": "/images/icons/icon-512x512-maskable.png"
+        },
+        {
+          "cache": "reloop-static-v1",
+          "path": "/build/assets/app-LVlIdMXn.css"
+        },
+        {
+          "cache": "reloop-static-v1",
+          "path": "/build/assets/app-CHL3OmpP.js"
+        },
+        {
+          "cache": "reloop-static-v1",
+          "path": "/js/pwa.js"
+        },
+        {
+          "cache": "reloop-static-v1",
+          "path": "/assets/illust/conditions/seperti-baru.png"
+        },
+        {
+          "cache": "reloop-static-v1",
+          "path": "/assets/illust/activities/kursi-jati.png"
+        },
+        {
+          "cache": "reloop-static-v1",
+          "path": "/assets/illust/checkout/ketemuan-cod.png"
+        },
+        {
+          "cache": "reloop-static-v1",
+          "path": "/assets/illust/checkout/ambil-penjual.png"
+        },
+        {
+          "cache": "reloop-static-v1",
+          "path": "/assets/illust/checkout/kirim-delivery.png"
+        },
+        {
+          "cache": "reloop-static-v1",
+          "path": "/assets/illust/onboarding/jual-beli.png"
+        },
+        {
+          "cache": "reloop-static-v1",
+          "path": "/assets/illust/categories/buku.png"
+        },
+        {
+          "cache": "reloop-static-v1",
+          "path": "/livewire-46874809/livewire.js"
+        }
+      ]
+    },
+    {
+      "id": "T23",
+      "title": "Logout sesi dan akses profil",
+      "steps": "Kirim POST /keluar dengan token CSRF sesi pembeli; buka /profil kembali.",
+      "expected": "Logout HTTP 302 dan akses profil sesudahnya diarahkan ke /masuk.",
+      "startedAt": "2026-12-15T11:57:41.129Z",
+      "finishedAt": "2026-12-15T11:57:43.164Z",
+      "status": "PASS",
+      "actual": "POST logout HTTP 302; sesudah logout, GET /profil berakhir di /masuk. Tombol logout pada profil tidak dapat diuji karena profil mengalami error 500.",
+      "rerunReason": "Memperbaiki langkah pelaksanaan atau penantian browser; bukan bukti perbaikan kode produk."
+    }
+  ]
+}
