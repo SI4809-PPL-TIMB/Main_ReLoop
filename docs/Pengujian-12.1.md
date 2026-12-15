@@ -363,3 +363,11 @@ Rincian pengamatan yang tidak memuat sesi atau kredensial:
   }
 ]
 ```
+
+#### T16 · Prasyarat pengujian admin
+
+Waktu pemeriksaan: 15 Des 2026, 18.53.36 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T16 | Prasyarat pengujian admin | Coba login akun demo admin dari README, kemudian periksa tujuan. | Akun demo dapat login agar pengujian admin dapat dilakukan. | Tujuan login admin=/masuk; pesan kredensial salah tampil=true. Jika login ditolak, penyebab akun perlu dikonfirmasi; fungsi admin belum diuji. | **TERHALANG** |
