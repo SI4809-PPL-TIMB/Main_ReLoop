@@ -67,7 +67,7 @@ class BarangController extends Controller
             $listing = Listing::whereKey($listing->id)->lockForUpdate()->firstOrFail();
             $publishing = $listing->status === Listing::DRAFT && ! $request->isDraft();
 
-            $listing->update($this->data($request) + ($listing->status === Listing::DRAFT && ! $request->isDraft()
+            $listing->update($this->data($request) + ($publishing
                 ? ['status' => Listing::AKTIF, 'published_at' => now()] : []));
 
             $listing->photos()->whereIn('id', $request->input('remove_photos', []))->get()->each(fn ($f) => ListingPhotos::hapus($f));

@@ -76,7 +76,7 @@ class OrderSetorController extends Controller
         $user = $request->user();
         $kelurahan = $user->profile?->kelurahan;
         $alamatJemput = $request->metode === OrderSetor::METODE_JEMPUT
-            ? ($kelurahan ? $kelurahan->breadcrumb() : null)
+            ? $kelurahan?->breadcrumb()
             : null;
 
         $order = OrderSetor::create([
