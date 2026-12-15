@@ -100,21 +100,9 @@ class ReportController extends Controller
         }
 
         // Validasi keberadaan target
-        if ($validated['reportable_type'] === Report::TYPE_LISTING) {
-            $listing = Listing::findOrFail($validated['reportable_id']);
-            if ($listing->user_id === $user->id) {
-                return back()->with('error', 'Tidak dapat melaporkan barang milik sendiri.');
-            }
-        } elseif ($validated['reportable_type'] === Report::TYPE_USER) {
-            $targetUser = User::findOrFail($validated['reportable_id']);
-            if ($targetUser->id === $user->id) {
-                return back()->with('error', 'Tidak dapat melaporkan akun sendiri.');
-            }
-        } elseif ($validated['reportable_type'] === Report::TYPE_ORDER) {
-            $order = Order::findOrFail($validated['reportable_id']);
-            if (! $order->isBuyer($user->id) && ! $order->isSeller($user->id)) {
-                abort(403, 'Hanya pihak yang bertransaksi yang dapat melaporkan pesanan ini.');
-            }
+        $tolak = $this->tolakTarget($validated, $user);
+        if ($tolak !== null) {
+            return $tolak;
         }
 
         Report::create([
@@ -128,5 +116,29 @@ class ReportController extends Controller
 
         return redirect()->route('laporan.index')
             ->with('success', 'Laporan berhasil dikirim. Tim moderasi akan meninjau secepatnya.');
+    }
+
+    /**
+     * Pastikan target laporan ada dan boleh dilaporkan; kembalikan respons penolakan bila tidak.
+     */
+    private function tolakTarget(array $validated, User $user): ?RedirectResponse
+    {
+        $type = $validated['reportable_type'];
+        $id = $validated['reportable_id'];
+
+        if ($type === Report::TYPE_LISTING) {
+            if (Listing::findOrFail($id)->user_id === $user->id) {
+                return back()->with('error', 'Tidak dapat melaporkan barang milik sendiri.');
+            }
+        } elseif ($type === Report::TYPE_USER) {
+            if (User::findOrFail($id)->id === $user->id) {
+                return back()->with('error', 'Tidak dapat melaporkan akun sendiri.');
+            }
+        } elseif ($type === Report::TYPE_ORDER) {
+            $order = Order::findOrFail($id);
+            abort_if(! $order->isBuyer($user->id) && ! $order->isSeller($user->id), 403, 'Hanya pihak yang bertransaksi yang dapat melaporkan pesanan ini.');
+        }
+
+        return null;
     }
 }
