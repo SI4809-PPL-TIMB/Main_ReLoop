@@ -179,3 +179,11 @@ Waktu pemeriksaan: 15 Des 2026, 18.52.29 WIB.
 | No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
 |---|---|---|---|---|---|
 | T02 | Validasi login kosong | Buka halaman masuk, kosongkan email dan sandi, klik Masuk. | Validasi browser menahan submit; tetap di halaman masuk. | Email wajib kosong=true; POST login=0; halaman=/masuk. | **PASS** |
+
+#### T03 · Login sandi salah
+
+Waktu pemeriksaan: 15 Des 2026, 18.52.30 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T03 | Login sandi salah | Isi email demo pembeli dan sandi salah satu kali, lalu submit. | Login ditolak dengan pesan umum; sandi tidak dipertahankan. | Pesan umum tampil=true; sandi kosong setelah gagal=true; tujuan=/masuk. | **PASS** |
