@@ -508,3 +508,77 @@ Waktu pemeriksaan: 15 Des 2026, 18.57.43 WIB.
 | T23 | Logout sesi dan akses profil | Kirim POST /keluar dengan token CSRF sesi pembeli; buka /profil kembali. | Logout HTTP 302 dan akses profil sesudahnya diarahkan ke /masuk. | POST logout HTTP 302; sesudah logout, GET /profil berakhir di /masuk. Tombol logout pada profil tidak dapat diuji karena profil mengalami error 500. | **PASS** |
 
 Catatan pelaksanaan ulang: Memperbaiki langkah pelaksanaan atau penantian browser; bukan bukti perbaikan kode produk.
+
+## Laporan hasil sementara dan tindak lanjut 12.1
+
+### Ringkasan hasil aktual
+
+- **23 skenario eksekusi**: 19 PASS, 3 FAIL, 1 TERHALANG. Ini rincian pengujian lanjutan; tidak dijumlahkan sebagai 23 alur end-to-end lengkap.
+- Sebelumnya ada **23 pemeriksaan HTTP**: 21 PASS dan 2 FAIL. Pemeriksaan tersebut memeriksa ketersediaan respons, redirect dan aset, dengan cakupan lebih sempit daripada interaksi browser. Hasil awal tidak menggantikan hasil browser terbaru.
+- **Bukti eksekusi**: [hasil browser tersanitasi](hasil-pengujian-12.1-browser.json) dan [hasil HTTP tersanitasi](hasil-pengujian-12.1-http.json). Tidak memuat cookie, token CSRF, kredensial, atau respons debug mentah.
+- Pemeriksaan yang diulang karena penantian browser atau penyesuaian prasyarat tidak dianggap sebagai regresi setelah perbaikan produk. Tidak ada perbaikan kode aplikasi dalam rangkaian ini.
+
+### Pemetaan ke 20 skenario utama
+
+| Skenario | Hasil terkini | Dasar dan bagian yang masih diperlukan |
+|---|---|---|
+| B01 | FAIL | Pencarian, kondisi, rentang harga, pengurutan dan detail diperiksa (T04–T10); foto barang tidak tampil. |
+| B02 | SEBAGIAN | T17 membuktikan pesan tersimpan dan terlihat pada dua akun demo; tawar-menawar belum dijalankan. |
+| B03 | SEBAGIAN | T11 membuktikan ringkasan dan pilihan serah terima. Klik bayar pada percobaan awal T12 mengubah barang demo 7 menjadi dipesan; nomor pesanan belum diperoleh dan alur pembuatan pesanan belum diverifikasi tuntas. |
+| B04 | TERHALANG | Mode Sandbox production belum dipastikan; tidak ada pembayaran atau simulator webhook yang dijalankan. |
+| B05 | BELUM DIUJI | Menunggu pembayaran uji dan akses status pesanan. |
+| B06 | SEBAGIAN | T12 membuktikan input kosong ditolak endpoint dengan HTTP 422 pada delivery_method; variasi input lain belum dijalankan. |
+| S01 | FAIL | T15 dan hasil HTTP membuktikan /pengepul mengalami HTTP 500. |
+| S02–S05 | TERHALANG | Alur daftar pengepul gagal dimuat; pembuatan, pemrosesan, pembayaran dan rating setoran belum dijalankan. |
+| A01–A03 | TERHALANG | T16: kredensial demo admin ditolak. Dashboard, perubahan mitra dan moderasi sebagai admin belum diuji. |
+| A04 | PASS pada halaman yang diperiksa | T14: pembeli ditolak 403 pada /admin/mitra dan /admin/moderasi; perlindungan /admin/dashboard pernah dicatat pada pemeriksaan awal. |
+| P01 | SEBAGIAN | T18–T19 membuktikan manifest dan worker aktif; pemasangan aplikasi belum dilakukan. |
+| P02 | BELUM DIUJI | Memerlukan Android fisik dan pemasangan aplikasi. |
+| P03 | PASS di Chrome desktop headless | T20–T21 membuktikan fallback offline dan pemulihan jaringan; perilaku pada aplikasi Android terpasang belum diuji. |
+| P04 | TERHALANG | Memerlukan aplikasi Android terpasang dan konfirmasi mode Sandbox. |
+| P05 | SEBAGIAN | T22: snapshot cache setelah chat dan checkout tidak memuat halaman privat/API atau payload Livewire. Aset JavaScript Livewire bersifat statis; halaman pesanan belum berhasil dikunjungi. |
+
+### Daftar temuan untuk card asal di Jira
+
+Kode QA di bawah hanya nomor temuan dokumentasi, bukan tiket Jira. Prioritas masih usulan penguji. **Belum ada pembaruan Jira** karena koneksi Atlassian belum tersedia. Sesuai arahan Sprint 1, pemilik fitur menarik card asal ke In Progress; jangan membuat card perbaikan baru.
+
+| ID | Temuan dan langkah reproduksi | Ekspektasi | Hasil aktual / bukti | Prioritas usulan | Card asal yang perlu ditindaklanjuti |
+|---|---|---|---|---|---|
+| QA-01 | Login pembeli, buka /beranda. | Beranda tampil tanpa error. | HTTP 500, indikator debug; T15. | Tinggi | Card beranda dan production; nomor card serta pemilik perlu dikonfirmasi tim. |
+| QA-02 | Login pembeli, buka /pengepul. | Daftar mitra tampil. | HTTP 500; respons awal menyebut tabel mitra_pengepul tidak tersedia; H20 dan T15. | Tinggi | Card pencarian pengepul 8.3 / PPLTIMB-150 dan kesiapan production. |
+| QA-03 | Login pembeli, buka /aktivitas atau /aktivitas?f=belanja. | Pesanan dapat dilihat dan dikelola. | HTTP 500; pemeriksaan diagnostik menunjukkan tabel notifications tidak tersedia; T15 dan pemeriksaan lanjutan. | Tinggi | Card aktivitas dan notifikasi 11.2; nomor card/pemilik dikonfirmasi tim. |
+| QA-04 | Login pembeli, buka /profil. | Profil dan tombol keluar dapat digunakan. | HTTP 500; diagnostik menunjukkan tabel streak_days tidak tersedia; T01. | Tinggi | Card streak 10.2 / PPLTIMB-179 dan kesiapan production. |
+| QA-05 | Buka halaman yang gagal pada QA-01–QA-04. | Halaman error umum tanpa rincian internal. | Respons menampilkan exception/query dan rincian internal. Respons mentah tidak dipublikasikan. | Tinggi | Card kesiapan production 12.2; pemilik production menindaklanjuti. |
+| QA-06 | Cari Kursi lalu buka detail barang demo 7. | Foto barang dapat dilihat. | Kartu menampilkan placeholder; foto utama detail tidak ditemukan; T10 dan bukti layar. | Sedang | Card foto barang / data foto demo; pastikan apakah berkas belum diunggah atau konfigurasi penyimpanannya bermasalah. |
+
+Login admin pada T16 merupakan hambatan akses, belum dipastikan sebagai bug aplikasi. Tim perlu menyediakan akun admin uji yang valid agar A01–A03 dapat dilanjutkan.
+
+### Data uji yang berubah dan pembatalan yang terhalang
+
+- T17 menambahkan **satu pesan bertanda PPLTIMB-187** pada percakapan demo 1 antara pembeli dan penjual. Pesan tidak dikirim kepada pengguna nyata.
+- Pada percobaan awal T12, COD sudah dipilih secara default. Klik Bayar sekarang mengirim pembuatan pesanan dan barang demo **Kursi Gaming Merah, /barang/7**, sesudahnya tampil sebagai **sudah dipesan**. Percobaan itu tidak digunakan sebagai bukti validasi kosong; validasi backend diulang dengan body kosong dan menghasilkan 422.
+- **Tidak ada pembayaran yang dilakukan.** Nomor pesanan belum berhasil diperoleh. Daftar aktivitas, termasuk filter belanja, mengembalikan 500 sehingga pembatalan melalui alur aplikasi belum dapat dilakukan. Pemilik fitur/production perlu mengidentifikasi pesanan demo tersebut (dibuat sekitar **18.53 WIB, 15 Desember 2026**) dan memulihkan barang melalui pembatalan pesanan setelah akses tersedia. Jangan mereset seluruh database production untuk membersihkan satu data uji.
+- Pembayaran dan perubahan status lanjutan tidak dilanjutkan sampai mode Sandbox dan akses pesanan dapat dipastikan.
+
+### 12.1.3 — UAT dan tindak lanjut pemilik fitur
+
+UAT bersama perwakilan pengguna atau dosen **belum dilakukan**. Eksekusi otomatis oleh agen bukan UAT. Gunakan daftar tugas berikut saat peserta hadir; catat waktu, perangkat, keberhasilan dan masukan asli peserta.
+
+| Peserta / tanggal | Tugas UAT | Hasil aktual dan masukan | Tindak lanjut / pemilik |
+|---|---|---|---|
+| Belum tersedia | Cari barang, chat, pembelian Sandbox sampai selesai. | Belum dilakukan. | Setelah hambatan production dan pembayaran teratasi. |
+| Belum tersedia | Cari pengepul dan selesaikan setoran uji. | Belum dilakukan. | Setelah QA-02 teratasi. |
+| Belum tersedia | Pasang PWA di Android, gunakan online dan offline. | Belum dilakukan. | Siapkan Android fisik dan peserta. |
+| Belum tersedia | Kelola mitra/laporan sebagai perwakilan admin. | Belum dilakukan. | Setelah akun admin uji tersedia. |
+
+Perbaikan dilakukan pemilik card asal. Penguji mencatat masukan dan memverifikasi hasil setelah perubahan tersedia di production.
+
+### 12.1.4 — Regresi dan kesiapan Sprint 2 Review
+
+Regresi setelah perbaikan **belum dilakukan**, karena belum ada perbaikan production yang dikonfirmasi. Jalankan ulang T01, T10, T15 serta skenario terkait setelah perbaikan; lanjutkan alur yang semula terhalang. Catat versi deployment, tanggal, bukti dan hasil aktual sebelum menutup temuan.
+
+| Temuan / versi perbaikan | Skenario uji ulang | Hasil dan bukti | Status penutupan |
+|---|---|---|---|
+| QA-01–QA-06 / belum tersedia | Sesuai langkah reproduksi di atas serta alur terkait. | Belum dilakukan. | Tetap terbuka dalam dokumentasi; belum diperbarui di Jira. |
+
+**Kesiapan demo: belum memenuhi kriteria penerimaan.** Masih ada temuan prioritas tinggi, pengujian alur lengkap belum tuntas, Jira belum diperbarui, dan UAT belum dilakukan. Target penutupan semua temuan prioritas tinggi tetap sebelum Sprint 2 Review **Jumat, 18 Desember 2026**. Jadwal UAT/pengujian utama: 16–17 Desember; hasil awal ini tidak menyatakan kegiatan mendatang sudah terlaksana.
