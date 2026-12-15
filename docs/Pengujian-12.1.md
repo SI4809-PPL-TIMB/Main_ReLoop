@@ -171,3 +171,11 @@ Waktu pemeriksaan: 15 Des 2026, 18.52.28 WIB.
 | No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
 |---|---|---|---|---|---|
 | T01 | Login pembeli melalui form | Isi akun demo pembeli dan klik Masuk. | Login berhasil dan profil pembeli dapat dibuka. | Setelah submit menuju /profil; profil HTTP 500. | **FAIL** |
+
+#### T02 · Validasi login kosong
+
+Waktu pemeriksaan: 15 Des 2026, 18.52.29 WIB.
+
+| No. | Skenario Pengujian | Deskripsi / Aksi | Ekspektasi | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| T02 | Validasi login kosong | Buka halaman masuk, kosongkan email dan sandi, klik Masuk. | Validasi browser menahan submit; tetap di halaman masuk. | Email wajib kosong=true; POST login=0; halaman=/masuk. | **PASS** |
