@@ -22,9 +22,7 @@ class OrderSetorController extends Controller
      */
     public function create(Request $request, MitraPengepul $mitra): View
     {
-        if ($mitra->status !== MitraPengepul::TERVERIFIKASI) {
-            abort(404, 'Mitra belum terverifikasi');
-        }
+        $this->ensureMitraTerverifikasi($mitra);
 
         $mitra->load(['kelurahan.kecamatan.kabupaten', 'area', 'harga.category', 'jam']);
 
@@ -62,9 +60,7 @@ class OrderSetorController extends Controller
      */
     public function store(OrderSetorRequest $request, MitraPengepul $mitra): RedirectResponse
     {
-        if ($mitra->status !== MitraPengepul::TERVERIFIKASI) {
-            abort(404, 'Mitra belum terverifikasi');
-        }
+        $this->ensureMitraTerverifikasi($mitra);
 
         // Kunci harga per kg dari mitra_harga saat ini
         $mitraHarga = $mitra->harga()->where('category_id', $request->category_id)->firstOrFail();
@@ -194,5 +190,12 @@ class OrderSetorController extends Controller
         return redirect()
             ->route('setor.show', $order->order_number)
             ->with('status', 'Terima kasih! Setoran selesai.');
+    }
+
+    private function ensureMitraTerverifikasi(MitraPengepul $mitra): void
+    {
+        if ($mitra->status !== MitraPengepul::TERVERIFIKASI) {
+            abort(404, 'Mitra belum terverifikasi');
+        }
     }
 }

@@ -17,14 +17,12 @@ use RuntimeException;
 class MidtransService
 {
     protected string $serverKey;
-    protected string $clientKey;
     protected bool $isProduction;
     protected string $snapBaseUrl;
 
     public function __construct()
     {
         $this->serverKey = (string) config('services.midtrans.server_key');
-        $this->clientKey = (string) config('services.midtrans.client_key');
         $this->isProduction = (bool) config('services.midtrans.is_production', false);
 
         $this->snapBaseUrl = $this->isProduction
@@ -162,8 +160,7 @@ class MidtransService
                 return $lockedOrder;
             }
 
-            $isPaid = $transactionStatus === 'settlement'
-                || ($transactionStatus === 'capture' && ($fraudStatus === 'accept' || $fraudStatus === ''));
+            $isPaid = $this->isMidtransPaid($transactionStatus, $fraudStatus);
 
             // 2. Pembayaran Sukses (settlement / capture accept)
             if ($isPaid) {
@@ -288,9 +285,9 @@ class MidtransService
      */
     public function applySetorPayload(string $midtransOrderId, array $payload): ?string
     {
-        $baruBerhasil = false;
+        $orderSetorId = null;
 
-        $status = DB::transaction(function () use ($midtransOrderId, $payload, &$baruBerhasil) {
+        $status = DB::transaction(function () use ($midtransOrderId, $payload, &$orderSetorId) {
             $bayar = SetorPayment::where('midtrans_order_id', $midtransOrderId)->lockForUpdate()->first();
             if (! $bayar) {
                 return null;
@@ -303,8 +300,7 @@ class MidtransService
 
             $transactionStatus = (string) ($payload['transaction_status'] ?? '');
             $fraudStatus = (string) ($payload['fraud_status'] ?? '');
-            $isPaid = $transactionStatus === 'settlement'
-                || ($transactionStatus === 'capture' && in_array($fraudStatus, ['accept', ''], true));
+            $isPaid = $this->isMidtransPaid($transactionStatus, $fraudStatus);
 
             $data = [
                 'midtrans_id' => ($payload['transaction_id'] ?? null) ?: $bayar->midtrans_id,
@@ -322,7 +318,7 @@ class MidtransService
                     'status'  => Payment::STATUS_BERHASIL,
                     'paid_at' => isset($payload['settlement_time']) ? Carbon::parse($payload['settlement_time']) : now(),
                 ];
-                $baruBerhasil = true;
+                $orderSetorId = $bayar->order_setor_id;
             } elseif ($transactionStatus === 'expire') {
                 $data += ['status' => Payment::STATUS_KEDALUWARSA, 'snap_token' => null];
             } elseif (in_array($transactionStatus, ['cancel', 'deny'], true)) {
@@ -334,9 +330,11 @@ class MidtransService
             return $bayar->status;
         });
 
-        if ($baruBerhasil) {
-            $order = SetorPayment::where('midtrans_order_id', $midtransOrderId)->first()->orderSetor;
-            app(NotificationService::class)->pembayaranSetoranTercatat($order);
+        if ($orderSetorId) {
+            $order = OrderSetor::find($orderSetorId);
+            if ($order) {
+                app(NotificationService::class)->pembayaranSetoranTercatat($order);
+            }
         }
 
         return $status;
@@ -357,6 +355,13 @@ class MidtransService
             'gopay', 'shopeepay'        => Payment::METHOD_EWALLET,
             default                     => in_array($paymentType, ['qris', 'va', 'ewallet'], true) ? $paymentType : null,
         };
+    }
+
+    /** Cek apakah status transaksi Midtrans menandakan pembayaran berhasil. */
+    private function isMidtransPaid(string $transactionStatus, string $fraudStatus): bool
+    {
+        return $transactionStatus === 'settlement'
+            || ($transactionStatus === 'capture' && in_array($fraudStatus, ['accept', ''], true));
     }
 
     /** Kirim permintaan pembuatan transaksi Snap ke Midtrans API dengan timeout dan logging terpusat. */

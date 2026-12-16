@@ -31,7 +31,7 @@ class OrderController extends Controller
         $user = $request->user();
 
         // Pemilik tidak bisa membeli barang miliknya sendiri
-        if ($user->id === $listing->user_id) {
+        if ((int) $user->id === (int) $listing->user_id) {
             return redirect()->route('barang.detail', $listing)
                 ->with('error', 'Anda tidak dapat membeli barang milik sendiri.');
         }
@@ -64,10 +64,12 @@ class OrderController extends Controller
         // Muat hanya anak wilayah terpilih; seluruh kelurahan Indonesia terlalu besar
         // untuk dimasukkan ke HTML checkout sekaligus.
         $kecamatan = $user->profile?->kelurahan?->kecamatan;
-        $kecamatans = WilayahKecamatan::where('kabupaten_id', $kecamatan?->kabupaten_id)
-            ->orderBy('nama')->get(['id', 'nama']);
-        $kelurahans = WilayahKelurahan::where('kecamatan_id', $kecamatan?->id)
-            ->orderBy('nama')->get(['id', 'nama']);
+        $kecamatans = $kecamatan?->kabupaten_id
+            ? WilayahKecamatan::where('kabupaten_id', $kecamatan->kabupaten_id)->orderBy('nama')->get(['id', 'nama'])
+            : collect();
+        $kelurahans = $kecamatan?->id
+            ? WilayahKelurahan::where('kecamatan_id', $kecamatan->id)->orderBy('nama')->get(['id', 'nama'])
+            : collect();
         $kabupatens = WilayahKabupaten::orderBy('nama')->get(['id', 'nama']);
 
         return view('pesanan.checkout', compact(
@@ -91,29 +93,12 @@ class OrderController extends Controller
         $user = $request->user();
 
         // 1. Validasi: Penjual tidak dapat membeli barangnya sendiri
-        if ($user->id === $listing->user_id) {
+        if ((int) $user->id === (int) $listing->user_id) {
             abort(403, 'Anda tidak dapat membeli barang milik sendiri.');
         }
 
         // 2. Tentukan harga yang disepakati (harga normal atau harga tawaran yang diterima)
-        $agreedPrice = (float) $listing->price;
-
-        if ($request->filled('offer_id')) {
-            $offer = Offer::with('conversation')
-                ->where('id', $request->input('offer_id'))
-                ->where('status', 'diterima')
-                ->first();
-
-            // Pastikan offer valid, milik listing ini, dan pembelinya adalah user yang login
-            if (
-                $offer &&
-                $offer->conversation &&
-                $offer->conversation->listing_id === $listing->id &&
-                $offer->conversation->buyer_id === $user->id
-            ) {
-                $agreedPrice = (float) $offer->amount;
-            }
-        }
+        $agreedPrice = $this->resolveAgreedPrice($request, $listing, (int) $user->id);
 
         // 3. Jalankan transaksi database dengan pessimistic locking untuk mencegah race condition
         try {
@@ -175,16 +160,13 @@ class OrderController extends Controller
      */
     public function show(Request $request, string $orderNumber): JsonResponse|View
     {
-        $order = Order::with(['listing.primaryPhoto', 'payment', 'seller.profile', 'buyer.profile'])
-            ->where('order_number', $orderNumber)
-            ->firstOrFail();
-
-        $user = $request->user();
-
-        // Hanya pembeli atau penjual yang boleh mengakses pesanan ini
-        if ($user->id !== $order->buyer_id && $user->id !== $order->seller_id) {
-            abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
-        }
+        $order = $this->findAuthorizedOrder(
+            $orderNumber,
+            (int) $request->user()->id,
+            'participant',
+            ['listing.primaryPhoto', 'payment', 'seller.profile', 'buyer.profile'],
+            'Anda tidak memiliki akses ke pesanan ini.'
+        );
 
         if ($request->expectsJson()) {
             return response()->json(['order' => $order]);
@@ -198,30 +180,28 @@ class OrderController extends Controller
      */
     public function paymentStatus(Request $request, string $orderNumber, MidtransService $midtransService): JsonResponse|View
     {
-        $order = Order::with(['listing.primaryPhoto', 'payment', 'seller.profile', 'buyer.profile'])
-            ->where('order_number', $orderNumber)
-            ->firstOrFail();
-
-        $user = $request->user();
-
-        // Hanya pembeli atau penjual yang boleh mengakses status pesanan ini
-        if ($user->id !== $order->buyer_id && $user->id !== $order->seller_id) {
-            abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
-        }
+        $relations = ['listing.primaryPhoto', 'payment', 'seller.profile', 'buyer.profile'];
+        $order = $this->findAuthorizedOrder(
+            $orderNumber,
+            (int) $request->user()->id,
+            'participant',
+            $relations,
+            'Anda tidak memiliki akses ke pesanan ini.'
+        );
 
         // Otomatis sinkronkan status dengan Midtrans API jika pesanan masih menunggu bayar
         if ($order->status === Order::STATUS_MENUNGGU_BAYAR && ($order->payment?->snap_token || ! app()->environment('testing'))) {
             $midtransService->syncOrderWithMidtrans($order);
             $order->refresh();
-            $order->load(['listing.primaryPhoto', 'payment', 'seller.profile', 'buyer.profile']);
+            $order->load($relations);
         }
 
         if ($request->expectsJson()) {
             return response()->json([
                 'order_number' => $order->order_number,
-                'status' => $order->status,
-                'is_paid' => $order->status === Order::STATUS_DIBAYAR,
-                'order' => $order,
+                'status'       => $order->status,
+                'is_paid'      => $order->status === Order::STATUS_DIBAYAR,
+                'order'        => $order,
             ]);
         }
 
@@ -233,14 +213,13 @@ class OrderController extends Controller
      */
     public function getSnapToken(Request $request, string $orderNumber, MidtransService $midtransService): JsonResponse
     {
-        $order = Order::with(['listing', 'buyer.profile', 'payment'])
-            ->where('order_number', $orderNumber)
-            ->firstOrFail();
-
-        // Hanya pembeli yang dapat meminta token pembayaran
-        if ($request->user()->id !== $order->buyer_id) {
-            abort(403, 'Hanya pembeli yang dapat melakukan pembayaran.');
-        }
+        $order = $this->findAuthorizedOrder(
+            $orderNumber,
+            (int) $request->user()->id,
+            'buyer',
+            ['listing', 'buyer.profile', 'payment'],
+            'Hanya pembeli yang dapat melakukan pembayaran.'
+        );
 
         // Pesanan harus dalam status menunggu_bayar
         if ($order->status !== Order::STATUS_MENUNGGU_BAYAR) {
@@ -253,13 +232,22 @@ class OrderController extends Controller
             $snapData = $midtransService->createSnapToken($order);
 
             return response()->json([
-                'token' => $snapData['token'],
+                'token'        => $snapData['token'],
                 'redirect_url' => $snapData['redirect_url'],
-                'client_key' => config('services.midtrans.client_key'),
+                'client_key'   => config('services.midtrans.client_key'),
             ]);
-        } catch (\Throwable $e) {
+        } catch (\RuntimeException $e) {
             return response()->json([
                 'message' => $e->getMessage(),
+            ], 502);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal meminta Snap token', [
+                'order_number' => $order->order_number,
+                'error'        => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'message' => 'Terjadi kesalahan saat memproses pembayaran.',
             ], 502);
         }
     }
@@ -269,29 +257,32 @@ class OrderController extends Controller
      */
     public function markDiserahkan(Request $request, string $orderNumber): JsonResponse|RedirectResponse
     {
-        $order = Order::with(['listing', 'seller.profile', 'buyer.profile', 'payment'])
-            ->where('order_number', $orderNumber)
-            ->firstOrFail();
+        $order = $this->findAuthorizedOrder(
+            $orderNumber,
+            (int) $request->user()->id,
+            'seller',
+            ['listing', 'seller.profile', 'buyer.profile', 'payment'],
+            'Hanya penjual yang dapat menandai barang telah diserahkan.'
+        );
 
-        $user = $request->user();
+        $berubahDiserahkan = DB::transaction(function () use ($order) {
+            $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($lockedOrder->status !== Order::STATUS_DIBAYAR) {
+                return false;
+            }
 
-        // Hanya penjual yang berhak menandai serah terima barang
-        if ($user->id !== $order->seller_id) {
-            abort(403, 'Hanya penjual yang dapat menandai barang telah diserahkan.');
-        }
+            $lockedOrder->update([
+                'status'              => Order::STATUS_DISERAHKAN,
+                'seller_confirmed_at' => now(),
+                'auto_complete_at'    => now()->addDays(3),
+            ]);
 
-        // Pesanan harus dalam status sudah dibayar
-        if ($order->status !== Order::STATUS_DIBAYAR) {
+            return true;
+        });
+
+        if (! $berubahDiserahkan) {
             return $this->tolak($request, 'Hanya pesanan yang sudah dibayar yang dapat diserahkan.');
         }
-
-        DB::transaction(function () use ($order) {
-            $order->update([
-                'status' => Order::STATUS_DISERAHKAN,
-                'seller_confirmed_at' => now(),
-                'auto_complete_at' => now()->addDays(3),
-            ]);
-        });
 
         $order->refresh();
         app(NotificationService::class)->pesananDiserahkan($order);
@@ -310,16 +301,13 @@ class OrderController extends Controller
      */
     public function markDiterima(Request $request, string $orderNumber): JsonResponse|RedirectResponse
     {
-        $order = Order::with(['listing', 'seller.profile', 'buyer.profile', 'payment'])
-            ->where('order_number', $orderNumber)
-            ->firstOrFail();
-
-        $user = $request->user();
-
-        // Hanya pembeli yang berhak mengonfirmasi penerimaan barang
-        if ($user->id !== $order->buyer_id) {
-            abort(403, 'Hanya pembeli yang dapat mengonfirmasi penerimaan barang.');
-        }
+        $order = $this->findAuthorizedOrder(
+            $orderNumber,
+            (int) $request->user()->id,
+            'buyer',
+            ['listing', 'seller.profile', 'buyer.profile', 'payment'],
+            'Hanya pembeli yang dapat mengonfirmasi penerimaan barang.'
+        );
 
         // Pesanan harus dalam status diserahkan
         if ($order->status !== Order::STATUS_DISERAHKAN) {
@@ -346,16 +334,12 @@ class OrderController extends Controller
             // Tambah riwayat penjualan dan poin penjual; streak dicatat saat status selesai.
             if ($order->seller?->profile) {
                 $order->seller->profile->increment('total_sold');
-
                 $order->seller->profile->increment('total_points', 50);
-
             }
 
             // Tambah poin pembeli.
             if ($order->buyer?->profile) {
-
                 $order->buyer->profile->increment('total_points', 30);
-
             }
         });
 
@@ -378,41 +362,50 @@ class OrderController extends Controller
      */
     public function cancel(Request $request, string $orderNumber): JsonResponse|RedirectResponse
     {
-        $order = Order::with(['listing', 'payment'])
-            ->where('order_number', $orderNumber)
-            ->firstOrFail();
-
         $user = $request->user();
+        $order = $this->findAuthorizedOrder(
+            $orderNumber,
+            (int) $user->id,
+            'participant',
+            ['listing', 'payment'],
+            'Anda tidak memiliki akses untuk membatalkan pesanan ini.'
+        );
 
-        // Hanya pembeli atau penjual yang berhak membatalkan
-        if ($user->id !== $order->buyer_id && $user->id !== $order->seller_id) {
-            abort(403, 'Anda tidak memiliki akses untuk membatalkan pesanan ini.');
-        }
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
 
-        // Pesanan hanya bisa dibatalkan sebelum diserahkan (menunggu_bayar atau dibayar)
-        if (! $order->canBeCancelled()) {
-            return $this->tolak($request, 'Pesanan yang sudah diserahkan atau selesai tidak dapat dibatalkan.');
-        }
+        $berubahBatal = DB::transaction(function () use ($validated, $order, $user) {
+            $lockedOrder = Order::with(['listing', 'payment'])->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
-        DB::transaction(function () use ($request, $order, $user) {
-            $defaultReason = $user->id === $order->buyer_id ? 'Dibatalkan oleh pembeli' : 'Dibatalkan oleh penjual';
-            $inputReason = trim((string) $request->input('reason'));
-            $reason = ! empty($inputReason) ? $inputReason : $defaultReason;
+            if (! $lockedOrder->canBeCancelled()) {
+                return false;
+            }
 
-            $order->update([
-                'status' => Order::STATUS_DIBATALKAN,
-                'cancelled_at' => now(),
+            $defaultReason = (int) $user->id === (int) $lockedOrder->buyer_id ? 'Dibatalkan oleh pembeli' : 'Dibatalkan oleh penjual';
+            $inputReason = trim((string) ($validated['reason'] ?? ''));
+            $reason = $inputReason !== '' ? $inputReason : $defaultReason;
+
+            $lockedOrder->update([
+                'status'        => Order::STATUS_DIBATALKAN,
+                'cancelled_at'  => now(),
                 'cancel_reason' => $reason,
             ]);
 
             // Kembalikan status barang menjadi aktif di marketplace
-            $order->listing?->update(['status' => Listing::AKTIF]);
+            $lockedOrder->listing?->update(['status' => Listing::AKTIF]);
 
             // Jika ada pembayaran yang masih menunggu, tandai gagal
-            if ($order->payment && $order->payment->status === Payment::STATUS_MENUNGGU) {
-                $order->payment->update(['status' => Payment::STATUS_GAGAL]);
+            if ($lockedOrder->payment && $lockedOrder->payment->status === Payment::STATUS_MENUNGGU) {
+                $lockedOrder->payment->update(['status' => Payment::STATUS_GAGAL]);
             }
+
+            return true;
         });
+
+        if (! $berubahBatal) {
+            return $this->tolak($request, 'Pesanan yang sudah diserahkan atau selesai tidak dapat dibatalkan.');
+        }
 
         $order->refresh();
         app(NotificationService::class)->pesananDibatalkan($order, $user);
@@ -434,5 +427,46 @@ class OrderController extends Controller
         return $request->expectsJson()
             ? response()->json(['message' => $pesanJson, 'order' => $order], $status)
             : redirect()->route('order.show', $order->order_number)->with('success', $pesanFlash);
+    }
+
+    /** Ambil pesanan berdasarkan order_number dan pastikan user memiliki peran yang diizinkan. */
+    private function findAuthorizedOrder(string $orderNumber, int $userId, string $role, array $with, string $forbiddenMessage): Order
+    {
+        $order = Order::with($with)->where('order_number', $orderNumber)->firstOrFail();
+
+        $allowed = match ($role) {
+            'buyer'  => (int) $order->buyer_id === $userId,
+            'seller' => (int) $order->seller_id === $userId,
+            default  => (int) $order->buyer_id === $userId || (int) $order->seller_id === $userId,
+        };
+
+        if (! $allowed) {
+            abort(403, $forbiddenMessage);
+        }
+
+        return $order;
+    }
+
+    /** Tentukan harga disepakati dari listing atau tawaran yang diterima untuk pembeli terkait. */
+    private function resolveAgreedPrice(OrderCreateRequest $request, Listing $listing, int $userId): float
+    {
+        if (! $request->filled('offer_id')) {
+            return (float) $listing->price;
+        }
+
+        $offer = Offer::with('conversation')
+            ->where('id', (int) $request->input('offer_id'))
+            ->where('status', 'diterima')
+            ->first();
+
+        if (
+            $offer?->conversation
+            && (int) $offer->conversation->listing_id === (int) $listing->id
+            && (int) $offer->conversation->buyer_id === $userId
+        ) {
+            return (float) $offer->amount;
+        }
+
+        return (float) $listing->price;
     }
 }
