@@ -58,17 +58,8 @@ class DailyStreak
                 $profile = Profile::firstOrCreate(['user_id' => $user->id]);
                 $last = $profile->streak_last_at?->toDateString();
                 $yesterday = CarbonImmutable::now(self::TIMEZONE)->subDay()->toDateString();
-
-                if ($last === $date) {
-                    $streakCount = max(1, $profile->streak_count);
-                } elseif ($last === $yesterday) {
-                    $streakCount = $profile->streak_count + 1;
-                } else {
-                    $streakCount = 1;
-                }
-
                 $profile->update([
-                    'streak_count' => $streakCount,
+                    'streak_count' => $last === $date ? max(1, $profile->streak_count) : ($last === $yesterday ? $profile->streak_count + 1 : 1),
                     'streak_last_at' => $date,
                 ]);
             }
