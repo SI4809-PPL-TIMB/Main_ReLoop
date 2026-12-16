@@ -13,6 +13,7 @@ use App\Http\Controllers\MitraOrderSetorController;
 use App\Http\Controllers\MitraPengaturanController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderLifecycleController;
 use App\Http\Controllers\OrderSetorController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PengepulController;
@@ -87,9 +88,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/pesanan/{orderNumber}/snap-token', [OrderController::class, 'getSnapToken'])->name('order.snap_token');
 
     // 7.2 · Kelola Pesanan: status, dana tertahan, serah terima, komisi, pembatalan (PPLTIMB-65)
-    Route::post('/pesanan/{orderNumber}/diserahkan', [OrderController::class, 'markDiserahkan'])->name('order.diserahkan');
-    Route::post('/pesanan/{orderNumber}/terima', [OrderController::class, 'markDiterima'])->name('order.terima');
-    Route::post('/pesanan/{orderNumber}/batal', [OrderController::class, 'cancel'])->name('order.batal');
+    Route::post('/pesanan/{orderNumber}/diserahkan', [OrderLifecycleController::class, 'markDiserahkan'])->name('order.diserahkan');
+    Route::post('/pesanan/{orderNumber}/terima', [OrderLifecycleController::class, 'markDiterima'])->name('order.terima');
+    Route::post('/pesanan/{orderNumber}/batal', [OrderLifecycleController::class, 'cancel'])->name('order.batal');
 
     // 10.1 · Rating dan ulasan penjual setelah pesanan selesai (PPLTIMB-148)
     Route::get('/pesanan/{orderNumber}/ulasan', [\App\Http\Controllers\ReviewController::class, 'create'])->name('ulasan.create');

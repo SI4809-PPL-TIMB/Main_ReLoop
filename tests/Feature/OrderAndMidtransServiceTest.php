@@ -12,8 +12,11 @@ use App\Models\Profile;
 use App\Models\SetorPayment;
 use App\Models\User;
 use App\Models\WilayahKelurahan;
+use App\Services\MidtransOrderSyncService;
 use App\Services\MidtransSetorService;
+use App\Services\OrderCheckoutService;
 use App\Services\OrderService;
+use App\Services\OrderSetorService;
 use Database\Seeders\CategorySeeder;
 use Database\Seeders\WilayahSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -151,5 +154,63 @@ class OrderAndMidtransServiceTest extends TestCase
             'payment_type'       => 'qris',
         ]);
         $this->assertSame(Payment::STATUS_BERHASIL, $statusOk);
+    }
+
+    public function test_order_checkout_service_dan_midtrans_order_sync_service(): void
+    {
+        $checkoutService = app(OrderCheckoutService::class);
+        $context = $checkoutService->loadCheckoutContext($this->listing, $this->buyer);
+        $this->assertSame(500000, $context['agreedPrice']);
+        $this->assertSame(15000, $context['platformFee']);
+
+        $order = $checkoutService->createOrder($this->listing, $this->buyer, ['delivery_method' => Order::DELIVERY_COD]);
+
+        $syncService = app(MidtransOrderSyncService::class);
+        $syncedMismatch = $syncService->applyPayload($order, [
+            'transaction_status' => 'settlement',
+            'gross_amount'       => '1000',
+            'transaction_id'     => 'tx-bad',
+            'payment_type'       => 'qris',
+        ]);
+        $this->assertSame(Order::STATUS_MENUNGGU_BAYAR, $syncedMismatch->status);
+
+        $syncedOk = $syncService->applyPayload($order, [
+            'transaction_status' => 'settlement',
+            'gross_amount'       => '500000',
+            'transaction_id'     => 'tx-ok',
+            'payment_type'       => 'qris',
+        ]);
+        $this->assertSame(Order::STATUS_DIBAYAR, $syncedOk->status);
+    }
+
+    public function test_order_setor_service_membuat_dan_membatalkan_order(): void
+    {
+        $pengepulUser = User::factory()->create(['role' => User::PENGEPUL]);
+        $kelurahan = WilayahKelurahan::firstOrFail();
+        $mitra = $pengepulUser->mitra()->create([
+            'nama_usaha'     => 'Lapak Setor Bersih',
+            'telepon'        => '081234567891',
+            'alamat'         => 'Jl. Raya 2',
+            'kelurahan_id'   => $kelurahan->id,
+            'layanan_jemput' => true,
+            'layanan_antar'  => true,
+            'status'         => MitraPengepul::TERVERIFIKASI,
+        ]);
+
+        $kategori = Category::where('type', Category::TYPE_DAUR_ULANG)->firstOrFail();
+        $mitra->harga()->create(['category_id' => $kategori->id, 'harga_per_kg' => 4000]);
+
+        $setorService = app(OrderSetorService::class);
+        $orderSetor = $setorService->createOrder($this->buyer, $mitra, [
+            'category_id'     => $kategori->id,
+            'perkiraan_berat' => 5,
+            'metode'          => OrderSetor::METODE_ANTAR,
+        ]);
+
+        $this->assertSame(20000, $orderSetor->total_estimasi);
+        $this->assertSame(OrderSetor::STATUS_MENUNGGU, $orderSetor->status);
+
+        $this->assertTrue($setorService->cancelOrder($orderSetor, 'Berubah pikiran'));
+        $this->assertSame(OrderSetor::STATUS_DIBATALKAN, $orderSetor->fresh()->status);
     }
 }
