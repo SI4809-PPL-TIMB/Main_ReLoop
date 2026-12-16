@@ -70,23 +70,7 @@ class MidtransService
         ];
 
         // 3. Request ke API Snap Midtrans
-        $response = Http::withHeaders([
-            'Accept'        => 'application/json',
-            'Content-Type'  => 'application/json',
-            'Authorization' => 'Basic ' . base64_encode($this->serverKey . ':'),
-        ])->post($this->snapBaseUrl . '/transactions', $payload);
-
-        if (! $response->successful()) {
-            Log::error('Midtrans Snap Error', [
-                'order_number' => $order->order_number,
-                'status'       => $response->status(),
-                'response'     => $response->body(),
-            ]);
-
-            throw new RuntimeException('Gagal membuat token pembayaran Midtrans: ' . ($response->json('error_messages.0') ?? 'Terjadi kesalahan sistem.'));
-        }
-
-        $data = $response->json();
+        $data = $this->requestSnapTransaction($payload, 'order', $order->order_number);
         $token = $data['token'] ?? null;
         $redirectUrl = $data['redirect_url'] ?? null;
 
@@ -124,10 +108,10 @@ class MidtransService
             : 'https://api.sandbox.midtrans.com/v2';
 
         try {
-            $response = Http::withHeaders([
-                'Accept'        => 'application/json',
-                'Authorization' => 'Basic ' . base64_encode($this->serverKey . ':'),
-            ])->timeout(5)->get($baseUrl . '/' . $orderNumber . '/status');
+            $response = Http::withBasicAuth($this->serverKey, '')
+                ->acceptJson()
+                ->timeout(5)
+                ->get($baseUrl . '/' . rawurlencode($orderNumber) . '/status');
 
             if ($response->successful()) {
                 return $response->json();
@@ -171,124 +155,48 @@ class MidtransService
 
             $transactionStatus = (string) ($payload['transaction_status'] ?? '');
             $fraudStatus = (string) ($payload['fraud_status'] ?? '');
-            $paymentType = (string) ($payload['payment_type'] ?? '');
-            $transactionId = (string) ($payload['transaction_id'] ?? '');
+            $details = $this->extractPaymentDetails($payload);
 
             // 1. Idempotensi: Jika pesanan sudah lunas (dibayar), jangan ubah status lagi
             if ($lockedOrder->status === Order::STATUS_DIBAYAR) {
                 return $lockedOrder;
             }
 
-            // 2. Ekstrak data pembayaran
-            $mappedMethod = $this->mapPaymentMethod($paymentType);
-            $vaNumber = null;
-            $bank = null;
-
-            if (! empty($payload['va_numbers']) && is_array($payload['va_numbers'])) {
-                $vaNumber = $payload['va_numbers'][0]['va_number'] ?? null;
-                $bank = $payload['va_numbers'][0]['bank'] ?? null;
-            } elseif (! empty($payload['permata_va_number'])) {
-                $vaNumber = $payload['permata_va_number'];
-                $bank = 'permata';
-            } elseif (! empty($payload['bill_key'])) {
-                $vaNumber = $payload['bill_key'];
-                $bank = 'mandiri';
-            }
-
             $isPaid = $transactionStatus === 'settlement'
                 || ($transactionStatus === 'capture' && ($fraudStatus === 'accept' || $fraudStatus === ''));
 
-            // 3. Pembayaran Sukses (settlement / capture accept)
+            // 2. Pembayaran Sukses (settlement / capture accept)
             if ($isPaid) {
-                $lockedOrder->update(['status' => Order::STATUS_DIBAYAR]);
-
-                if ($lockedOrder->payment) {
-                    $lockedOrder->payment->update([
-                        'status'      => Payment::STATUS_BERHASIL,
-                        'midtrans_id' => $transactionId ?: $lockedOrder->payment->midtrans_id,
-                        'method'      => $mappedMethod ?: $lockedOrder->payment->method,
-                        'va_number'   => $vaNumber ?: $lockedOrder->payment->va_number,
-                        'bank'        => $bank ?: $lockedOrder->payment->bank,
-                        'paid_at'     => isset($payload['settlement_time']) ? Carbon::parse($payload['settlement_time']) : now(),
+                if (isset($payload['gross_amount']) && (int) round((float) $payload['gross_amount']) !== (int) $lockedOrder->agreed_price) {
+                    Log::warning('Midtrans: nominal pembayaran tidak cocok.', [
+                        'order_id'     => $lockedOrder->order_number,
+                        'gross_amount' => $payload['gross_amount'],
                     ]);
+
+                    return $lockedOrder;
                 }
 
+                $this->markOrderPaid($lockedOrder, $details, $payload['settlement_time'] ?? null);
                 $notify = 'paid';
 
-                Log::info('Midtrans: Pesanan berhasil dibayar.', [
-                    'order_id'       => $lockedOrder->order_number,
-                    'transaction_id' => $transactionId,
+                return $lockedOrder;
+            }
+
+            // 3. Pembayaran Kedaluwarsa (expire) atau Dibatalkan/Ditolak (cancel / deny)
+            if ($transactionStatus === 'expire' || in_array($transactionStatus, ['cancel', 'deny'], true)) {
+                $notify = $this->markOrderFailedOrExpired($lockedOrder, $transactionStatus);
+
+                return $lockedOrder;
+            }
+
+            // 4. Pembayaran Masih Pending (misal VA baru di-generate oleh customer)
+            if ($transactionStatus === 'pending' && $lockedOrder->payment && array_filter($details)) {
+                $lockedOrder->payment->update([
+                    'midtrans_id' => $details['transaction_id'] ?: $lockedOrder->payment->midtrans_id,
+                    'method'      => $details['method'] ?: $lockedOrder->payment->method,
+                    'va_number'   => $details['va_number'] ?: $lockedOrder->payment->va_number,
+                    'bank'        => $details['bank'] ?: $lockedOrder->payment->bank,
                 ]);
-
-                return $lockedOrder;
-            }
-
-            // 4. Pembayaran Kedaluwarsa (expire) -> batalkan pesanan & buka kunci barang
-            if ($transactionStatus === 'expire') {
-                if ($lockedOrder->status === Order::STATUS_MENUNGGU_BAYAR) {
-                    $lockedOrder->update([
-                        'status'        => Order::STATUS_DIBATALKAN,
-                        'cancelled_at'  => now(),
-                        'cancel_reason' => 'Batas waktu pembayaran kedaluwarsa.',
-                    ]);
-
-                    if ($lockedOrder->payment) {
-                        $lockedOrder->payment->update([
-                            'status' => Payment::STATUS_KEDALUWARSA,
-                        ]);
-                    }
-
-                    // Buka kembali barang menjadi aktif agar bisa dibeli pengguna lain
-                    $lockedOrder->listing()->update(['status' => Listing::AKTIF]);
-                    $notify = 'kedaluwarsa';
-
-                    Log::info('Midtrans: Pesanan kedaluwarsa, barang dibuka kembali.', [
-                        'order_id'   => $lockedOrder->order_number,
-                        'listing_id' => $lockedOrder->listing_id,
-                    ]);
-                }
-
-                return $lockedOrder;
-            }
-
-            // 5. Pembayaran Dibatalkan atau Ditolak (cancel / deny)
-            if (in_array($transactionStatus, ['cancel', 'deny'], true)) {
-                if ($lockedOrder->status === Order::STATUS_MENUNGGU_BAYAR) {
-                    $lockedOrder->update([
-                        'status'        => Order::STATUS_DIBATALKAN,
-                        'cancelled_at'  => now(),
-                        'cancel_reason' => 'Pembayaran ditolak atau dibatalkan.',
-                    ]);
-
-                    if ($lockedOrder->payment) {
-                        $lockedOrder->payment->update([
-                            'status' => Payment::STATUS_GAGAL,
-                        ]);
-                    }
-
-                    // Buka kembali barang menjadi aktif
-                    $lockedOrder->listing()->update(['status' => Listing::AKTIF]);
-                    $notify = 'gagal';
-
-                    Log::info('Midtrans: Pesanan dibatalkan/ditolak, barang dibuka kembali.', [
-                        'order_id'   => $lockedOrder->order_number,
-                        'listing_id' => $lockedOrder->listing_id,
-                    ]);
-                }
-
-                return $lockedOrder;
-            }
-
-            // 6. Pembayaran Masih Pending (misal VA baru di-generate oleh customer)
-            if ($transactionStatus === 'pending') {
-                if ($lockedOrder->payment && ($transactionId || $mappedMethod || $vaNumber || $bank)) {
-                    $lockedOrder->payment->update([
-                        'midtrans_id' => $transactionId ?: $lockedOrder->payment->midtrans_id,
-                        'method'      => $mappedMethod ?: $lockedOrder->payment->method,
-                        'va_number'   => $vaNumber ?: $lockedOrder->payment->va_number,
-                        'bank'        => $bank ?: $lockedOrder->payment->bank,
-                    ]);
-                }
             }
 
             return $lockedOrder;
@@ -332,11 +240,7 @@ class MidtransService
         $midtransOrderId = $order->order_number.'-'.strtoupper(Str::random(3));
         $mitraUser = $order->mitra?->user;
 
-        $response = Http::withHeaders([
-            'Accept'        => 'application/json',
-            'Content-Type'  => 'application/json',
-            'Authorization' => 'Basic '.base64_encode($this->serverKey.':'),
-        ])->post($this->snapBaseUrl.'/transactions', [
+        $data = $this->requestSnapTransaction([
             'transaction_details' => ['order_id' => $midtransOrderId, 'gross_amount' => $order->total_aktual],
             'item_details' => [[
                 'id'       => $order->order_number,
@@ -348,26 +252,20 @@ class MidtransService
                 'first_name' => $order->mitra?->nama_usaha ?? $mitraUser?->name,
                 'email'      => $mitraUser?->email ?? 'mitra@reloop.test',
             ],
-        ]);
-
-        if (! $response->successful()) {
-            Log::error('Midtrans Snap Error (setoran)', ['order_number' => $order->order_number, 'status' => $response->status(), 'response' => $response->body()]);
-
-            throw new RuntimeException('Gagal membuat token pembayaran Midtrans: '.($response->json('error_messages.0') ?? 'Terjadi kesalahan sistem.'));
-        }
+        ], 'setoran', $order->order_number);
 
         SetorPayment::updateOrCreate(['order_setor_id' => $order->id], [
             'midtrans_order_id' => $midtransOrderId,
             'midtrans_id'       => null,
             'method'            => null,
             'amount'            => $order->total_aktual,
-            'snap_token'        => $response->json('token'),
-            'snap_redirect_url' => $response->json('redirect_url'),
+            'snap_token'        => $data['token'] ?? null,
+            'snap_redirect_url' => $data['redirect_url'] ?? null,
             'status'            => Payment::STATUS_MENUNGGU,
             'paid_at'           => null,
         ]);
 
-        return ['token' => $response->json('token'), 'redirect_url' => $response->json('redirect_url')];
+        return ['token' => $data['token'] ?? null, 'redirect_url' => $data['redirect_url'] ?? null];
     }
 
     /** Cek status transaksi setoran langsung ke Midtrans (webhook tidak sampai ke localhost). */
@@ -459,5 +357,105 @@ class MidtransService
             'gopay', 'shopeepay'        => Payment::METHOD_EWALLET,
             default                     => in_array($paymentType, ['qris', 'va', 'ewallet'], true) ? $paymentType : null,
         };
+    }
+
+    /** Kirim permintaan pembuatan transaksi Snap ke Midtrans API dengan timeout dan logging terpusat. */
+    private function requestSnapTransaction(array $payload, string $context, string $orderNumber): array
+    {
+        $response = Http::withBasicAuth($this->serverKey, '')
+            ->acceptJson()
+            ->asJson()
+            ->timeout(10)
+            ->post($this->snapBaseUrl . '/transactions', $payload);
+
+        if (! $response->successful()) {
+            Log::error("Midtrans Snap Error ({$context})", [
+                'order_number' => $orderNumber,
+                'status'       => $response->status(),
+                'response'     => $response->body(),
+            ]);
+
+            throw new RuntimeException('Gagal membuat token pembayaran Midtrans: ' . ($response->json('error_messages.0') ?? 'Terjadi kesalahan sistem.'));
+        }
+
+        return (array) $response->json();
+    }
+
+    /** Ekstrak detail metode pembayaran, VA, dan bank dari payload Midtrans. */
+    private function extractPaymentDetails(array $payload): array
+    {
+        $vaNumber = null;
+        $bank = null;
+
+        if (! empty($payload['va_numbers']) && is_array($payload['va_numbers'])) {
+            $vaNumber = $payload['va_numbers'][0]['va_number'] ?? null;
+            $bank = $payload['va_numbers'][0]['bank'] ?? null;
+        } elseif (! empty($payload['permata_va_number'])) {
+            $vaNumber = $payload['permata_va_number'];
+            $bank = 'permata';
+        } elseif (! empty($payload['bill_key'])) {
+            $vaNumber = $payload['bill_key'];
+            $bank = 'mandiri';
+        }
+
+        return [
+            'transaction_id' => (string) ($payload['transaction_id'] ?? ''),
+            'method'         => $this->mapPaymentMethod((string) ($payload['payment_type'] ?? '')),
+            'va_number'      => $vaNumber,
+            'bank'           => $bank,
+        ];
+    }
+
+    /** Tandai order & pembayaran berhasil dibayar. */
+    private function markOrderPaid(Order $lockedOrder, array $details, ?string $settlementTime): void
+    {
+        $lockedOrder->update(['status' => Order::STATUS_DIBAYAR]);
+
+        if ($lockedOrder->payment) {
+            $lockedOrder->payment->update([
+                'status'      => Payment::STATUS_BERHASIL,
+                'midtrans_id' => $details['transaction_id'] ?: $lockedOrder->payment->midtrans_id,
+                'method'      => $details['method'] ?: $lockedOrder->payment->method,
+                'va_number'   => $details['va_number'] ?: $lockedOrder->payment->va_number,
+                'bank'        => $details['bank'] ?: $lockedOrder->payment->bank,
+                'paid_at'     => $settlementTime ? Carbon::parse($settlementTime) : now(),
+            ]);
+        }
+
+        Log::info('Midtrans: Pesanan berhasil dibayar.', [
+            'order_id'       => $lockedOrder->order_number,
+            'transaction_id' => $details['transaction_id'],
+        ]);
+    }
+
+    /** Batalkan order yang kedaluwarsa/gagal dan aktifkan kembali barang jika masih menunggu bayar. */
+    private function markOrderFailedOrExpired(Order $lockedOrder, string $transactionStatus): ?string
+    {
+        if ($lockedOrder->status !== Order::STATUS_MENUNGGU_BAYAR) {
+            return null;
+        }
+
+        $isExpire = $transactionStatus === 'expire';
+        $lockedOrder->update([
+            'status'        => Order::STATUS_DIBATALKAN,
+            'cancelled_at'  => now(),
+            'cancel_reason' => $isExpire ? 'Batas waktu pembayaran kedaluwarsa.' : 'Pembayaran ditolak atau dibatalkan.',
+        ]);
+
+        if ($lockedOrder->payment) {
+            $lockedOrder->payment->update([
+                'status' => $isExpire ? Payment::STATUS_KEDALUWARSA : Payment::STATUS_GAGAL,
+            ]);
+        }
+
+        $lockedOrder->listing()->update(['status' => Listing::AKTIF]);
+
+        Log::info('Midtrans: Pesanan dibatalkan/kedaluwarsa, barang dibuka kembali.', [
+            'order_id'   => $lockedOrder->order_number,
+            'listing_id' => $lockedOrder->listing_id,
+            'status'     => $transactionStatus,
+        ]);
+
+        return $isExpire ? 'kedaluwarsa' : 'gagal';
     }
 }

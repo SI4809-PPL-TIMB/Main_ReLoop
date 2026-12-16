@@ -148,10 +148,14 @@ class OrderSetorController extends Controller
             return back()->with('error', 'Pesanan setoran sudah diproses dan tidak dapat dibatalkan.');
         }
 
+        $validated = $request->validate([
+            'alasan' => ['nullable', 'string', 'max:255'],
+        ]);
+
         $order->update([
             'status'        => OrderSetor::STATUS_DIBATALKAN,
             'cancelled_at'  => now(),
-            'cancel_reason' => $request->input('alasan', 'Dibatalkan oleh customer.'),
+            'cancel_reason' => $validated['alasan'] ?? 'Dibatalkan oleh customer.',
         ]);
 
         app(NotificationService::class)->orderSetorDibatalkan($order);
