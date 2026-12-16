@@ -24,6 +24,13 @@ class Listing extends Model
         'ada_minus'    => ['Ada minus', 'Ada cacat kecil'],
     ];
 
+    /** Label + kelas badge kondisi di kartu barang (beranda, cari). */
+    public const BADGE_KONDISI = [
+        'seperti_baru' => ['Seperti baru', 'bg-emerald-50 text-emerald-700 ring-emerald-200'],
+        'baik'         => ['Baik', 'bg-sky-50 text-sky-700 ring-sky-200'],
+        'ada_minus'    => ['Ada minus', 'bg-amber-50 text-amber-800 ring-amber-200'],
+    ];
+
     public const MAKS_FOTO = 5;
 
     protected $fillable = [
@@ -99,6 +106,20 @@ class Listing extends Model
     public function scopeTerdekat($query, Profile|User|null $lokasi = null)
     {
         return ListingFilter::terdekat($query, $lokasi);
+    }
+
+    /** Data kartu barang di beranda. */
+    public function kartu(): array
+    {
+        return [
+            'id'      => $this->id,
+            'judul'   => $this->title,
+            'harga'   => (int) $this->price,
+            'kondisi' => self::BADGE_KONDISI[$this->condition],
+            'rating'  => $this->user->profile?->avg_rating,
+            'lokasi'  => $this->jarak_km !== null ? number_format($this->jarak_km, 1, ',', '.').' km' : $this->kelurahan?->nama,
+            'foto'    => $this->primaryPhoto?->url,
+        ];
     }
 
     /** Jarak ke pembeli dalam km; hanya terisi bila diambil lewat scopeTerdekat() dan kedua titik diketahui. */
