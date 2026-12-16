@@ -140,7 +140,13 @@ class DailyStreak
             }
             $badgeCount += (int) $earned;
             // Progres badge streak yang belum didapat memakai streak berjalan.
-            $count = $earned ? $badge->target : ($badge->metric === 'streak' ? $streak : $metrics[$badge->metric]);
+            if ($earned) {
+                $count = $badge->target;
+            } elseif ($badge->metric === 'streak') {
+                $count = $streak;
+            } else {
+                $count = $metrics[$badge->metric];
+            }
             $badges[] = [$badge->name, $badge->image, $badge->target, $count, $badge->description];
         }
 
