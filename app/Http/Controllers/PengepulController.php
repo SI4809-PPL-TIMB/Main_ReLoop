@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\MitraPengepul;
 use App\Models\WilayahKecamatan;
+use App\Models\WilayahKelurahan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /** 8.3 · Cari pengepul per daerah dan jenis sampah (PPLTIMB-150). Hanya mitra terverifikasi yang tampil. */
@@ -18,7 +20,8 @@ class PengepulController extends Controller
             'jenis'        => ['nullable', 'string', 'max:100'],
         ]);
 
-        $lokasi = $request->user()->profile?->kelurahan?->load('kecamatan.kabupaten');
+        $lokasi = $request->user()->lokasi();
+        $lokasi?->load('kecamatan.kabupaten');
         $jenisDaftar = Category::daurUlang()->orderBy('sort_order')->orderBy('name')->get();
         // Jenis yang tidak dikenal diabaikan (sama dengan "Semua"), bukan error.
         $jenis = $jenisDaftar->firstWhere('slug', $request->query('jenis'));
@@ -28,26 +31,27 @@ class PengepulController extends Controller
             ? WilayahKecamatan::with('kabupaten')->find($request->integer('kecamatan_id'))
             : $lokasi?->kecamatan;
 
-        $mitra = MitraPengepul::terverifikasi()
-            ->melayani($kecamatan?->id)
-            ->menerima($jenis?->id)
-            ->with(['kelurahan.kecamatan', 'user.profile', 'harga.category'])
-            ->get()
-            ->each(function (MitraPengepul $m) use ($lokasi, $jenis) {
-                $m->setAttribute('jarak', $m->kedekatan($lokasi));
-                $m->setAttribute('harga_jenis', $jenis ? $m->harga->firstWhere('category_id', $jenis->id)?->harga_per_kg : null);
-            })
-            // Terdekat dulu; dengan filter jenis, harga beli tertinggi dulu; lalu nama.
-            ->sortBy([['jarak', 'asc'], ['harga_jenis', 'desc'], ['nama_usaha', 'asc']])
-            ->values();
-
         return view('pengepul.index', [
-            'mitra'       => $mitra,
+            'mitra'       => $this->cariMitra($kecamatan, $jenis, $lokasi),
             'jenisDaftar' => $jenisDaftar,
             'jenis'       => $jenis,
             'kecamatan'   => $kecamatan,
             'dariProfil'  => ! $request->filled('kecamatan_id'),
         ]);
+    }
+
+    /** Terdekat dulu; dengan filter jenis, harga beli tertinggi dulu; lalu nama. */
+    private function cariMitra(?WilayahKecamatan $kecamatan, ?Category $jenis, ?WilayahKelurahan $lokasi): Collection
+    {
+        $query = MitraPengepul::terverifikasi()->melayani($kecamatan?->id)->menerima($jenis?->id);
+        $mitra = $query->with(['kelurahan.kecamatan', 'user.profile', 'harga.category'])->get();
+
+        $mitra->each(function (MitraPengepul $m) use ($lokasi, $jenis) {
+            $m->setAttribute('jarak', $m->kedekatan($lokasi));
+            $m->setAttribute('harga_jenis', $m->hargaUntuk($jenis));
+        });
+
+        return $mitra->sortBy([['jarak', 'asc'], ['harga_jenis', 'desc'], ['nama_usaha', 'asc']])->values();
     }
 
     public function show(MitraPengepul $mitra): View

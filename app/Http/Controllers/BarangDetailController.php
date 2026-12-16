@@ -22,23 +22,25 @@ class BarangDetailController extends Controller
         // Muat hanya relasi yang dipakai tampilan (kabupaten/provinsi tidak ditampilkan).
         // Setiap query ke DB remote ~60 ms, jadi relasi yang sama dipakai ulang, bukan diambil lagi.
         $listing->loadMissing(['photos', 'category', 'kelurahan.kecamatan', 'user.profile']);
-        $penjual = $listing->user?->profile;
-        if ($penjual) {
-            $penjual->kelurahan_id !== null && $penjual->kelurahan_id === $listing->kelurahan_id
-                ? $penjual->setRelation('kelurahan', $listing->kelurahan)
-                : $penjual->loadMissing('kelurahan.kecamatan');
-        }
+        $this->muatPenjual($listing);
 
-        // Jarak perkiraan: rumus sama dengan Listing::scopeTerdekat(), dihitung dari profil penjual yang sudah dimuat.
+        // Jarak perkiraan dari profil penjual yang sudah dimuat.
         $profil = $request->user()?->profile;
-        if ($profil?->latitude !== null && $profil->longitude !== null
-            && $penjual?->latitude !== null && $penjual->longitude !== null) {
-            $skala = cos(deg2rad($profil->latitude)) ** 2;
-            $listing->setAttribute('jarak_derajat2',
-                ($penjual->latitude - $profil->latitude) ** 2 + ($penjual->longitude - $profil->longitude) ** 2 * $skala);
-        }
+        $listing->hitungJarakDari($profil);
 
         return view('barang.detail', ['listing' => $listing, 'serupa' => $this->serupa($listing, $profil)]);
+    }
+
+    /** Profil penjual, memakai kelurahan barang bila sama supaya tidak query ulang. */
+    private function muatPenjual(Listing $listing): void
+    {
+        $penjual = $listing->user?->profile;
+        $kelurahan = $listing->kelurahan;
+        if ($penjual?->kelurahan()->is($kelurahan)) {
+            $penjual->setRelation('kelurahan', $kelurahan);
+        } else {
+            $penjual?->loadMissing('kelurahan.kecamatan');
+        }
     }
 
     /**
@@ -48,24 +50,24 @@ class BarangDetailController extends Controller
     private function serupa(Listing $listing, $profil): Collection
     {
         $kategori = $listing->category_id;
-        $hasil = Listing::aktif()
+        $query = Listing::aktif()
             ->where('listings.id', '!=', $listing->id)
-            ->when($kategori, fn ($q) => $q->orderByRaw('CASE WHEN listings.category_id = ? THEN 0 ELSE 1 END', [$kategori]))
-            ->terdekat($profil)
-            ->limit(6)
-            ->get();
+            ->when($kategori, fn ($q) => $q->orderByRaw('CASE WHEN listings.category_id = ? THEN 0 ELSE 1 END', [$kategori]));
+        $hasil = $query->terdekat($profil)->limit(6)->get();
 
         if ($kategori && $hasil->where('category_id', $kategori)->count() >= 3) {
             $hasil = $hasil->where('category_id', $kategori)->values();
         }
 
         // Barang milik penjual/kelurahan yang sama memakai relasi yang sudah dimuat.
+        $penjual = $listing->user;
+        $kelurahan = $listing->kelurahan;
         foreach ($hasil as $s) {
-            if ($s->user_id === $listing->user_id && $listing->user) {
-                $s->setRelation('user', $listing->user);
+            if ($s->user()->is($penjual)) {
+                $s->setRelation('user', $penjual);
             }
-            if ($s->kelurahan_id !== null && $s->kelurahan_id === $listing->kelurahan_id) {
-                $s->setRelation('kelurahan', $listing->kelurahan);
+            if ($s->kelurahan()->is($kelurahan)) {
+                $s->setRelation('kelurahan', $kelurahan);
             }
         }
 

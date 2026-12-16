@@ -13,11 +13,7 @@ use Illuminate\View\View;
 
 class CariController extends Controller
 {
-    private const KONDISI = [
-        'seperti_baru' => ['Seperti baru', 'bg-emerald-50 text-emerald-700 ring-emerald-200'],
-        'baik'         => ['Baik', 'bg-sky-50 text-sky-700 ring-sky-200'],
-        'ada_minus'    => ['Ada minus', 'bg-amber-50 text-amber-800 ring-amber-200'],
-    ];
+    private const KONDISI = Listing::BADGE_KONDISI;
 
     public function index(Request $request): View
     {

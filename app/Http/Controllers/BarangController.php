@@ -30,26 +30,30 @@ class BarangController extends Controller
 
     public function create(Request $request): View
     {
-        return view('barang.form', ['listing' => new Listing(['quantity' => 1, 'is_negotiable' => true]), 'kategori' => $this->kategori(), 'lokasi' => $request->user()->profile?->kelurahan?->breadcrumb()]);
+        $lokasi = $request->user()->lokasi();
+
+        return view('barang.form', ['listing' => new Listing(['quantity' => 1, 'is_negotiable' => true]), 'kategori' => $this->kategori(), 'lokasi' => $lokasi?->breadcrumb()]);
     }
 
     public function store(ListingRequest $request): RedirectResponse
     {
-        $lokasi = $request->user()->profile?->kelurahan_id;
+        $user = $request->user();
+        $lokasi = $user->profile?->kelurahan_id;
         if (! $lokasi) {
             return back()->withInput()->withErrors(['kelurahan_id' => 'Atur lokasimu dulu supaya pembeli tahu daerah barang ini.']);
         }
 
-        DB::transaction(function () use ($request, $lokasi) {
-            $listing = $request->user()->listings()->create($this->data($request) + [
+        $draft = $request->isDraft();
+        DB::transaction(function () use ($request, $user, $lokasi, $draft) {
+            $listing = $user->listings()->create($this->data($request) + [
                 'kelurahan_id' => $lokasi,
-                'status' => $request->isDraft() ? Listing::DRAFT : Listing::AKTIF,
-                'published_at' => $request->isDraft() ? null : now(),
+                'status' => $draft ? Listing::DRAFT : Listing::AKTIF,
+                'published_at' => $draft ? null : now(),
             ]);
             ListingPhotos::simpan($listing, $request->file('photos', []));
         });
 
-        return redirect()->route('barang.index')->with('success', $request->isDraft() ? 'Draft tersimpan.' : 'Barangmu sudah tayang!');
+        return redirect()->route('barang.index')->with('success', $draft ? 'Draft tersimpan.' : 'Barangmu sudah tayang!');
     }
 
     public function edit(Request $request, Listing $listing): View
@@ -67,10 +71,9 @@ class BarangController extends Controller
             $listing = Listing::whereKey($listing->id)->lockForUpdate()->firstOrFail();
             $publishing = $listing->status === Listing::DRAFT && ! $request->isDraft();
 
-            $listing->update($this->data($request) + ($publishing
-                ? ['status' => Listing::AKTIF, 'published_at' => now()] : []));
+            $listing->update($this->data($request) + ($publishing ? ['status' => Listing::AKTIF, 'published_at' => now()] : []));
 
-            $listing->photos()->whereIn('id', $request->input('remove_photos', []))->get()->each(fn ($f) => ListingPhotos::hapus($f));
+            $listing->photos()->find($request->input('remove_photos', []))->each(fn ($f) => ListingPhotos::hapus($f));
             ListingPhotos::simpan($listing, $request->file('photos', []));
         });
 

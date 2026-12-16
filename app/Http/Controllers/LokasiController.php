@@ -32,16 +32,12 @@ class LokasiController extends Controller
 
     public function edit(Request $request): View
     {
-        $kel = $request->user()->profile?->kelurahan?->load('kecamatan.kabupaten.provinsi');
+        $profile = $request->user()->profile;
+        $kel = $profile?->kelurahan?->load('kecamatan.kabupaten.provinsi');
 
         return view('lokasi', [
-            'profile' => $request->user()->profile,
-            'pilihan' => $kel ? [
-                'provinsi'  => $this->opsi($kel->kecamatan->kabupaten->provinsi),
-                'kabupaten' => $this->opsi($kel->kecamatan->kabupaten),
-                'kecamatan' => $this->opsi($kel->kecamatan),
-                'kelurahan' => $this->opsi($kel),
-            ] : null,
+            'profile' => $profile,
+            'pilihan' => $kel ? $this->hasil($kel) : null,
             // Selain onboarding dan beranda, lokasi dibuka untuk diubah dari halaman lain.
             'dariProfil' => in_array($from = $request->query('from'), ['profil', 'ubah-profil', 'jual'], true),
             'from'       => $from,
@@ -61,7 +57,8 @@ class LokasiController extends Controller
             'kelurahan_id.exists'   => 'Desa/kelurahan tidak ditemukan.',
         ]);
 
-        $request->user()->profile()->updateOrCreate([], $data);
+        $user = $request->user();
+        $user->profile()->updateOrCreate([], $data);
 
         // kembali ke halaman asal; onboarding ke beranda
         return redirect()->route(self::ASAL[$request->input('from')] ?? 'beranda')->with('success', 'Lokasi tersimpan.');
@@ -71,11 +68,11 @@ class LokasiController extends Controller
     public function anak(Request $request, string $level): JsonResponse
     {
         abort_unless(isset(self::LEVEL[$level]), 404);
-        [$model, $fk] = self::LEVEL[$level];
+        [$model, $kolomInduk] = self::LEVEL[$level];
 
         $query = $model::orderBy('nama');
-        if ($fk) {
-            $query->where($fk, $request->integer('parent'));
+        if ($kolomInduk) {
+            $query->where($kolomInduk, $request->integer('parent'));
         }
 
         return response()->json($query->get(['id', 'nama']));
@@ -83,18 +80,18 @@ class LokasiController extends Controller
 
     public function cari(Request $request): JsonResponse
     {
-        $q = trim((string) $request->query('q'));
-        if (mb_strlen($q) < 2) {
+        $kata = trim((string) $request->query('q'));
+        if (mb_strlen($kata) < 2) {
             return response()->json([]);
         }
 
-        $like = '%'.addcslashes($q, '%_\\').'%';
+        $like = '%'.addcslashes($kata, '%_\\').'%';
 
         return response()->json(
             WilayahKelurahan::with('kecamatan.kabupaten.provinsi')
-                ->where(fn ($w) => $w->where('nama', 'like', $like)
-                    ->orWhereHas('kecamatan', fn ($k) => $k->where('nama', 'like', $like)
-                        ->orWhereHas('kabupaten', fn ($b) => $b->where('nama', 'like', $like))))
+                ->where(fn ($kel) => $kel->where('nama', 'like', $like)
+                    ->orWhereHas('kecamatan', fn ($kec) => $kec->where('nama', 'like', $like)
+                        ->orWhereHas('kabupaten', fn ($kab) => $kab->where('nama', 'like', $like))))
                 ->orderBy('nama')->limit(20)->get()
                 ->map(fn ($k) => $this->hasil($k))
         );
@@ -103,18 +100,18 @@ class LokasiController extends Controller
     /** "Gunakan lokasi saya": koordinat GPS browser -> desa terdekat via reverse geocoding. */
     public function gps(Request $request): JsonResponse
     {
-        $c = $request->validate(['latitude' => ['required', 'numeric', 'between:-90,90'], 'longitude' => ['required', 'numeric', 'between:-180,180']]);
+        $koordinat = $request->validate(['latitude' => ['required', 'numeric', 'between:-90,90'], 'longitude' => ['required', 'numeric', 'between:-180,180']]);
 
         $res = Http::timeout(5)->withHeaders(['User-Agent' => config('app.name').' (reloop)'])
             ->get('https://nominatim.openstreetmap.org/reverse', [
                 'format' => 'jsonv2', 'zoom' => 16, 'accept-language' => 'id',
-                'lat' => $c['latitude'], 'lon' => $c['longitude'],
+                'lat' => $koordinat['latitude'], 'lon' => $koordinat['longitude'],
             ]);
         $alamat = $res->json('address', []);
 
         $kel = $this->cocokkan($alamat);
         if (! $kel) {
-            Log::info('GPS tidak cocok dengan wilayah', ['status' => $res->status(), 'koordinat' => $c, 'alamat' => $alamat]);
+            Log::info('GPS tidak cocok dengan wilayah', ['status' => $res->status(), 'koordinat' => $koordinat, 'alamat' => $alamat]);
         }
 
         return $kel
@@ -130,29 +127,43 @@ class LokasiController extends Controller
      */
     private function cocokkan(array $alamat): ?WilayahKelurahan
     {
-        $norm = fn ($s) => preg_replace('/[^a-z0-9]/', '', mb_strtolower((string) $s));
+        $norm = $this->norm(...);
         $kand = array_values(array_unique(array_filter(array_map($norm, array_diff_key($alamat, array_flip(['road', 'postcode', 'country', 'country_code', 'state', 'ISO3166-2-lvl4']))))));
         if (! $kand) {
             return null;
         }
         $county = $norm($alamat['county'] ?? $alamat['city'] ?? $alamat['regency'] ?? '');
-
-        $skor = fn (WilayahKelurahan $k) => (int) in_array($norm($k->kecamatan->nama), $kand, true)
-            + (int) ($county !== '' && str_contains($norm($k->kecamatan->kabupaten->nama), $county));
+        $skor = fn (WilayahKelurahan $k) => $this->skor($k, $kand, $county);
 
         // tag paling spesifik dulu: nama desa yang sama dengan kecamatan ("Dayeuhkolot") kalah dari village
-        $urut = array_map($norm, array_filter(array_map(fn ($t) => $alamat[$t] ?? null, ['village', 'suburb', 'neighbourhood', 'quarter', 'hamlet', 'city_district', 'town', 'municipality'])));
+        $urut = array_map($norm, array_filter(array_map(fn ($tag) => $alamat[$tag] ?? null, ['village', 'suburb', 'neighbourhood', 'quarter', 'hamlet', 'city_district', 'town', 'municipality'])));
         $prioritas = fn (WilayahKelurahan $k) => (int) array_search($norm($k->nama), array_values($urut), true);
 
-        return WilayahKelurahan::with('kecamatan.kabupaten.provinsi')
+        $cocok = WilayahKelurahan::with('kecamatan.kabupaten.provinsi')
             ->whereRaw("REPLACE(LOWER(nama), ' ', '') in (".implode(',', array_fill(0, count($kand), '?')).')', $kand)
-            ->get()->filter(fn ($k) => $skor($k) > 0)
-            ->sortByDesc(fn ($k) => $skor($k) * 100 - $prioritas($k))->first();
+            ->get();
+
+        return $cocok->sortByDesc(fn ($k) => $skor($k) * 100 - $prioritas($k))->first(fn ($k) => $skor($k) > 0);
     }
 
-    private function opsi($m): array
+    /** +1 bila nama kecamatan ada di alamat OSM, +1 bila nama kab/kota memuat county OSM. */
+    private function skor(WilayahKelurahan $k, array $kand, string $county): int
     {
-        return ['id' => $m->id, 'nama' => $m->nama];
+        $kec = $k->kecamatan;
+
+        return (int) in_array($this->norm($kec->nama), $kand, true)
+            + (int) ($county !== '' && str_contains($this->norm($kec->kabupaten->nama), $county));
+    }
+
+    /** Huruf kecil tanpa spasi/tanda baca, untuk membandingkan ejaan OSM dan tabel wilayah. */
+    private function norm($teks): string
+    {
+        return preg_replace('/[^a-z0-9]/', '', mb_strtolower((string) $teks));
+    }
+
+    private function opsi($wilayah): array
+    {
+        return ['id' => $wilayah->id, 'nama' => $wilayah->nama];
     }
 
     private function hasil(WilayahKelurahan $k): array

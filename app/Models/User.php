@@ -58,6 +58,12 @@ class User extends Authenticatable
         return $this->hasOne(Profile::class);
     }
 
+    /** Kelurahan di profil; null bila lokasi belum diatur. */
+    public function lokasi(): ?WilayahKelurahan
+    {
+        return $this->profile?->kelurahan;
+    }
+
     public function mitra(): HasOne
     {
         return $this->hasOne(MitraPengepul::class);

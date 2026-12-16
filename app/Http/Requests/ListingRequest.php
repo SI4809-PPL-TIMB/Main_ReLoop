@@ -30,11 +30,6 @@ class ListingRequest extends FormRequest
 
     public function rules(): array
     {
-        // shortcut: kolom judul/harga/kategori/kondisi NOT NULL di DB, jadi draft hanya boleh tanpa foto; upgrade dengan migrasi nullable bila perlu draft setengah isi.
-        $draft = $this->isDraft();
-        $sudahAda = $this->route('listing')?->photos()->count() ?? 0;
-        $dihapus = count($this->input('remove_photos', []));
-
         return [
             'title'          => ['required', 'string', 'min:5', 'max:200'],
             'description'    => ['nullable', 'string', 'max:2000'],
@@ -47,14 +42,24 @@ class ListingRequest extends FormRequest
             'size'           => ['nullable', 'string', 'max:100'],
             'usage_duration' => ['nullable', 'string', 'max:100'],
             'quantity'       => ['nullable', 'integer', 'min:1', 'max:99'],
-            'photos'         => [
-                'array',
-                'max:'.max(0, Listing::MAKS_FOTO - $sudahAda + $dihapus),
-                Rule::when(! $draft && $sudahAda - $dihapus < 1, 'required', 'nullable'),
-            ],
+            'photos'         => $this->fotoRules(),
             'photos.*'       => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
             'remove_photos'  => ['array'],
             'remove_photos.*' => ['integer'],
+        ];
+    }
+
+    /** Batas jumlah foto memperhitungkan foto yang sudah ada dan yang dihapus. */
+    private function fotoRules(): array
+    {
+        // shortcut: kolom judul/harga/kategori/kondisi NOT NULL di DB, jadi draft hanya boleh tanpa foto; upgrade dengan migrasi nullable bila perlu draft setengah isi.
+        $sudahAda = $this->route('listing')?->photos()->count() ?? 0;
+        $dihapus = count($this->input('remove_photos', []));
+
+        return [
+            'array',
+            'max:'.max(0, Listing::MAKS_FOTO - $sudahAda + $dihapus),
+            Rule::when(! $this->isDraft() && $sudahAda - $dihapus < 1, 'required', 'nullable'),
         ];
     }
 

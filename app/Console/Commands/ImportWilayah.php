@@ -61,77 +61,56 @@ class ImportWilayah extends Command
         $baru = [];
         $now = now();
         foreach ($baris as [$kode, $nama]) {
-            if ($ada->has($kode)) {
+            $parentId = $this->idInduk($kode, $n, $induk);
+            if ($ada->has($kode) || $parentId === false) {
                 continue;
             }
-            $parentId = $fk ? $this->idInduk($induk, $kode, $n) : null;
-            if ($fk && ! $parentId) {
-                continue;
-            }
-            if ($fk && $this->gantiKodeSeedLama($tabel, $namaIdx, $parentId, $nama, $kode)) {
+            // seed lama berkode non-resmi: cocokkan lewat (induk, nama), ganti kodenya
+            if ($lama = $namaIdx[$parentId.'|'.mb_strtolower($nama)] ?? null) {
+                DB::table($tabel)->where('id', $lama->id)->update(['kode' => $kode]);
+
                 continue;
             }
             $baru[] = ($fk ? [$fk => $parentId] : []) + ['nama' => $nama, 'kode' => $kode, 'created_at' => $now, 'updated_at' => $now];
-            $this->simpanBatch($tabel, $baru, 500);
+            $baru = $this->simpan($tabel, $baru, 500);
         }
-        $this->simpanBatch($tabel, $baru, 1);
+        $this->simpan($tabel, $baru, 1);
 
-        return $this->petaKodeKeId($tabel, $n);
-    }
-
-    /** Insert dan kosongkan $baru bila isinya sudah mencapai $batas (hemat memori). */
-    private function simpanBatch(string $tabel, array &$baru, int $batas): void
-    {
-        if (count($baru) >= $batas) {
-            DB::table($tabel)->insertOrIgnore($baru);
-            $baru = [];
-        }
-    }
-
-    private function idInduk(array $induk, string $kode, int $n): int|string|null
-    {
-        return $induk[$this->kodeInduk($kode, $n)] ?? null;
-    }
-
-    /** Peta kode => id hanya untuk level yang punya turunan (provinsi s.d. kecamatan). */
-    private function petaKodeKeId(string $tabel, int $n): array
-    {
         return $n < 3 ? DB::table($tabel)->pluck('id', 'kode')->all() : [];
     }
 
-    /**
-     * Baris seed lama (kode di luar CSV) diindeks lewat "induk|nama" supaya bisa dicocokkan.
-     *
-     * @return array<string,object>
-     */
-    private function indeksSeedLama(string $tabel, ?string $fk, array $baris): array
+    /** Tulis $baru per batch supaya memori tetap kecil; kembalikan baris yang belum ditulis. */
+    private function simpan(string $tabel, array $baru, int $batas): array
     {
-        if (! $fk) {
+        if (count($baru) < $batas) {
+            return $baru;
+        }
+        DB::table($tabel)->insertOrIgnore($baru);
+
+        return [];
+    }
+
+    /** Id induk dari kode resmi: null untuk provinsi (tanpa induk), false bila induknya tidak ada (baris dilewati). */
+    private function idInduk(string $kode, int $n, array $induk): int|false|null
+    {
+        return isset(self::FK[$n]) ? ($induk[$this->kodeInduk($kode, $n)] ?? false) : null;
+    }
+
+    /** Baris seed lama (kode di luar CSV) per "induk|nama", untuk dicocokkan lewat nama. Provinsi: kosong. */
+    private function indeksSeedLama(string $tabel, ?string $kolomInduk, array $baris): array
+    {
+        if (! $kolomInduk) {
             return [];
         }
-
         $resmi = array_flip(array_column($baris, 0));
-        $namaIdx = [];
-        foreach (DB::table($tabel)->select('id', 'kode', 'nama', $fk)->cursor() as $r) {
-            if (! isset($resmi[$r->kode])) {
-                $namaIdx[$r->$fk.'|'.mb_strtolower($r->nama)] = $r;
+        $idx = [];
+        foreach (DB::table($tabel)->select('id', 'kode', 'nama', $kolomInduk)->cursor() as $lama) {
+            if (! isset($resmi[$lama->kode])) {
+                $idx[$lama->$kolomInduk.'|'.mb_strtolower($lama->nama)] = $lama;
             }
         }
 
-        return $namaIdx;
-    }
-
-    /** Seed lama berkode non-resmi: cocokkan lewat (induk, nama), ganti kodenya. */
-    private function gantiKodeSeedLama(string $tabel, array $namaIdx, int|string $parentId, string $nama, string $kode): bool
-    {
-        $lama = $namaIdx[$parentId.'|'.mb_strtolower($nama)] ?? null;
-        if (! $lama) {
-            return false;
-        }
-
-        DB::table($tabel)->where('id', $lama->id)->update(['kode' => $kode]);
-
-        return true;
+        return $idx;
     }
 
     /** Panjang kode resmi: provinsi 2, kab/kota 4, kecamatan 6, desa 10. */

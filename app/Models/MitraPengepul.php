@@ -132,6 +132,29 @@ class MitraPengepul extends Model
             ->filter()->keys()->implode(' · ') ?: 'Belum diatur';
     }
 
+    /** Harga beli per kg untuk satu jenis sampah; null tanpa jenis atau bila mitra tidak membeli jenis itu. */
+    public function hargaUntuk(?Category $jenis): ?int
+    {
+        return $jenis ? $this->harga->firstWhere('category_id', $jenis->id)?->harga_per_kg : null;
+    }
+
+    /** Data kartu pengepul di beranda; relasi harga perlu dimuat dengan kolom alias "jenis". */
+    public function kartu(): array
+    {
+        $kel = $this->kelurahan;
+        $hargaPertama = $this->harga->first();
+
+        return [
+            'id'      => $this->id,
+            'nama'    => $this->nama_usaha,
+            'harga'   => $hargaPertama?->harga_per_kg,
+            'jenis'   => $hargaPertama?->jenis,
+            'gambar'  => $this->gambar(),
+            'lokasi'  => $kel ? $kel->nama.', '.$kel->kecamatan->nama : null,
+            'layanan' => $this->layananLabel(),
+        ];
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
