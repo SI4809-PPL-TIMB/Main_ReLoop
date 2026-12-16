@@ -23,24 +23,27 @@ class MitraPengepulSeeder extends Seeder
     private const SEN_JUM = [1, 2, 3, 4, 5];
     private const SETIAP_HARI = [1, 2, 3, 4, 5, 6, 7];
 
+    private const KEC_BEJI = '3276010';
+    private const JAM_BUKA = '08:00';
+
     public const DATA = [
         [
             'email' => 'hijaulestari@reloop.test', 'pemilik' => 'Siti Aminah',
             'nama_usaha' => 'Bank Sampah Hijau Lestari', 'telepon' => '081311110001',
             'alamat' => 'Jl. Kukusan Raya No. 21', 'kelurahan' => '3276010004',
             'status' => MitraPengepul::TERVERIFIKASI, 'jemput' => true, 'antar' => true,
-            'area' => ['3276010', '3276030', '3276020'],
+            'area' => [self::KEC_BEJI, '3276030', '3276020'],
             'harga' => ['plastik' => 3500, 'kertas' => 2000, 'logam' => 8000, 'kaca' => 500],
-            'jam' => [[self::SEN_SAB, '08:00', '16:00']],
+            'jam' => [[self::SEN_SAB, self::JAM_BUKA, '16:00']],
         ],
         [
             'email' => 'daurjaya@reloop.test', 'pemilik' => 'Andi Wijaya',
             'nama_usaha' => 'CV Daur Jaya', 'telepon' => '081311110002',
             'alamat' => 'Jl. Nusantara Raya No. 88', 'kelurahan' => '3276030002',
             'status' => MitraPengepul::TERVERIFIKASI, 'jemput' => true, 'antar' => true,
-            'area' => ['3276030', '3276010'],
+            'area' => ['3276030', self::KEC_BEJI],
             'harga' => ['plastik' => 3800, 'kertas' => 2200, 'logam' => 9000, 'elektronik-bekas' => 15000],
-            'jam' => [[self::SEN_JUM, '08:00', '17:00'], [[6], '08:00', '12:00']],
+            'jam' => [[self::SEN_JUM, self::JAM_BUKA, '17:00'], [[6], self::JAM_BUKA, '12:00']],
         ],
         [
             'email' => 'berkah@reloop.test', 'pemilik' => 'Rudi Hartono',
@@ -67,9 +70,9 @@ class MitraPengepulSeeder extends Seeder
             'nama_usaha' => 'Bank Sampah Demo Beji', 'telepon' => '081200000003',
             'alamat' => 'Jl. Demo No. 1 (alamat contoh)', 'kelurahan' => '3276010001',
             'status' => MitraPengepul::MENUNGGU, 'jemput' => true, 'antar' => true,
-            'area' => ['3276010'],
+            'area' => [self::KEC_BEJI],
             'harga' => ['plastik' => 3400, 'kertas' => 1900, 'logam' => 7500],
-            'jam' => [[self::SEN_JUM, '08:00', '15:00']],
+            'jam' => [[self::SEN_JUM, self::JAM_BUKA, '15:00']],
         ],
         [
             'email' => 'cibinongbersih@reloop.test', 'pemilik' => 'Bambang Saputra',
@@ -78,7 +81,7 @@ class MitraPengepulSeeder extends Seeder
             'status' => MitraPengepul::MENUNGGU, 'jemput' => true, 'antar' => false,
             'area' => ['3201010'],
             'harga' => ['plastik' => 3300, 'logam' => 8500],
-            'jam' => [[self::SEN_SAB, '08:00', '14:00']],
+            'jam' => [[self::SEN_SAB, self::JAM_BUKA, '14:00']],
         ],
     ];
 

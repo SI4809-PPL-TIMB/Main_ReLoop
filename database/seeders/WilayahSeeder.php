@@ -47,9 +47,7 @@ class WilayahSeeder extends Seeder
             ['nama' => 'Karadenan',     'kode' => '3201010004'],
             ['nama' => 'Harapan Jaya',  'kode' => '3201010005'],
         ];
-        foreach ($kelCibinong as $kel) {
-            WilayahKelurahan::updateOrCreate(['kode' => $kel['kode']], array_merge($kel, ['kecamatan_id' => $kecCibinong->id]));
-        }
+        $this->simpanKelurahan($kecCibinong, $kelCibinong);
 
         $kecBogorTimur = WilayahKecamatan::updateOrCreate(['kode' => '3201020'], [
             'kabupaten_id' => $kabBogor->id,
@@ -61,9 +59,7 @@ class WilayahSeeder extends Seeder
             ['nama' => 'Baranangsiang', 'kode' => '3201020002'],
             ['nama' => 'Sindangsari',   'kode' => '3201020003'],
         ];
-        foreach ($kelBogorTimur as $kel) {
-            WilayahKelurahan::updateOrCreate(['kode' => $kel['kode']], array_merge($kel, ['kecamatan_id' => $kecBogorTimur->id]));
-        }
+        $this->simpanKelurahan($kecBogorTimur, $kelBogorTimur);
 
         $kecLeuwiliang = WilayahKecamatan::updateOrCreate(['kode' => '3201030'], [
             'kabupaten_id' => $kabBogor->id,
@@ -75,9 +71,7 @@ class WilayahSeeder extends Seeder
             ['nama' => 'Barengkok',     'kode' => '3201030002'],
             ['nama' => 'Karehkel',      'kode' => '3201030003'],
         ];
-        foreach ($kelLeuwiliang as $kel) {
-            WilayahKelurahan::updateOrCreate(['kode' => $kel['kode']], array_merge($kel, ['kecamatan_id' => $kecLeuwiliang->id]));
-        }
+        $this->simpanKelurahan($kecLeuwiliang, $kelLeuwiliang);
 
         // -------------------------
         // Kota Bogor
@@ -101,9 +95,7 @@ class WilayahSeeder extends Seeder
             ['nama' => 'Gudang',         'kode' => '3271010005'],
             ['nama' => 'Ciwaringin',     'kode' => '3271010006'],
         ];
-        foreach ($kelBogorTengah as $kel) {
-            WilayahKelurahan::updateOrCreate(['kode' => $kel['kode']], array_merge($kel, ['kecamatan_id' => $kecBogorTengah->id]));
-        }
+        $this->simpanKelurahan($kecBogorTengah, $kelBogorTengah);
 
         $kecBogorSelatan = WilayahKecamatan::updateOrCreate(['kode' => '3271020'], [
             'kabupaten_id' => $kotaBogor->id,
@@ -117,9 +109,7 @@ class WilayahSeeder extends Seeder
             ['nama' => 'Bondongan',      'kode' => '3271020004'],
             ['nama' => 'Muarasari',      'kode' => '3271020005'],
         ];
-        foreach ($kelBogorSelatan as $kel) {
-            WilayahKelurahan::updateOrCreate(['kode' => $kel['kode']], array_merge($kel, ['kecamatan_id' => $kecBogorSelatan->id]));
-        }
+        $this->simpanKelurahan($kecBogorSelatan, $kelBogorSelatan);
 
         $kecBogorUtara = WilayahKecamatan::updateOrCreate(['kode' => '3271030'], [
             'kabupaten_id' => $kotaBogor->id,
@@ -132,9 +122,7 @@ class WilayahSeeder extends Seeder
             ['nama' => 'Kedung Halang',  'kode' => '3271030003'],
             ['nama' => 'Tegal Gundil',   'kode' => '3271030004'],
         ];
-        foreach ($kelBogorUtara as $kel) {
-            WilayahKelurahan::updateOrCreate(['kode' => $kel['kode']], array_merge($kel, ['kecamatan_id' => $kecBogorUtara->id]));
-        }
+        $this->simpanKelurahan($kecBogorUtara, $kelBogorUtara);
 
         // -------------------------
         // Kota Depok
@@ -158,9 +146,7 @@ class WilayahSeeder extends Seeder
             ['nama' => 'Tanah Baru',     'kode' => '3276010005'],
             ['nama' => 'Kemiri Muka',    'kode' => '3276010006'],
         ];
-        foreach ($kelBeji as $kel) {
-            WilayahKelurahan::updateOrCreate(['kode' => $kel['kode']], array_merge($kel, ['kecamatan_id' => $kecBeji->id]));
-        }
+        $this->simpanKelurahan($kecBeji, $kelBeji);
 
         $kecSukmajaya = WilayahKecamatan::updateOrCreate(['kode' => '3276020'], [
             'kabupaten_id' => $kotaDepok->id,
@@ -175,9 +161,7 @@ class WilayahSeeder extends Seeder
             ['nama' => 'Bakti Jaya',     'kode' => '3276020005'],
             ['nama' => 'Cisalak',        'kode' => '3276020006'],
         ];
-        foreach ($kelSukmajaya as $kel) {
-            WilayahKelurahan::updateOrCreate(['kode' => $kel['kode']], array_merge($kel, ['kecamatan_id' => $kecSukmajaya->id]));
-        }
+        $this->simpanKelurahan($kecSukmajaya, $kelSukmajaya);
 
         $kecDepokJaya = WilayahKecamatan::updateOrCreate(['kode' => '3276030'], [
             'kabupaten_id' => $kotaDepok->id,
@@ -192,8 +176,13 @@ class WilayahSeeder extends Seeder
             ['nama' => 'Rangkapan Jaya', 'kode' => '3276030005'],
             ['nama' => 'Rangkapan Jaya Baru', 'kode' => '3276030006'],
         ];
-        foreach ($kelDepokJaya as $kel) {
-            WilayahKelurahan::updateOrCreate(['kode' => $kel['kode']], array_merge($kel, ['kecamatan_id' => $kecDepokJaya->id]));
+        $this->simpanKelurahan($kecDepokJaya, $kelDepokJaya);
+    }
+
+    private function simpanKelurahan(WilayahKecamatan $kecamatan, array $daftar): void
+    {
+        foreach ($daftar as $kel) {
+            WilayahKelurahan::updateOrCreate(['kode' => $kel['kode']], array_merge($kel, ['kecamatan_id' => $kecamatan->id]));
         }
     }
 }
