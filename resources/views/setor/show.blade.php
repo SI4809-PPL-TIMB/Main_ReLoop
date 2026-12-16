@@ -212,7 +212,9 @@
                 @if ($hasImg)
                     <img src="{{ asset('assets/illust/categories/'.$slug.'.png') }}" class="size-11 shrink-0 rounded-lg bg-slate-50 p-1 object-contain" width="44" height="44" alt="">
                 @else
-                    <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-loop-soft text-lg">♻️</span>
+                    <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-loop-soft text-loop-dark">
+                        <x-category-icon :name="$cat?->icon ?? 'recycle'" class="size-5" />
+                    </span>
                 @endif
                 <div class="min-w-0 flex-1">
                     <p class="text-base font-bold">{{ $cat?->name ?? 'Daur Ulang' }}</p>

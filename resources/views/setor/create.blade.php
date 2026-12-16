@@ -27,7 +27,9 @@
         @if ($gambar)
             <img src="{{ asset('assets/illust/collectors/'.$gambar.'.png') }}" class="size-12 shrink-0 rounded-xl border border-slate-200 bg-white p-1 object-contain" width="48" height="48" alt="">
         @else
-            <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-loop-soft text-loop-dark font-bold text-lg border border-slate-200">♻️</span>
+            <span class="grid size-12 shrink-0 place-items-center rounded-xl border border-slate-200 bg-loop-soft text-loop-dark">
+                <x-category-icon name="recycle" class="size-6" />
+            </span>
         @endif
         <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5">
@@ -80,9 +82,11 @@
                             <span class="flex items-center justify-between">
                                 <span class="text-sm font-bold truncate">{{ $cat?->name ?? 'Daur Ulang' }}</span>
                                 @if ($hasImg)
-                                    <img src="{{ asset('assets/illust/categories/'.$slug.'.png') }}" class="size-7 object-contain" alt="">
+                                    <img src="{{ asset('assets/illust/categories/'.$slug.'.png') }}" class="size-8 object-contain" alt="">
                                 @else
-                                    <span class="grid size-7 place-items-center rounded-lg bg-loop-soft text-xs">♻️</span>
+                                    <span class="grid size-8 place-items-center rounded-lg bg-loop-soft text-loop-dark">
+                                        <x-category-icon :name="$cat?->icon ?? 'recycle'" class="size-4" />
+                                    </span>
                                 @endif
                             </span>
                             <span class="text-xs text-slate-500">Sampah terpilah</span>

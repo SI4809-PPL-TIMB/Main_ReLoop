@@ -66,11 +66,17 @@
             <legend class="text-lg font-bold">Layanan</legend>
             <p class="-mt-1 text-sm text-slate-500">Cara pengguna menyetor sampah ke kamu.</p>
             @foreach ([
-                'layanan_jemput' => ['Jemput', 'Kamu datang ke alamat pengguna di area layananmu.'],
-                'layanan_antar'  => ['Antar Sendiri', 'Pengguna mengantar sampah ke lapakmu.'],
-            ] as $nama => [$judul, $ket])
-                <label class="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-slate-200 px-4 py-3 has-[:checked]:border-ink">
-                    <span><span class="block text-sm font-semibold">{{ $judul }}</span><span class="block text-xs text-slate-500">{{ $ket }}</span></span>
+                'layanan_jemput' => ['Jemput', 'Kamu datang ke alamat pengguna di area layananmu.', 'kirim-delivery.png'],
+                'layanan_antar'  => ['Antar Sendiri', 'Pengguna mengantar sampah ke lapakmu.', 'ambil-penjual.png'],
+            ] as $nama => [$judul, $ket, $ikon])
+                <label class="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-slate-200 py-3 pl-3 pr-4 transition has-[:checked]:border-loop-dark/50 has-[:checked]:bg-loop-soft/60">
+                    <span class="flex min-w-0 items-center gap-3">
+                        <img src="{{ asset('assets/illust/checkout/'.$ikon) }}" alt="" width="44" height="44" class="size-11 shrink-0 object-contain">
+                        <span class="min-w-0">
+                            <span class="block text-sm font-semibold">{{ $judul }}</span>
+                            <span class="block text-xs text-slate-500">{{ $ket }}</span>
+                        </span>
+                    </span>
                     <input type="checkbox" name="{{ $nama }}" value="1" @checked($layanan($nama)) class="peer sr-only">
                     <span class="relative h-6 w-11 shrink-0 rounded-full bg-slate-300 transition peer-checked:bg-ink after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5"></span>
                 </label>
@@ -80,21 +86,34 @@
 
         {{-- Area layanan --}}
         <fieldset class="space-y-3 border-t border-slate-100 pt-6">
-            <legend class="text-lg font-bold">Area layanan</legend>
-            <p class="-mt-1 text-sm text-slate-500">Kecamatan yang kamu layani. Pengguna di sini akan melihatmu.</p>
-            @foreach ($kecamatan as $kabupaten => $daftar)
-                <div>
-                    <p class="text-xs font-medium text-slate-500">{{ $kabupaten }}</p>
-                    <div class="mt-2 flex flex-wrap gap-2">
-                        @foreach ($daftar as $kec)
-                            <label class="cursor-pointer">
-                                <input type="checkbox" name="area[]" value="{{ $kec->id }}" @checked(in_array($kec->id, $areaDipilih, true)) class="peer sr-only">
-                                <span class="inline-block rounded-full border border-slate-200 px-4 py-2 text-sm font-medium peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-loop">{{ $kec->nama }}</span>
-                            </label>
-                        @endforeach
-                    </div>
+            <div class="flex items-baseline justify-between gap-2">
+                <legend class="text-lg font-bold">Area layanan</legend>
+                <span id="area-count" class="rounded-full bg-loop-soft px-2.5 py-0.5 text-xs font-semibold text-loop-dark">{{ count($areaDipilih) }} dipilih</span>
+            </div>
+            <p class="-mt-1 text-sm text-slate-500">Kecamatan di kota/kabupaten lapakmu yang kamu layani.</p>
+            @if ($kecamatan->isEmpty())
+                <p class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-500">Lokasi lapak belum diatur admin. Hubungi admin untuk melengkapi kelurahan lapak agar daftar kecamatan muncul.</p>
+            @else
+                <label class="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm focus-within:border-ink">
+                    <svg class="size-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="search" id="cari-area" placeholder="Cari kecamatan…" class="w-full bg-transparent text-sm outline-none">
+                </label>
+                <div id="daftar-area" class="max-h-56 space-y-4 overflow-y-auto rounded-2xl border border-slate-200 p-3">
+                    @foreach ($kecamatan as $kabupaten => $daftar)
+                        <div data-area-group>
+                            <p class="text-xs font-medium text-slate-500">{{ $kabupaten }}</p>
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                @foreach ($daftar as $kec)
+                                    <label class="cursor-pointer" data-area-item="{{ mb_strtolower($kec->nama) }}">
+                                        <input type="checkbox" name="area[]" value="{{ $kec->id }}" @checked(in_array($kec->id, $areaDipilih, true)) class="peer sr-only">
+                                        <span class="inline-block rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-loop">{{ $kec->nama }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
-            @endforeach
+            @endif
             {!! $err('area') !!}{!! $err('area.*') !!}
         </fieldset>
 
@@ -104,8 +123,13 @@
             <p class="-mt-1 text-sm text-slate-500">Kosongkan jenis sampah yang tidak kamu terima.</p>
             <div class="divide-y divide-slate-100 rounded-2xl border border-slate-200">
                 @foreach ($sampah as $k)
+                    @php($punyaGbr = $k->slug && file_exists(public_path('assets/illust/categories/'.$k->slug.'.png')))
                     <label class="flex items-center gap-3 px-4 py-3">
-                        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-loop-soft text-loop-dark"><x-category-icon :name="$k->icon" class="size-4" /></span>
+                        @if ($punyaGbr)
+                            <img src="{{ asset('assets/illust/categories/'.$k->slug.'.png') }}" alt="" width="36" height="36" class="size-9 shrink-0 rounded-xl bg-slate-50 p-1 object-contain">
+                        @else
+                            <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-loop-soft text-loop-dark"><x-category-icon :name="$k->icon" class="size-4" /></span>
+                        @endif
                         <span class="min-w-0 flex-1 text-sm font-semibold">{{ $k->name }}</span>
                         <span class="flex w-36 items-center rounded-xl border border-slate-200 px-3 focus-within:border-ink @error('harga.'.$k->id) border-red-500 @enderror">
                             <span class="text-xs font-semibold text-slate-400">Rp</span>
@@ -160,6 +184,27 @@
                 cek.addEventListener('change', () =>
                     baris.querySelectorAll('input[type="time"]').forEach((jam) => { jam.disabled = !cek.checked; }));
             });
+
+            // Filter pencarian kecamatan & hitung jumlah area terpilih.
+            const cariArea = document.getElementById('cari-area');
+            const daftarArea = document.getElementById('daftar-area');
+            const areaCount = document.getElementById('area-count');
+            if (daftarArea && areaCount) {
+                const updateCount = () => {
+                    const n = daftarArea.querySelectorAll('input[name="area[]"]:checked').length;
+                    areaCount.textContent = `${n} dipilih`;
+                };
+                daftarArea.addEventListener('change', updateCount);
+                cariArea?.addEventListener('input', () => {
+                    const q = cariArea.value.trim().toLowerCase();
+                    daftarArea.querySelectorAll('[data-area-item]').forEach((item) => {
+                        item.hidden = q !== '' && !item.dataset.areaItem.includes(q);
+                    });
+                    daftarArea.querySelectorAll('[data-area-group]').forEach((grp) => {
+                        grp.hidden = [...grp.querySelectorAll('[data-area-item]')].every((el) => el.hidden);
+                    });
+                });
+            }
         </script>
     @endpush
 @endcomponent

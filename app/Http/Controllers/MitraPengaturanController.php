@@ -19,14 +19,26 @@ class MitraPengaturanController extends Controller
         $mitra = $this->mitra($request)->load(['area', 'harga', 'jam', 'kelurahan.kecamatan']);
 
         // Hanya kecamatan di kota/kabupaten lapak (plus yang sudah dipilih): data wilayah lengkap berisi ribuan kecamatan.
+        // Jika kabupaten lapak belum diatur, batasi ke area yang sudah dipilih saja agar tidak memuat seluruh Indonesia.
         $kabupatenId = $mitra->kelurahan?->kecamatan?->kabupaten_id;
         $dipilih = array_map('intval', (array) $request->old('area', $mitra->area->pluck('id')->all()));
 
+        $kecamatan = ($kabupatenId || ! empty($dipilih))
+            ? WilayahKecamatan::with('kabupaten')
+                ->where(function ($q) use ($kabupatenId, $dipilih) {
+                    if ($kabupatenId) {
+                        $q->where('kabupaten_id', $kabupatenId);
+                    }
+                    if (! empty($dipilih)) {
+                        $kabupatenId ? $q->orWhereIn('id', $dipilih) : $q->whereIn('id', $dipilih);
+                    }
+                })
+                ->orderBy('kabupaten_id')->orderBy('nama')->get()->groupBy('kabupaten.nama')
+            : collect();
+
         return view('mitra.pengaturan', [
             'mitra'     => $mitra,
-            'kecamatan' => WilayahKecamatan::with('kabupaten')
-                ->when($kabupatenId, fn ($q) => $q->where(fn ($q) => $q->where('kabupaten_id', $kabupatenId)->orWhereIn('id', $dipilih)))
-                ->orderBy('kabupaten_id')->orderBy('nama')->get()->groupBy('kabupaten.nama'),
+            'kecamatan' => $kecamatan,
             'sampah'    => Category::forSelect(Category::TYPE_DAUR_ULANG),
             'harga'     => $mitra->harga->pluck('harga_per_kg', 'category_id'),
             'jam'       => $mitra->jam->keyBy('hari'),
