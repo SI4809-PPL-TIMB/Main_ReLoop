@@ -83,16 +83,11 @@ class DailyStreak
         $today = CarbonImmutable::now(self::TIMEZONE)->startOfDay();
         $days = DB::table('streak_days')->where('user_id', $user->id)
             ->where('activity_date', '<=', $today->toDateString())->orderBy('activity_date')->pluck('activity_date');
-        $run = 0;
-        $best = 0;
+        $run = $best = 0;
         $previous = null;
         foreach ($days as $day) {
             $date = CarbonImmutable::parse($day, self::TIMEZONE);
-            if ($previous && $previous->addDay()->isSameDay($date)) {
-                $run++;
-            } else {
-                $run = 1;
-            }
+            $run = $previous && $previous->addDay()->isSameDay($date) ? $run + 1 : 1;
             $best = max($best, $run);
             $previous = $date;
         }
@@ -108,10 +103,7 @@ class DailyStreak
         if ($profileLast && (! $latest || $profileLast > $latest)) {
             $latest = $profileLast;
         }
-        $streak = 0;
-        if ($latest && $latest >= $today->subDay()->toDateString() && $latest <= $today->toDateString()) {
-            $streak = $run;
-        }
+        $streak = $latest && $latest >= $today->subDay()->toDateString() && $latest <= $today->toDateString() ? $run : 0;
         $goal = (int) $this->rules()->days_per_level;
         $level = intdiv($days->count(), $goal) + 1;
         $progress = $days->count() % $goal;
