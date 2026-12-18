@@ -4,11 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Listing;
-use App\Models\WilayahKabupaten;
-use App\Models\WilayahKecamatan;
+use App\Models\Profile;
 use App\Models\WilayahKelurahan;
-use App\Models\WilayahProvinsi;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class CariController extends Controller
@@ -21,105 +21,76 @@ class CariController extends Controller
 
     public function index(Request $request): View
     {
-        $keyword = trim((string) $request->query('q', ''));
-        $kategori = $request->query('kategori') ?? $request->query('category_id');
-        $minHarga = $request->query('min_harga') ?? $request->query('min_price');
-        $maxHarga = $request->query('max_harga') ?? $request->query('max_price');
-
-        $provinsi = $request->query('provinsi_id') ?? $request->query('provinsi');
-        $kabupaten = $request->query('kabupaten_id') ?? $request->query('kabupaten');
-        $kecamatan = $request->query('kecamatan_id') ?? $request->query('kecamatan');
-        $kelurahan = $request->query('kelurahan_id') ?? $request->query('kelurahan') ?? $request->query('desa');
-
-        $urut = $request->query('urut', 'dekat');
-        $kondisiFilter = $request->query('kondisi');
-
+        $filter = $this->ekstrakFilter($request);
         $profile = $request->user()?->profile;
 
-        $query = Listing::cari($keyword)
-            ->kategori($kategori)
-            ->harga($minHarga, $maxHarga)
-            ->wilayah($provinsi, $kabupaten, $kecamatan, $kelurahan);
-
-        $this->terapkanKondisi($query, $kondisiFilter);
-        $this->terapkanUrutan($query, $urut, $profile);
-
-        $barang = $query
-            // Hanya relasi yang dipakai kartu hasil (rating penjual, nama kelurahan, foto utama).
+        $barang = $this->bangunQueryBarang($filter, $profile)
             ->with('user.profile', 'kelurahan', 'primaryPhoto')
             ->paginate(12)
             ->withQueryString();
 
-        $daftarKategori = Category::forSelect(Category::TYPE_BEKAS);
-
-        $kategoriTerpilih = $this->cariKategoriTerpilih($daftarKategori, $kategori);
-
-        // Resolusi info label wilayah terpilih
-        $wilayahTerpilih = $this->resolusiWilayahTerpilih($kelurahan);
-
-        // Nama daerah untuk teks "X barang di sekitar [nama daerah]"
-        $namaDaerah = $wilayahTerpilih['nama'] ?? $profile?->kelurahan?->nama ?? 'lokasimu';
-
-        // Breadcrumb HTML sesuai mockup (Jawa Barat › Kab. Bogor › Ciomas › Sukamaju)
-        $breadcrumbHtml = $this->bangunBreadcrumbHtml($wilayahTerpilih, $profile);
-
-        // Rekomendasi wilayah untuk dialog cari lokasi
-        // Satu query join (bukan 4 query eager load) untuk 10 rekomendasi wilayah.
-        $daftarKelurahanRekomendasi = WilayahKelurahan::query()
-            ->join('wilayah_kecamatan as kec', 'kec.id', '=', 'wilayah_kelurahan.kecamatan_id')
-            ->join('wilayah_kabupaten as kab', 'kab.id', '=', 'kec.kabupaten_id')
-            ->join('wilayah_provinsi as prov', 'prov.id', '=', 'kab.provinsi_id')
-            ->orderBy('wilayah_kelurahan.id')
-            ->limit(10)
-            ->get(['wilayah_kelurahan.*', 'kec.nama as kec_nama', 'kab.nama as kab_nama', 'prov.nama as prov_nama'])
-            ->map(function ($k) {
-                $k->breadcrumb_pipe = $k->prov_nama.'|'.$k->kab_nama.'|'.$k->kec_nama.'|'.$k->nama;
-                return $k;
-            });
-
-        // Hitung badge jumlah filter aktif untuk tombol filter di header
-        $jumlahFilterAktif = count(array_filter([
-            $minHarga !== null || $maxHarga !== null,
-            ! empty($kondisiFilter) && count((array) $kondisiFilter) < 3,
-            ! empty($kategori),
-            ! empty($provinsi) || ! empty($kabupaten) || ! empty($kecamatan) || ! empty($kelurahan),
-        ]));
-
-        return view('cari', [
-            'keyword'                    => $keyword,
-            'kategori'                   => $kategori,
-            'kategoriTerpilih'           => $kategoriTerpilih,
-            'minHarga'                   => Listing::bersihkanNominal($minHarga),
-            'maxHarga'                   => Listing::bersihkanNominal($maxHarga),
-            'provinsi'                   => $provinsi,
-            'kabupaten'                  => $kabupaten,
-            'kecamatan'                  => $kecamatan,
-            'kelurahan'                  => $kelurahan,
-            'wilayahTerpilih'            => $wilayahTerpilih,
-            'namaDaerah'                 => $namaDaerah,
-            'breadcrumbHtml'             => $breadcrumbHtml,
-            'urut'                       => $urut,
-            'kondisiFilter'              => (array) ($kondisiFilter ?? ['seperti_baru', 'baik']),
-            'jumlahFilterAktif'          => $jumlahFilterAktif,
-            'daftarKelurahanRekomendasi' => $daftarKelurahanRekomendasi,
-            'daftarKategori'             => $daftarKategori,
-            'barang'                     => $barang,
-            'kondisi'                    => self::KONDISI,
-            'lokasi'                     => $profile?->kelurahan?->nama,
-        ]);
+        return view('cari', $this->siapkanDataView($filter, $profile, $barang));
     }
 
-    private function terapkanKondisi($query, $kondisiFilter): void
+    private function ekstrakFilter(Request $request): array
+    {
+        return [
+            'keyword'   => trim((string) $request->query('q', '')),
+            'kategori'  => $this->queryPertama($request, ['kategori', 'category_id']),
+            'min_harga' => $this->queryPertama($request, ['min_harga', 'min_price']),
+            'max_harga' => $this->queryPertama($request, ['max_harga', 'max_price']),
+            'urut'      => (string) $request->query('urut', 'dekat'),
+            'kondisi'   => $request->query('kondisi'),
+            'wilayah'   => $this->ekstrakFilterWilayah($request),
+        ];
+    }
+
+    private function ekstrakFilterWilayah(Request $request): array
+    {
+        return [
+            'provinsi'  => $this->queryPertama($request, ['provinsi_id', 'provinsi']),
+            'kabupaten' => $this->queryPertama($request, ['kabupaten_id', 'kabupaten']),
+            'kecamatan' => $this->queryPertama($request, ['kecamatan_id', 'kecamatan']),
+            'kelurahan' => $this->queryPertama($request, ['kelurahan_id', 'kelurahan', 'desa']),
+        ];
+    }
+
+    private function queryPertama(Request $request, array $daftarKunci): mixed
+    {
+        foreach ($daftarKunci as $kunci) {
+            $nilai = $request->query($kunci);
+            if ($nilai !== null) {
+                return $nilai;
+            }
+        }
+
+        return null;
+    }
+
+    private function bangunQueryBarang(array $filter, ?Profile $profile): Builder
+    {
+        $query = Listing::cari($filter['keyword'])
+            ->kategori($filter['kategori'])
+            ->harga($filter['min_harga'], $filter['max_harga'])
+            ->wilayah($filter['wilayah']);
+
+        $this->terapkanFilterKondisi($query, $filter['kondisi']);
+        $this->terapkanUrutan($query, $filter['urut'], $profile);
+
+        return $query;
+    }
+
+    private function terapkanFilterKondisi(Builder $query, mixed $kondisiFilter): void
     {
         if (empty($kondisiFilter)) {
             return;
         }
 
-        $kondisiArr = is_array($kondisiFilter) ? $kondisiFilter : explode(',', (string) $kondisiFilter);
-        $query->whereIn('listings.condition', $kondisiArr);
+        $daftarKondisi = is_array($kondisiFilter) ? $kondisiFilter : explode(',', (string) $kondisiFilter);
+        $query->whereIn('listings.condition', $daftarKondisi);
     }
 
-    private function terapkanUrutan($query, string $urut, $profile): void
+    private function terapkanUrutan(Builder $query, string $urut, ?Profile $profile): void
     {
         match ($urut) {
             'baru'  => $query->orderByDesc('listings.published_at')->orderByDesc('listings.id'),
@@ -129,82 +100,109 @@ class CariController extends Controller
         };
     }
 
-    private function cariKategoriTerpilih($daftarKategori, $kategori)
+    private function siapkanDataView(array $filter, ?Profile $profile, mixed $barang): array
+    {
+        $daftarKategori = Category::forSelect(Category::TYPE_BEKAS);
+
+        return array_merge(
+            $this->siapkanDataWilayahView($filter['wilayah'], $profile),
+            [
+                'keyword'           => $filter['keyword'],
+                'kategori'          => $filter['kategori'],
+                'kategoriTerpilih'  => $this->cariKategoriTerpilih($daftarKategori, $filter['kategori']),
+                'minHarga'          => Listing::bersihkanNominal($filter['min_harga']),
+                'maxHarga'          => Listing::bersihkanNominal($filter['max_harga']),
+                'urut'              => $filter['urut'],
+                'kondisiFilter'     => (array) ($filter['kondisi'] ?? ['seperti_baru', 'baik']),
+                'jumlahFilterAktif' => $this->hitungFilterAktif($filter),
+                'daftarKategori'    => $daftarKategori,
+                'barang'            => $barang,
+                'kondisi'           => self::KONDISI,
+            ]
+        );
+    }
+
+    private function siapkanDataWilayahView(array $wilayah, ?Profile $profile): array
+    {
+        $wilayahTerpilih = $this->resolusiWilayahTerpilih($wilayah['kelurahan']);
+        $namaKelurahanProfil = $profile?->kelurahan?->nama;
+
+        return [
+            'provinsi'                   => $wilayah['provinsi'],
+            'kabupaten'                  => $wilayah['kabupaten'],
+            'kecamatan'                  => $wilayah['kecamatan'],
+            'kelurahan'                  => $wilayah['kelurahan'],
+            'wilayahTerpilih'            => $wilayahTerpilih,
+            'namaDaerah'                 => $wilayahTerpilih['nama'] ?? $namaKelurahanProfil ?? 'lokasimu',
+            'breadcrumbHtml'             => $this->bangunBreadcrumbHtml($wilayahTerpilih, $profile),
+            'daftarKelurahanRekomendasi' => WilayahKelurahan::rekomendasiDenganBreadcrumb(10),
+            'lokasi'                     => $namaKelurahanProfil,
+        ];
+    }
+
+    private function cariKategoriTerpilih(Collection $daftarKategori, mixed $kategori): ?Category
     {
         if (empty($kategori)) {
             return null;
         }
 
         return $daftarKategori->first(
-            fn ($c) => (string) $c->id === (string) $kategori || $c->slug === (string) $kategori
+            fn (Category $item) => (string) $item->id === (string) $kategori || $item->slug === (string) $kategori
         );
     }
 
-    private function resolusiWilayahTerpilih($kelurahan): ?array
+    private function resolusiWilayahTerpilih(mixed $kelurahan): ?array
     {
         if (empty($kelurahan)) {
             return null;
         }
 
-        $dengan = WilayahKelurahan::with('kecamatan.kabupaten.provinsi');
-        $kelObj = is_numeric($kelurahan)
-            ? $dengan->find($kelurahan)
-            : $dengan->where('nama', 'like', '%'.$kelurahan.'%')->first();
-
-        if (! $kelObj) {
-            return null;
-        }
-
-        $kab = $kelObj->kecamatan?->kabupaten;
-
-        return [
-            'level'      => 'kelurahan',
-            'nama'       => $kelObj->nama,
-            'induk'      => $kab?->nama,
-            'label'      => 'Desa/Kel: '.$kelObj->nama,
-            'breadcrumb' => $kelObj->breadcrumb(),
-            'pipe'       => ($kab?->provinsi?->nama ?? '').'|'.($kab?->nama ?? '').'|'.($kelObj->kecamatan?->nama ?? '').'|'.$kelObj->nama,
-        ];
+        return WilayahKelurahan::cariDenganHierarki($kelurahan)?->ringkasanFilter();
     }
 
-    private function bangunBreadcrumbHtml(?array $wilayahTerpilih, $profile): string
+    private function hitungFilterAktif(array $filter): int
     {
-        if ($wilayahTerpilih && ! empty($wilayahTerpilih['pipe'])) {
-            $parts = explode('|', $wilayahTerpilih['pipe']);
-            $lastIndex = count($parts) - 1;
-            $html = '';
-            foreach ($parts as $idx => $p) {
-                if ($idx === $lastIndex) {
-                    $html .= '<b class="font-semibold text-ink">'.e($p).'</b>';
-                } else {
-                    $html .= e($p).' <span>›</span> ';
-                }
-            }
-            return $html;
+        $indikator = [
+            $filter['min_harga'] !== null || $filter['max_harga'] !== null,
+            ! empty($filter['kondisi']) && count((array) $filter['kondisi']) < 3,
+            ! empty($filter['kategori']),
+            count(array_filter($filter['wilayah'])) > 0,
+        ];
+
+        return count(array_filter($indikator));
+    }
+
+    private function bangunBreadcrumbHtml(?array $wilayahTerpilih, ?Profile $profile): string
+    {
+        $bagian = $this->ambilBagianBreadcrumb($wilayahTerpilih, $profile);
+
+        if (empty($bagian)) {
+            return 'Indonesia <span>›</span> <b class="font-semibold text-ink">Pilih Lokasi</b>';
         }
 
-        $kel = $profile?->kelurahan;
-        if ($kel) {
-            $prov = $kel->kecamatan?->kabupaten?->provinsi?->nama ?? '';
-            $kab  = $kel->kecamatan?->kabupaten?->nama ?? '';
-            $kec  = $kel->kecamatan?->nama ?? '';
-            $desa = $kel->nama;
+        return $this->formatBreadcrumbBagian($bagian);
+    }
 
-            $parts = array_filter([$prov, $kab, $kec, $desa]);
-            $lastIndex = count($parts) - 1;
-            $html = '';
-            $i = 0;
-            foreach ($parts as $p) {
-                if ($i === $lastIndex) {
-                    $html .= '<b class="font-semibold text-ink">'.e($p).'</b>';
-                } else {
-                    $html .= e($p).' <span>›</span> ';
-                }
-                $i++;
-            }
-            return $html;
+    private function ambilBagianBreadcrumb(?array $wilayahTerpilih, ?Profile $profile): array
+    {
+        if (! empty($wilayahTerpilih['pipe'])) {
+            return explode('|', $wilayahTerpilih['pipe']);
         }
 
-        return 'Indonesia <span>›</span> <b class="font-semibold text-ink">Pilih Lokasi</b>';
+        return $profile?->kelurahan?->hierarkiNama() ?? [];
+    }
+
+    private function formatBreadcrumbBagian(array $bagian): string
+    {
+        $indeksTerakhir = count($bagian) - 1;
+        $potongan = [];
+
+        foreach (array_values($bagian) as $indeks => $nama) {
+            $potongan[] = $indeks === $indeksTerakhir
+                ? '<b class="font-semibold text-ink">' . e($nama) . '</b>'
+                : e($nama);
+        }
+
+        return implode(' <span>›</span> ', $potongan);
     }
 }

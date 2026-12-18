@@ -5,6 +5,8 @@ namespace App\Livewire;
 use App\Models\MitraPengepul;
 use App\Models\OrderSetor;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -13,6 +15,9 @@ use Livewire\Component;
  */
 class DashboardPengepul extends Component
 {
+    private const RELASI_ORDER = ['user.profile.kelurahan.kecamatan', 'category'];
+    private const STATUS_DIPROSES = [OrderSetor::STATUS_DITERIMA, OrderSetor::STATUS_DITIMBANG];
+
     public MitraPengepul $mitra;
 
     public string $status = 'semua';
@@ -21,14 +26,14 @@ class DashboardPengepul extends Component
 
     public string $cari = '';
 
-    public function mount(MitraPengepul $mitra, ?string $status = null, ?string $metode = null, ?string $cari = null): void
+    public function mount(MitraPengepul $mitra): void
     {
         abort_unless((int) $mitra->user_id === (int) Auth::id(), 403, 'Anda tidak memiliki akses ke dashboard mitra ini.');
 
         $this->mitra = $mitra->loadMissing('kelurahan.kecamatan');
-        $this->status = ($status && (array_key_exists($status, OrderSetor::STATUS) || $status === 'diproses')) ? $status : 'semua';
-        $this->metode = ($metode && array_key_exists($metode, OrderSetor::METODE)) ? $metode : 'semua';
-        $this->cari = trim((string) $cari);
+        $this->pilihStatus($this->status);
+        $this->pilihMetode($this->metode);
+        $this->cari = trim($this->cari);
     }
 
     public function pilihStatus(string $status): void
@@ -52,42 +57,84 @@ class DashboardPengepul extends Component
 
     public function render(): View
     {
-        $base = OrderSetor::query()->milikMitra($this->mitra);
+        return view('livewire.dashboard-pengepul', [
+            'orders'    => $this->ambilDaftarOrder(),
+            'ringkasan' => $this->hitungRingkasan(),
+        ]);
+    }
 
-        $ringkasan = [
-            'semua'      => (clone $base)->count(),
-            'menunggu'   => (clone $base)->where('status', OrderSetor::STATUS_MENUNGGU)->count(),
-            'diterima'   => (clone $base)->where('status', OrderSetor::STATUS_DITERIMA)->count(),
-            'ditimbang'  => (clone $base)->where('status', OrderSetor::STATUS_DITIMBANG)->count(),
-            'diproses'   => (clone $base)->whereIn('status', [OrderSetor::STATUS_DITERIMA, OrderSetor::STATUS_DITIMBANG])->count(),
-            'selesai'    => (clone $base)->where('status', OrderSetor::STATUS_SELESAI)->count(),
-            'ditolak'    => (clone $base)->where('status', OrderSetor::STATUS_DITOLAK)->count(),
-            'kg_selesai' => (float) (clone $base)->where('status', OrderSetor::STATUS_SELESAI)->sum('berat_aktual'),
-        ];
-
-        $term = trim($this->cari);
-
-        $orders = OrderSetor::query()
+    private function hitungRingkasan(): array
+    {
+        $jumlahPerStatus = OrderSetor::query()
             ->milikMitra($this->mitra)
-            ->with(['user.profile.kelurahan.kecamatan', 'category'])
-            ->when($this->status === 'diproses', fn ($q) => $q->whereIn('status', [OrderSetor::STATUS_DITERIMA, OrderSetor::STATUS_DITIMBANG]))
-            ->when($this->status !== 'semua' && $this->status !== 'diproses' && array_key_exists($this->status, OrderSetor::STATUS), fn ($q) => $q->where('status', $this->status))
-            ->when($this->metode !== 'semua' && array_key_exists($this->metode, OrderSetor::METODE), fn ($q) => $q->where('metode', $this->metode))
-            ->when($term !== '', function ($q) use ($term) {
-                $like = '%' . $term . '%';
-                $q->where(function ($sub) use ($like) {
-                    $sub->where('order_number', 'like', $like)
-                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like))
-                        ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $like));
-                });
-            })
+            ->selectRaw('status, COUNT(*) as total, COALESCE(SUM(berat_aktual), 0) as total_berat')
+            ->groupBy('status')
+            ->get()
+            ->keyBy('status');
+
+        $jumlah = fn (string $kunci): int => (int) ($jumlahPerStatus->get($kunci)?->total ?? 0);
+        $diterima = $jumlah(OrderSetor::STATUS_DITERIMA);
+        $ditimbang = $jumlah(OrderSetor::STATUS_DITIMBANG);
+
+        return [
+            'semua'      => (int) $jumlahPerStatus->sum('total'),
+            'menunggu'   => $jumlah(OrderSetor::STATUS_MENUNGGU),
+            'diterima'   => $diterima,
+            'ditimbang'  => $ditimbang,
+            'diproses'   => $diterima + $ditimbang,
+            'selesai'    => $jumlah(OrderSetor::STATUS_SELESAI),
+            'ditolak'    => $jumlah(OrderSetor::STATUS_DITOLAK),
+            'kg_selesai' => (float) ($jumlahPerStatus->get(OrderSetor::STATUS_SELESAI)?->total_berat ?? 0),
+        ];
+    }
+
+    private function ambilDaftarOrder(): Collection
+    {
+        $query = OrderSetor::query()
+            ->milikMitra($this->mitra)
+            ->with(self::RELASI_ORDER);
+
+        $this->terapkanFilterStatus($query);
+        $this->terapkanFilterMetode($query);
+        $this->terapkanPencarian($query);
+
+        return $query
             ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [OrderSetor::STATUS_MENUNGGU])
             ->latest()
             ->get();
+    }
 
-        return view('livewire.dashboard-pengepul', [
-            'orders'    => $orders,
-            'ringkasan' => $ringkasan,
-        ]);
+    private function terapkanFilterStatus(Builder $query): void
+    {
+        if ($this->status === 'diproses') {
+            $query->whereIn('status', self::STATUS_DIPROSES);
+            return;
+        }
+
+        if ($this->status !== 'semua' && array_key_exists($this->status, OrderSetor::STATUS)) {
+            $query->where('status', $this->status);
+        }
+    }
+
+    private function terapkanFilterMetode(Builder $query): void
+    {
+        if ($this->metode !== 'semua' && array_key_exists($this->metode, OrderSetor::METODE)) {
+            $query->where('metode', $this->metode);
+        }
+    }
+
+    private function terapkanPencarian(Builder $query): void
+    {
+        $kata = trim($this->cari);
+        if ($kata === '') {
+            return;
+        }
+
+        $pola = '%' . $kata . '%';
+        $query->where(function (Builder $sub) use ($pola): void {
+            $sub->where('order_number', 'like', $pola)
+                ->orWhereHas('user', fn (Builder $u) => $u->where('name', 'like', $pola))
+                ->orWhereHas('category', fn (Builder $c) => $c->where('name', 'like', $pola));
+        });
     }
 }
