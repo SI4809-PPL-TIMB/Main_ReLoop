@@ -2,32 +2,11 @@
 
 namespace App\Http\Requests;
 
-use App\Models\OrderSetor;
-use Illuminate\Foundation\Http\FormRequest;
-
 /**
  * 9.2.2 · Validasi jadwal penjemputan order setor metode Jemput (PPLTIMB-189).
  */
-class JadwalPenjemputanRequest extends FormRequest
+class JadwalPenjemputanRequest extends MitraOrderSetorRequest
 {
-    public function authorize(): bool
-    {
-        $user = $this->user();
-        if (! $user || ! $user->isPengepul()) {
-            return false;
-        }
-
-        $orderNumber = $this->route('orderNumber');
-        if ($orderNumber) {
-            $order = OrderSetor::with('mitra')->where('order_number', $orderNumber)->first();
-            if ($order && ! $order->isMitra($user)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     public function rules(): array
     {
         return [
