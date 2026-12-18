@@ -6,10 +6,10 @@
     $grup = [
         'Jual beli' => [
             ['Barang saya', route('barang.index'), '<path d="m12 3 9 5-9 5-9-5z"/><path d="M3 8v9l9 5 9-5V8M12 13v9M7.5 5.5l9 5"/>'],
-            ['Pesanan saya', '#', '<path d="M6 4h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>'],
+            ['Pesanan saya', route('aktivitas'), '<path d="M6 4h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>'],
         ],
         'Daur ulang' => [
-            ['Riwayat setoran', '#', '<path d="M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7"/><path d="M12 7v5l3 2"/>'],
+            ['Riwayat setoran', $user->isPengepul() ? route('aktivitas', ['tab' => 'riwayat']) : route('aktivitas', ['tab' => 'riwayat', 'f' => 'setor']), '<path d="M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7"/><path d="M12 7v5l3 2"/>'],
             $user->isPengepul()
                 ? ['Pengaturan mitra', route('mitra.pengaturan'), '<path d="M3 9 5 4h14l2 5M3 9h18v11H3zM9 20v-6h6v6"/>']
                 : ['Jadi pengepul mitra', '#', '<path d="M3 9 5 4h14l2 5M3 9h18v11H3zM9 20v-6h6v6"/>'],
@@ -22,10 +22,6 @@
             ['Syarat & privasi', '#', '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'],
         ],
     ];
-
-    if (! $user->isAdmin()) {
-        array_unshift($grup['Jual beli'], ['Streak harian', route('streak'), '<path d="M12 22c4.4 0 7-2.6 7-6.2 0-2.9-1.8-5.1-3.5-6.9.1 2.5-.9 3.1-1.8 3.4.3-3.7-1.4-6.6-4.1-8.3.3 3.1-.5 4.7-1.8 6.4C6.1 12.5 5 14 5 16c0 3.4 2.8 6 7 6Z"/>']);
-    }
 
     // 8.1 & 11.3 · Menu khusus admin
     if ($user->isAdmin()) {

@@ -56,10 +56,8 @@ class DailyStreak
             ]);
             if ($added) {
                 $profile = Profile::firstOrCreate(['user_id' => $user->id]);
-                $last = $profile->streak_last_at?->toDateString();
-                $yesterday = CarbonImmutable::now(self::TIMEZONE)->subDay()->toDateString();
                 $profile->update([
-                    'streak_count' => $last === $date ? max(1, $profile->streak_count) : ($last === $yesterday ? $profile->streak_count + 1 : 1),
+                    'streak_count' => $this->streakBaru($profile, $date),
                     'streak_last_at' => $date,
                 ]);
             }
@@ -74,6 +72,42 @@ class DailyStreak
         $today = CarbonImmutable::now(self::TIMEZONE)->startOfDay();
         $days = DB::table('streak_days')->where('user_id', $user->id)
             ->where('activity_date', '<=', $today->toDateString())->orderBy('activity_date')->pluck('activity_date');
+        [$run, $best, $previous] = $this->hitungRentetan($days);
+        $profile = $user->profile()->first();
+        $profileLast = $profile?->streak_last_at?->toDateString();
+        [$run, $best] = $this->gabungkanProfil($profile, $previous?->toDateString(), $today, $run, $best);
+        $latest = $this->tanggalTerakhir($previous?->toDateString(), $profileLast);
+        $streak = $latest && $latest >= $today->subDay()->toDateString() && $latest <= $today->toDateString() ? $run : 0;
+        $goal = (int) $this->rules()->days_per_level;
+        $level = intdiv($days->count(), $goal) + 1;
+        $progress = $days->count() % $goal;
+        $metrics = $this->metrik($user, $best);
+        [$badges, $badgeCount] = $this->daftarBadge($user, $metrics, $streak);
+
+        return compact('today', 'days', 'streak', 'best', 'level', 'goal', 'progress', 'badges', 'badgeCount', 'metrics') + [
+            'last' => $latest ? CarbonImmutable::parse($latest, self::TIMEZONE) : null, 'doneToday' => $days->contains($today->toDateString()) || $profileLast === $today->toDateString(),
+            'broken' => $latest !== null && $streak === 0,
+            'points' => (int) ($user->profile?->total_points ?? 0),
+            'rules' => $this->rules(),
+        ];
+    }
+
+    /** Nilai streak_count profil setelah ada aktivitas pada tanggal $date. */
+    private function streakBaru(Profile $profile, string $date): int
+    {
+        $last = $profile->streak_last_at?->toDateString();
+        if ($last === $date) {
+            return max(1, $profile->streak_count);
+        }
+
+        $yesterday = CarbonImmutable::now(self::TIMEZONE)->subDay()->toDateString();
+
+        return $last === $yesterday ? $profile->streak_count + 1 : 1;
+    }
+
+    /** @return array{int, int, ?CarbonImmutable} rentetan terakhir, rentetan terpanjang, hari aktif terakhir */
+    private function hitungRentetan(iterable $days): array
+    {
         $run = $best = 0;
         $previous = null;
         foreach ($days as $day) {
@@ -82,25 +116,42 @@ class DailyStreak
             $best = max($best, $run);
             $previous = $date;
         }
-        $profile = $user->profile()->first();
+
+        return [$run, $best, $previous];
+    }
+
+    /** Perhitungkan streak yang tersimpan di profil bila sejalan dengan riwayat hari aktif. */
+    private function gabungkanProfil(?Profile $profile, ?string $hariTerakhir, CarbonImmutable $today, int $run, int $best): array
+    {
         $profileLast = $profile?->streak_last_at?->toDateString();
-        if ($profileLast && (! $previous || $profileLast === $previous->toDateString())) {
-            $best = max($best, (int) $profile->streak_count);
-            if ($profileLast >= $today->subDay()->toDateString() && $profileLast <= $today->toDateString()) {
-                $run = max($run, (int) $profile->streak_count);
-            }
+        if (! $profileLast || ($hariTerakhir && $profileLast !== $hariTerakhir)) {
+            return [$run, $best];
         }
-        $latest = $previous?->toDateString();
-        if ($profileLast && (! $latest || $profileLast > $latest)) {
-            $latest = $profileLast;
+
+        $best = max($best, (int) $profile->streak_count);
+        if ($profileLast >= $today->subDay()->toDateString() && $profileLast <= $today->toDateString()) {
+            $run = max($run, (int) $profile->streak_count);
         }
-        $streak = $latest && $latest >= $today->subDay()->toDateString() && $latest <= $today->toDateString() ? $run : 0;
-        $goal = (int) $this->rules()->days_per_level;
-        $level = intdiv($days->count(), $goal) + 1;
-        $progress = $days->count() % $goal;
+
+        return [$run, $best];
+    }
+
+    /** Tanggal aktivitas paling baru dari riwayat hari aktif atau profil. */
+    private function tanggalTerakhir(?string $hariTerakhir, ?string $profileLast): ?string
+    {
+        if ($profileLast && (! $hariTerakhir || $profileLast > $hariTerakhir)) {
+            return $profileLast;
+        }
+
+        return $hariTerakhir;
+    }
+
+    private function metrik(User $user, int $best): array
+    {
         $events = DB::table('streak_events')->where('user_id', $user->id)
             ->selectRaw('kind, COUNT(*) as total')->groupBy('kind')->pluck('total', 'kind');
-        $metrics = [
+
+        return [
             'streak' => $best,
             // Setoran yang selesai sebelum 10.3 tidak tercatat sebagai aktivitas, jadi hitung dari order setor juga.
             'deposit_completed' => max(
@@ -111,7 +162,11 @@ class DailyStreak
             'order_completed' => (int) ($events['order_completed'] ?? 0),
             'listing_published' => (int) ($events['listing_published'] ?? 0),
         ];
+    }
 
+    /** 10.3 · Daftar badge untuk ditampilkan beserta jumlah yang sudah didapat. */
+    private function daftarBadge(User $user, array $metrics, int $streak): array
+    {
         // Badge yang sudah didapat tetap tampil walau streak putus, kriteria berubah, atau badge dinonaktifkan.
         $owned = DB::table('user_badges')->where('user_id', $user->id)->pluck('badge_id')->flip();
         $badges = [];
@@ -122,17 +177,20 @@ class DailyStreak
                 continue;
             }
             $badgeCount += (int) $earned;
-            // Progres badge streak yang belum didapat memakai streak berjalan.
-            $count = $earned ? $badge->target : ($badge->metric === 'streak' ? $streak : $metrics[$badge->metric]);
-            $badges[] = [$badge->name, $badge->image, $badge->target, $count, $badge->description];
+            $badges[] = [$badge->name, $badge->image, $badge->target, $this->progresBadge($badge, $earned, $metrics, $streak), $badge->description];
         }
 
-        return compact('today', 'days', 'streak', 'best', 'level', 'goal', 'progress', 'badges', 'badgeCount', 'metrics') + [
-            'last' => $latest ? CarbonImmutable::parse($latest, self::TIMEZONE) : null, 'doneToday' => $days->contains($today->toDateString()) || $profileLast === $today->toDateString(),
-            'broken' => $latest !== null && $streak === 0,
-            'points' => (int) ($user->profile?->total_points ?? 0),
-            'rules' => $this->rules(),
-        ];
+        return [$badges, $badgeCount];
+    }
+
+    /** Progres badge streak yang belum didapat memakai streak berjalan. */
+    private function progresBadge(Badge $badge, bool $earned, array $metrics, int $streak): int
+    {
+        if ($earned) {
+            return $badge->target;
+        }
+
+        return $badge->metric === 'streak' ? $streak : $metrics[$badge->metric];
     }
 
     /** 10.3 · Simpan badge aktif yang kriterianya sudah terpenuhi. Aman dipanggil berulang. */

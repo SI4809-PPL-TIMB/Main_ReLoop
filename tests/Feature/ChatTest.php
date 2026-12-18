@@ -231,5 +231,17 @@ class ChatTest extends TestCase
         $this->assertDatabaseCount('streak_events', $eventsBefore);
         $this->assertDatabaseCount('streak_days', $daysBefore);
     }
-}
 
+    public function test_kartu_barang_di_chat_menampilkan_foto_barang(): void
+    {
+        $foto = $this->barang->photos()->create(['path' => 'listings/meja.jpg', 'sort_order' => 0]);
+        $conversation = Conversation::create([
+            'listing_id' => $this->barang->id,
+            'buyer_id'   => $this->pembeli->id,
+            'seller_id'  => $this->penjual->id,
+        ]);
+
+        Livewire::actingAs($this->pembeli)->test(ChatRoom::class, ['conversation' => $conversation])
+            ->assertSeeHtml('src="'.$foto->url.'"');
+    }
+}

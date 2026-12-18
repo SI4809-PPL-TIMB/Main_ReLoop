@@ -151,6 +151,32 @@ class MitraPengepulTest extends TestCase
         $this->get('/admin/mitra?q=tidak-ada-yang-cocok')->assertOk()->assertSee('Mitra tidak ditemukan');
     }
 
+    public function test_daftar_admin_menaruh_yang_menunggu_verifikasi_di_atas(): void
+    {
+        // Dibuat lebih baru daripada mitra yang menunggu, jadi tanpa aturan status ia akan tampil duluan.
+        $this->travel(1)->hours();
+        [, $terverifikasi] = $this->mitraBaru('Lapak Kenari', MitraPengepul::TERVERIFIKASI);
+
+        $urutan = $this->actingAs($this->admin)->get('/admin/mitra')->assertOk()
+            ->viewData('mitra')->pluck('id')->all();
+
+        $this->assertSame([$this->mitra->id, $terverifikasi->id], $urutan);
+    }
+
+    public function test_daftar_admin_dibagi_20_per_halaman_dan_filter_ikut_terbawa(): void
+    {
+        foreach (range(1, 20) as $i) {
+            $this->mitraBaru("Lapak Uji {$i}");
+        }
+
+        $halaman1 = $this->actingAs($this->admin)->get('/admin/mitra?status=menunggu')->assertOk()->viewData('mitra');
+        $this->assertCount(20, $halaman1);
+        $this->assertSame(21, $halaman1->total());
+        $this->assertStringContainsString('status=menunggu', $halaman1->nextPageUrl());
+
+        $this->assertCount(1, $this->get('/admin/mitra?status=menunggu&page=2')->assertOk()->viewData('mitra'));
+    }
+
     public function test_admin_menambah_mitra_beserta_akun_pengepul(): void
     {
         $res = $this->actingAs($this->admin)->post('/admin/mitra', $this->dataMitra());
@@ -347,6 +373,39 @@ class MitraPengepulTest extends TestCase
     }
 
     // --- Seeder --------------------------------------------------------------------
+
+    public function test_daftar_area_hanya_kota_lapak_dan_yang_sudah_dipilih(): void
+    {
+        $kota = $this->mitra->kelurahan->kecamatan->kabupaten_id;
+        [$pertama, $kedua] = WilayahKecamatan::where('kabupaten_id', '!=', $kota)->limit(2)->pluck('id')->all();
+        $this->mitra->area()->sync([$pertama]);
+
+        $daftar = $this->actingAs($this->pengepul)->get('/mitra/pengaturan')->assertOk()
+            ->viewData('kecamatan')->flatten()->pluck('id');
+
+        $this->assertEqualsCanonicalizing(
+            WilayahKecamatan::where('kabupaten_id', $kota)->pluck('id')->push($pertama)->all(),
+            $daftar->all(),
+        );
+        $this->assertNotContains($kedua, $daftar);
+    }
+
+    public function test_form_admin_hanya_memuat_kelurahan_dari_kecamatan_terpilih(): void
+    {
+        $lapak = $this->mitra->kelurahan;
+        $ids = fn ($respons) => $respons->assertOk()->viewData('wilayah')['kelurahan']['opsi']->pluck('id')->all();
+
+        // tambah: belum ada pilihan, jadi belum ada kelurahan yang dimuat
+        $this->assertSame([], $ids($this->actingAs($this->admin)->get('/admin/mitra/tambah')));
+
+        // ubah: hanya kelurahan sekecamatan dengan lapak, dan lapaknya sudah terpilih
+        $ubah = $this->get(route('admin.mitra.edit', $this->mitra));
+        $this->assertEqualsCanonicalizing(
+            WilayahKelurahan::where('kecamatan_id', $lapak->kecamatan_id)->pluck('id')->all(),
+            $ids($ubah),
+        );
+        $this->assertSame($lapak->id, $ubah->viewData('wilayah')['kelurahan']['pilih']);
+    }
 
     public function test_seeder_menyediakan_akun_demo_admin_dan_pengepul(): void
     {

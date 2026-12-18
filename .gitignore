@@ -25,3 +25,9 @@ Thumbs.db
 node_modules
 /reloop-ecommerce-flow*
 reloop-ecommerce-flow*
+/.env.dusk.*
+!/.env.dusk.example
+/database/dusk.sqlite*
+/tests/Browser/screenshots/*
+/tests/Browser/console/*
+/tests/Browser/source/*

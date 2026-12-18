@@ -5,7 +5,7 @@
         $listing = $order->listing;
         $penjual = $order->seller;
         $foto = $listing?->primaryPhoto;
-        $fotoUrl = $foto ? asset('storage/' . $foto->file_path) : null;
+        $fotoUrl = $foto?->url;
         $tanggalSelesai = $order->buyer_confirmed_at ? $order->buyer_confirmed_at->locale('id')->translatedFormat('j M') : now()->locale('id')->translatedFormat('j M');
     @endphp
 

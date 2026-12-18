@@ -38,7 +38,7 @@
             <a href="{{ route('barang.detail', $listing) }}" class="flex items-center gap-3 rounded-xl border border-slate-200 p-2">
                 <div class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100">
                     @if ($photo)
-                        <img src="{{ asset('storage/' . $photo->file_path) }}" alt="{{ $listing->title }}" class="size-full object-cover">
+                        <img src="{{ $photo->url }}" alt="{{ $listing->title }}" class="size-full object-cover">
                     @else
                         <img src="{{ asset('assets/illust/categories/'.(file_exists(public_path('assets/illust/categories/'.$listing->category?->slug.'.png')) ? $listing->category->slug : 'perabot').'.png') }}" alt="" class="size-10 object-contain">
                     @endif

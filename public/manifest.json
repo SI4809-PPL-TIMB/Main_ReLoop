@@ -1,0 +1,32 @@
+{
+    "id": "/",
+    "name": "ReLoop - Jual Beli & Daur Ulang",
+    "short_name": "ReLoop",
+    "description": "Platform jual beli barang bekas di sekitarmu dan setor sampah daur ulang ke pengepul terdekat.",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "theme_color": "#9be600",
+    "background_color": "#ffffff",
+    "icons": [
+        {
+            "src": "/images/icons/icon-192x192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/images/icons/icon-512x512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/images/icons/icon-512x512-maskable.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

@@ -1,0 +1,259 @@
+{
+  "executedAt": "2026-12-15T11:41:16.458Z",
+  "environment": "Node.js HTTP client; Windows; production; tanpa browser",
+  "checks": [
+    {
+      "id": "PUBLIC",
+      "path": "/",
+      "status": 200,
+      "location": null,
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 200",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "b75e23cd0f31de4a98d853b77df03a5af784b86f193f82c21cb22311e066a03d"
+    },
+    {
+      "id": "PUBLIC",
+      "path": "/masuk",
+      "status": 200,
+      "location": null,
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 200",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "8045d92427e910de1f70a7cee2030cbd4d775fd3b912cb1e59a932c011b1bb3d"
+    },
+    {
+      "id": "PUBLIC",
+      "path": "/daftar",
+      "status": 200,
+      "location": null,
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 200",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "8fc825b43c36938828518266db9d5d7ba342b74cac0f81a3c5af6fa7f2ebfd71"
+    },
+    {
+      "id": "PUBLIC",
+      "path": "/syarat-ketentuan",
+      "status": 200,
+      "location": null,
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 200",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "b150907f7e0170169f9bcbe00eb463d21fc59fb4e6c2b98565482a7a775c3ce6"
+    },
+    {
+      "id": "PUBLIC",
+      "path": "/kebijakan-privasi",
+      "status": 200,
+      "location": null,
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 200",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "54cf69fbb1bce9c223bfbc5a367c883fb4782228e49db5b3549b33005ec76eb1"
+    },
+    {
+      "id": "GUEST",
+      "path": "/cari",
+      "status": 302,
+      "location": "https://si4809-reloop.laravel.cloud/masuk",
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 302 menuju /masuk",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "dc020fcb4048e6e5b66e7f863c31606dd6adbdf8bc76540b7568b9728d8abfef"
+    },
+    {
+      "id": "GUEST",
+      "path": "/pengepul",
+      "status": 302,
+      "location": "https://si4809-reloop.laravel.cloud/masuk",
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 302 menuju /masuk",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "dc020fcb4048e6e5b66e7f863c31606dd6adbdf8bc76540b7568b9728d8abfef"
+    },
+    {
+      "id": "GUEST",
+      "path": "/admin/mitra",
+      "status": 302,
+      "location": "https://si4809-reloop.laravel.cloud/masuk",
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 302 menuju /masuk",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "dc020fcb4048e6e5b66e7f863c31606dd6adbdf8bc76540b7568b9728d8abfef"
+    },
+    {
+      "id": "GUEST",
+      "path": "/admin/moderasi",
+      "status": 302,
+      "location": "https://si4809-reloop.laravel.cloud/masuk",
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 302 menuju /masuk",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "dc020fcb4048e6e5b66e7f863c31606dd6adbdf8bc76540b7568b9728d8abfef"
+    },
+    {
+      "id": "GUEST",
+      "path": "/mitra/order-setor",
+      "status": 302,
+      "location": "https://si4809-reloop.laravel.cloud/masuk",
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 302 menuju /masuk",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "dc020fcb4048e6e5b66e7f863c31606dd6adbdf8bc76540b7568b9728d8abfef"
+    },
+    {
+      "id": "GUEST",
+      "path": "/profil",
+      "status": 302,
+      "location": "https://si4809-reloop.laravel.cloud/masuk",
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 302 menuju /masuk",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "dc020fcb4048e6e5b66e7f863c31606dd6adbdf8bc76540b7568b9728d8abfef"
+    },
+    {
+      "id": "PWA",
+      "path": "/manifest.json",
+      "status": 200,
+      "location": null,
+      "contentType": "application/json; charset=utf-8",
+      "expected": "HTTP 200 dan manifest berisi nama, start_url, standalone",
+      "result": "PASS",
+      "detail": "name=ReLoop - Jual Beli & Daur Ulang; display=standalone; start_url=/",
+      "sha256": "9c62663573371c3af814c7765bc1a52aff10345243ff408907ba64b83c39f3d3"
+    },
+    {
+      "id": "PWA",
+      "path": "/sw.js",
+      "status": 200,
+      "location": null,
+      "contentType": "text/javascript; charset=utf-8",
+      "expected": "HTTP 200 dan jenis konten sesuai",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "ddf9131331b88b9d2d63c329db555f25d65139b69c8c1e32c1cd93da5e8e1b9e"
+    },
+    {
+      "id": "PWA",
+      "path": "/offline.html",
+      "status": 200,
+      "location": null,
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 200 dan jenis konten sesuai",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "312fdf8ad666edb0893dfce0d0f3383c2ebe2f79142c737697bd80a9e11899de"
+    },
+    {
+      "id": "PWA",
+      "path": "/js/pwa.js",
+      "status": 200,
+      "location": null,
+      "contentType": "text/javascript; charset=utf-8",
+      "expected": "HTTP 200 dan jenis konten sesuai",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "7caaeb7780e115c2a0ed4f620640eadfc4082ad9818a3b54a711847d2c3dcd12"
+    },
+    {
+      "id": "PWA",
+      "path": "/images/icons/icon-192x192.png",
+      "status": 200,
+      "location": null,
+      "contentType": "image/png",
+      "expected": "HTTP 200 dan jenis konten sesuai",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "eb949fa264de135339cf937a44c0e55b451ca395cf44c375efd26df4b40b8438"
+    },
+    {
+      "id": "PWA",
+      "path": "/images/icons/icon-512x512.png",
+      "status": 200,
+      "location": null,
+      "contentType": "image/png",
+      "expected": "HTTP 200 dan jenis konten sesuai",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "68aebb7ac4d4c6a3cdc004aeebd9fdb7f1007083733b62acb604b46761d1a544"
+    },
+    {
+      "id": "PEMBELI",
+      "path": "/beranda",
+      "status": 500,
+      "location": null,
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 200",
+      "result": "FAIL",
+      "detail": "Respons server gagal; indikasi tabel hilang=false; indikasi halaman debug=true",
+      "sha256": "b0f9ce727105e7711eb302d944cebbc4857f76a0aa9e63db134768a4780bbb08"
+    },
+    {
+      "id": "PEMBELI",
+      "path": "/cari?q=Kursi",
+      "status": 200,
+      "location": null,
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 200",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "c51d4167d7a55c3b45466bb4396e862d2fa5f097e97213f005da58cd98c88736"
+    },
+    {
+      "id": "PEMBELI",
+      "path": "/pengepul",
+      "status": 500,
+      "location": null,
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 200",
+      "result": "FAIL",
+      "detail": "Respons server gagal; indikasi tabel hilang=true; indikasi halaman debug=true",
+      "sha256": "e28fc9f19adcc7e7a4e393dc39ef1883daaa06871c604d2860f14032ebdc5603"
+    },
+    {
+      "id": "PEMBELI",
+      "path": "/admin/mitra",
+      "status": 403,
+      "location": null,
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 403",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "801e54c0840776088013a73bc7f376762dd1ae1fdd78fbc0558dd5e853da2a56"
+    },
+    {
+      "id": "PEMBELI",
+      "path": "/admin/moderasi",
+      "status": 403,
+      "location": null,
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 403",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "92b154f3b7537c40c59a2c6f671f61819a11fbe244bb395c0497e262cced655d"
+    },
+    {
+      "id": "PEMBELI",
+      "path": "/mitra/order-setor",
+      "status": 403,
+      "location": null,
+      "contentType": "text/html; charset=utf-8",
+      "expected": "HTTP 403",
+      "result": "PASS",
+      "detail": "",
+      "sha256": "aadb29526afa0571fef0e10f0591d86d484550d772ad2d30cd70928a383d93e5"
+    }
+  ]
+}

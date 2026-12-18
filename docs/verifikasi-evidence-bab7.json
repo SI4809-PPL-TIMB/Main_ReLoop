@@ -1,0 +1,176 @@
+{
+  "verified_at": "2026-12-15T13:56:54.368Z",
+  "original_rows": 27,
+  "additional_rows": 9,
+  "manual_rows_left_blank": 8,
+  "images": [
+    {
+      "path": "bukti-12.1/T33-01-negatif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "4666404949e066e1da67588cf1f6ca93c1261355ec8edb53b7cc1ac4bbfedad1"
+    },
+    {
+      "path": "bukti-12.1/T33-02-positif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "ad39382ae04fa671257490cdbe863c89ee224184527206d215cce4c5de7a6a99"
+    },
+    {
+      "path": "bukti-12.1/T33-02-negatif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "99c42baaefa7e994cdf74a272687432edc88c0f1142f6256e1bc08a3134c6dd4"
+    },
+    {
+      "path": "bukti-12.1/T33-03-positif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "90fdda749249f486712c5e6bdf0458c5ee5a6881266ce640cee832c211adcbae"
+    },
+    {
+      "path": "bukti-12.1/T33-03-negatif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "c10877ee0e14eb9eeff20690d11020a720bc331b16b8bc04abfc5e0a5d2c4e13"
+    },
+    {
+      "path": "bukti-12.1/T34-01-positif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "88d1c4477040f5dab5d236a15a64098a59b8e65927fe1d99426bf13eeed863bf"
+    },
+    {
+      "path": "bukti-12.1/T34-02-positif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "39817e48aff96285ed1a375af5c198c06738c425c7b77f5c44762a4948f1393e"
+    },
+    {
+      "path": "bukti-12.1/T34-02-negatif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "cc1e3e99f1cd88d171595d8acc0419c423a705c5e816812767b7ae065f51d31f"
+    },
+    {
+      "path": "bukti-12.1/T34-03-positif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "c503a438201b83015ffca1c86a2abe359a574f021dd0227c2db3d562f9a3b021"
+    },
+    {
+      "path": "bukti-12.1/T34-04-positif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "11be99bdc6026243a235f966e56db3554185e33b26dabcaa3e3ef7973c442555"
+    },
+    {
+      "path": "bukti-12.1/T34-05-negatif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "7d1d302336bc1f9607423e7b75fb511617b535bc8f5228b3e5535464a0c75826"
+    },
+    {
+      "path": "bukti-12.1/T34-04-negatif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "8a11be0426b0a9f7377068a93587ff93f851bb52cb596abccfc8414b3065f19d"
+    },
+    {
+      "path": "bukti-12.1/T34-06-negatif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "d1ff0d35483bf783269951176078f3649342a60f8d704c43dadc0ce97f0bc0af"
+    },
+    {
+      "path": "bukti-12.1/T34-07-negatif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "7aac1b6032333fdbbf5b4c9b248720693c277499f95b12bced0f41c43a30c4be"
+    },
+    {
+      "path": "bukti-12.1/T35-01-positif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "88d1c4477040f5dab5d236a15a64098a59b8e65927fe1d99426bf13eeed863bf"
+    },
+    {
+      "path": "bukti-12.1/T35-02-positif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "3181acfdacd6ed268e01aeca01f14b0a0aba9899de774e6dcb73cec7ba1f5a83"
+    },
+    {
+      "path": "bukti-12.1/T35-03-negatif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "b25e089b3a43b914724754d6e2b4cde96d3c57581f8c2c9a0714a799affe7d2b"
+    },
+    {
+      "path": "bukti-12.1/T35-04-positif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "0ef6cddcbf70215b6baf628b79e3df1f2ec5e5a913ffa9a5f1be9599fe650ede"
+    },
+    {
+      "path": "bukti-12.1/T35-04-negatif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "fc844ba3b1e5d940e22e5897e80d7c792d7a744623f1fd19411406bdbb4d1d1e"
+    },
+    {
+      "path": "bukti-12.1/T36-01-positif.png",
+      "width": 574,
+      "height": 2244,
+      "sha256": "9dd3b436ef55b057d00775f43613abd11b648d7fc5308798539dc72b92c455e7"
+    },
+    {
+      "path": "bukti-12.1/T36-01-negatif.png",
+      "width": 574,
+      "height": 2244,
+      "sha256": "995cc502f786a6e341eae4d0f01b2eace29962caf3a217355fedf231f3742883"
+    },
+    {
+      "path": "bukti-12.1/T36-01-tambahan-7hari.png",
+      "width": 574,
+      "height": 2244,
+      "sha256": "b68af8eabc4d5034638e6bee3dfb2be48e05f8d6ccaddabb71ba5f8896443f19"
+    },
+    {
+      "path": "bukti-12.1/T36-01-tambahan-duplikat.png",
+      "width": 574,
+      "height": 2244,
+      "sha256": "6cfa84e5767e5f35b67be6ba28aee95b7bd07a66fcfd0f65ace5cf517bda07dc"
+    },
+    {
+      "path": "bukti-12.1/T36-02-tambahan-tetap.png",
+      "width": 574,
+      "height": 2244,
+      "sha256": "7a7d752fa98db5e8aa60949ab575328b5381ebf55d4382fc6261c38bf4c5d27f"
+    },
+    {
+      "path": "bukti-12.1/T37-02-positif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "6825bca1ab97b684594319279c0d7f3b32077d7b2de75d4682a07c2e6160a339"
+    },
+    {
+      "path": "bukti-12.1/T37-03-negatif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "1ab6555223f5e9c850ce335b6dfbe7d69168a7239a79ba16b9c74c51af89ea2c"
+    },
+    {
+      "path": "bukti-12.1/T37-04-positif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "ec7551dfb38b1da7df62512490ccb2f79afb5fe3adbeb49fc2a2599653875064"
+    },
+    {
+      "path": "bukti-12.1/T37-02-negatif.png",
+      "width": 574,
+      "height": 844,
+      "sha256": "254586ea724bbc94375e70cf288807ea5daf836dbc5f29eda900758cd4204319"
+    }
+  ]
+}

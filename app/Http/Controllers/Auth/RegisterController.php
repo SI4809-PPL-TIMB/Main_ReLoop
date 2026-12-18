@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RegisterRequest;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -65,85 +66,20 @@ class RegisterController extends Controller
         return view('auth.verifikasi');
     }
 
-    public function storeVerification(Request $request): RedirectResponse
+    public function storeVerification(Request $request): RedirectResponse|JsonResponse
     {
         $userId = session('pending_user_id');
         $throttleKey = 'otp-verify:' . ($userId ?: 'guest') . '|' . $request->ip();
 
-        // 1. Cek batas throttle percobaan memasukkan kode OTP (5 percobaan)
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            $seconds = RateLimiter::availableIn($throttleKey);
-            $message = "Terlalu banyak percobaan kode verifikasi. Coba lagi dalam {$seconds} detik.";
+        // 1-7. Jalankan pemeriksaan berurutan; berhenti di pemeriksaan pertama yang gagal
+        $gagal = $this->tolakJikaTerkunci($request, $throttleKey)
+            ?? $this->tolakJikaSesiHilang($userId, $throttleKey)
+            ?? $this->tolakJikaKedaluwarsa($throttleKey)
+            ?? $this->tolakJikaFormatSalah($this->ambilKodeInput($request), $throttleKey)
+            ?? $this->tolakJikaKodeBeda($this->ambilKodeInput($request), $throttleKey);
 
-            if ($request->expectsJson()) {
-                return response()->json(['message' => $message], 429, ['Retry-After' => (string) $seconds]);
-            }
-
-            return back()->withErrors([
-                'otp' => $message,
-            ]);
-        }
-
-        // 2. Ambil OTP dari form, baik 5 kolom maupun 1 input
-        $otpInput = $request->input('otp');
-
-        if (is_array($otpInput)) {
-            $userOtp = implode('', $otpInput);
-        } elseif (is_string($otpInput)) {
-            $userOtp = $otpInput;
-        } else {
-            $userOtp = '';
-        }
-
-        // 3. Ambil data verifikasi dari session
-        $sessionOtp = session('otp_code');
-        $expiresAt = session('otp_expires_at');
-
-        // 4. Pastikan session verifikasi masih tersedia
-        if (
-            $sessionOtp === null ||
-            !$userId ||
-            !$expiresAt
-        ) {
-            RateLimiter::hit($throttleKey, 60);
-
-            return redirect()->route('verifikasi')
-                ->withErrors([
-                    'otp' => 'Sesi verifikasi berakhir. Silakan daftar kembali.',
-                ]);
-        }
-
-        // 5. Periksa masa berlaku OTP
-        if (now()->timestamp > $expiresAt) {
-            RateLimiter::hit($throttleKey, 60);
-
-            // Batalkan kode lama tapi pertahankan pending_user_id agar bisa kirim ulang kode tanpa terkunci
-            session()->forget([
-                'otp_code',
-                'otp_expires_at',
-            ]);
-
-            return back()->withErrors([
-                'otp' => 'Kode OTP sudah kedaluwarsa. Silakan kirim ulang kode atau daftar kembali.',
-            ]);
-        }
-
-        // 6. Pastikan OTP terdiri dari 5 digit
-        if (!preg_match('/^[0-9]{5}$/', $userOtp)) {
-            RateLimiter::hit($throttleKey, 60);
-
-            return back()->withErrors([
-                'otp' => 'Masukkan kode verifikasi 5 digit yang valid.',
-            ]);
-        }
-
-        // 7. Cocokkan OTP
-        if (!hash_equals((string) $sessionOtp, $userOtp)) {
-            RateLimiter::hit($throttleKey, 60);
-
-            return back()->withErrors([
-                'otp' => 'Kode verifikasi salah. Silakan coba lagi.',
-            ]);
+        if ($gagal !== null) {
+            return $gagal;
         }
 
         // 8. Cari pengguna yang sedang diverifikasi
@@ -151,12 +87,7 @@ class RegisterController extends Controller
 
         if (!$user) {
             RateLimiter::hit($throttleKey, 60);
-
-            session()->forget([
-                'otp_code',
-                'pending_user_id',
-                'otp_expires_at',
-            ]);
+            $this->bersihkanSesiOtp();
 
             return redirect()->route('daftar')
                 ->withErrors([
@@ -181,14 +112,113 @@ class RegisterController extends Controller
         $request->session()->regenerate();
 
         // 11. Bersihkan data OTP
+        $this->bersihkanSesiOtp();
+
+        // 12. Langkah 2 dari 2: atur lokasi
+        return redirect()->route('lokasi');
+    }
+
+    /** 1. Cek batas throttle percobaan memasukkan kode OTP (5 percobaan). */
+    private function tolakJikaTerkunci(Request $request, string $throttleKey): RedirectResponse|JsonResponse|null
+    {
+        if (!RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            return null;
+        }
+
+        $seconds = RateLimiter::availableIn($throttleKey);
+        $message = "Terlalu banyak percobaan kode verifikasi. Coba lagi dalam {$seconds} detik.";
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message], 429, ['Retry-After' => (string) $seconds]);
+        }
+
+        return back()->withErrors([
+            'otp' => $message,
+        ]);
+    }
+
+    /** 4. Pastikan session verifikasi masih tersedia. */
+    private function tolakJikaSesiHilang(mixed $userId, string $throttleKey): ?RedirectResponse
+    {
+        if (session('otp_code') !== null && $userId && session('otp_expires_at')) {
+            return null;
+        }
+
+        RateLimiter::hit($throttleKey, 60);
+
+        return redirect()->route('verifikasi')
+            ->withErrors([
+                'otp' => 'Sesi verifikasi berakhir. Silakan daftar kembali.',
+            ]);
+    }
+
+    /** 5. Periksa masa berlaku OTP. */
+    private function tolakJikaKedaluwarsa(string $throttleKey): ?RedirectResponse
+    {
+        if (now()->timestamp <= session('otp_expires_at')) {
+            return null;
+        }
+
+        RateLimiter::hit($throttleKey, 60);
+
+        // Batalkan kode lama tapi pertahankan pending_user_id agar bisa kirim ulang kode tanpa terkunci
+        session()->forget([
+            'otp_code',
+            'otp_expires_at',
+        ]);
+
+        return back()->withErrors([
+            'otp' => 'Kode OTP sudah kedaluwarsa. Silakan kirim ulang kode atau daftar kembali.',
+        ]);
+    }
+
+    /** 2. Ambil OTP dari form, baik 5 kolom maupun 1 input. */
+    private function ambilKodeInput(Request $request): string
+    {
+        $otpInput = $request->input('otp');
+
+        if (is_array($otpInput)) {
+            return implode('', $otpInput);
+        }
+
+        return is_string($otpInput) ? $otpInput : '';
+    }
+
+    /** 6. Pastikan OTP terdiri dari 5 digit. */
+    private function tolakJikaFormatSalah(string $userOtp, string $throttleKey): ?RedirectResponse
+    {
+        if (preg_match('/^\d{5}$/', $userOtp)) {
+            return null;
+        }
+
+        RateLimiter::hit($throttleKey, 60);
+
+        return back()->withErrors([
+            'otp' => 'Masukkan kode verifikasi 5 digit yang valid.',
+        ]);
+    }
+
+    /** 7. Cocokkan OTP. */
+    private function tolakJikaKodeBeda(string $userOtp, string $throttleKey): ?RedirectResponse
+    {
+        if (hash_equals((string) session('otp_code'), $userOtp)) {
+            return null;
+        }
+
+        RateLimiter::hit($throttleKey, 60);
+
+        return back()->withErrors([
+            'otp' => 'Kode verifikasi salah. Silakan coba lagi.',
+        ]);
+    }
+
+    private function bersihkanSesiOtp(): void
+    {
         session()->forget([
             'otp_code',
             'pending_user_id',
             'otp_expires_at',
         ]);
-
-        // 12. Langkah 2 dari 2: atur lokasi
-        return redirect()->route('lokasi');
     }
 
     public function resendVerification(): RedirectResponse
