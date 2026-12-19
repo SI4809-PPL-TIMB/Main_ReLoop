@@ -206,6 +206,28 @@
             </section>
         @endif
 
+        <!-- Detail Lokasi -->
+        <section class="space-y-1.5 rounded-2xl border border-slate-200 p-4 text-sm">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400">
+                {{ $order->metode === 'jemput' ? 'Lokasi Penjemputan' : 'Lokasi Lapak Pengepul' }}
+            </h3>
+            @if ($order->metode === 'jemput')
+                <p class="font-medium text-ink">{{ $order->alamat_jemput ?: 'Sesuai profil pemesan' }}</p>
+                @if ($order->patokan)
+                    <p class="text-xs text-slate-500"><b class="text-slate-700">Patokan:</b> {{ $order->patokan }}</p>
+                @endif
+            @else
+                <p class="font-medium text-ink">{{ $mitra->alamat }}</p>
+                <p class="text-xs text-slate-500">{{ $mitra->kelurahan?->breadcrumb() }}</p>
+            @endif
+
+            @if ($order->catatan)
+                <div class="mt-2 border-t border-slate-100 pt-2 text-xs">
+                    <span class="font-semibold text-slate-600">Catatan:</span> {{ $order->catatan }}
+                </div>
+            @endif
+        </section>
+
         <!-- Rincian Sampah & Nilai Transaksi -->
         <section class="space-y-3 rounded-2xl border border-slate-200 p-4 text-sm">
             <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
@@ -252,28 +274,6 @@
             <p class="rounded-xl bg-[#f7f8f4] p-2.5 text-xs text-slate-600">
                 * Nilai final mengikuti hasil timbangan asli saat serah terima. Bebas komisi platform.
             </p>
-        </section>
-
-        <!-- Detail Lokasi -->
-        <section class="space-y-1.5 rounded-2xl border border-slate-200 p-4 text-sm">
-            <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400">
-                {{ $order->metode === 'jemput' ? 'Lokasi Penjemputan' : 'Lokasi Lapak Pengepul' }}
-            </h3>
-            @if ($order->metode === 'jemput')
-                <p class="font-medium text-ink">{{ $order->alamat_jemput ?: 'Sesuai profil pemesan' }}</p>
-                @if ($order->patokan)
-                    <p class="text-xs text-slate-500"><b class="text-slate-700">Patokan:</b> {{ $order->patokan }}</p>
-                @endif
-            @else
-                <p class="font-medium text-ink">{{ $mitra->alamat }}</p>
-                <p class="text-xs text-slate-500">{{ $mitra->kelurahan?->breadcrumb() }}</p>
-            @endif
-
-            @if ($order->catatan)
-                <div class="mt-2 border-t border-slate-100 pt-2 text-xs">
-                    <span class="font-semibold text-slate-600">Catatan:</span> {{ $order->catatan }}
-                </div>
-            @endif
         </section>
 
         @if ($order->isSelesai() && $isCustomer)
