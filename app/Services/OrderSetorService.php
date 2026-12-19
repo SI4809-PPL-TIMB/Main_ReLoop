@@ -76,7 +76,9 @@ class OrderSetorService
         });
 
         if ($hasil[0]) {
-            app(NotificationService::class)->orderSetorSelesai($hasil[1]);
+            $notifier = app(NotificationService::class);
+            $notifier->orderSetorSelesai($hasil[1]);
+            $notifier->setoranDikonfirmasiPenyetor($hasil[1]);
         }
 
         return $hasil;

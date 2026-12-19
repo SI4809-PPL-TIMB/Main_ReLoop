@@ -548,6 +548,29 @@ class NotificationService
         );
     }
 
+    /**
+     * 9.3 · Kirim notifikasi ke mitra pengepul saat penyetor mengonfirmasi uang setoran sudah diterima.
+     */
+    public function setoranDikonfirmasiPenyetor(OrderSetor $order): void
+    {
+        $order->loadMissing(['mitra.user', 'user']);
+
+        $penyetor = $order->user?->name ?? 'Penyetor';
+        $total = $this->rupiah($order->total_aktual ?? $order->total_estimasi);
+
+        $this->send(
+            recipient: $order->mitra?->user,
+            category: AppNotification::CATEGORY_ORDER_SETOR,
+            event: 'setoran_dikonfirmasi',
+            title: 'Pembayaran dikonfirmasi penyetor',
+            body: "{$penyetor} mengonfirmasi sudah menerima {$total} untuk order setor #{$order->order_number}. Order selesai.",
+            url: route('mitra.order-setor.show', $order->order_number, false),
+            targetType: 'order_setor',
+            targetId: $order->order_number,
+            meta: ['status' => $order->status, 'total_aktual' => $order->total_aktual],
+        );
+    }
+
     // =========================================================================
     // 9.3 & 9.4 · Hook siap pakai untuk pembayaran setoran & rating setoran
     // =========================================================================
