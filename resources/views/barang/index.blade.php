@@ -74,5 +74,9 @@
                 </li>
             @endforelse
         </ul>
+
+        @if ($barang->hasPages())
+            <div class="px-4 pt-4">{{ $barang->links() }}</div>
+        @endif
     </main>
 </x-app-layout>

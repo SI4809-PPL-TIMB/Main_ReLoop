@@ -18,13 +18,14 @@ class BarangController extends Controller
 
     public function index(Request $request): View
     {
-        $semua = Listing::milik($request->user())->with('primaryPhoto', 'kelurahan')->latest()->get();
         $tab = array_key_exists($request->query('tab'), self::TAB) ? $request->query('tab') : 'aktif';
+        $perStatus = Listing::milik($request->user())->toBase()->selectRaw('status, count(*) as jumlah')->groupBy('status')->pluck('jumlah', 'status');
 
         return view('barang.index', [
             'tab' => $tab,
-            'jumlah' => collect(self::TAB)->map(fn ($status) => $semua->whereIn('status', $status)->count()),
-            'barang' => $semua->whereIn('status', self::TAB[$tab]),
+            'jumlah' => collect(self::TAB)->map(fn ($status) => $perStatus->only($status)->sum()),
+            'barang' => Listing::milik($request->user())->whereIn('status', self::TAB[$tab])
+                ->with('primaryPhoto', 'kelurahan')->latest()->paginate(12)->withQueryString(),
         ]);
     }
 
