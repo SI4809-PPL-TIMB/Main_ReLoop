@@ -1,11 +1,11 @@
-<x-app-layout title="Reloop · Kelola badge" nav="user">
+<x-app-layout title="Reloop · Kelola badge">
     <x-top-bar title="Badge" :back="route('account')">
         <x-slot name="actions">
             <a href="{{ route('admin.badge.create') }}" class="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white">Tambah</a>
         </x-slot>
     </x-top-bar>
 
-    <main class="space-y-3 px-4 pb-8 pt-4">
+    <main class="space-y-3 px-4 pb-28 pt-4">
         @if (session('sukses'))
             <p role="status" class="rounded-2xl border border-brand-200 bg-brand-50 p-4 text-sm font-medium text-brand-800">{{ session('sukses') }}</p>
         @endif
@@ -25,4 +25,5 @@
             <p class="rounded-2xl border border-dashed border-slate-300 px-6 py-10 text-center text-sm text-slate-500">Belum ada badge.</p>
         @endforelse
     </main>
+    <x-admin-nav active="badge" />
 </x-app-layout>

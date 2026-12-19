@@ -1,7 +1,7 @@
-<x-app-layout title="Reloop · Aturan streak" nav="user">
+<x-app-layout title="Reloop · Aturan streak">
     <x-top-bar title="Aturan streak" :back="route('account')" />
 
-    <main class="space-y-5 px-4 pb-8 pt-5">
+    <main class="space-y-5 px-4 pb-28 pt-5">
         @if (session('sukses'))
             <p role="status" class="rounded-2xl border border-brand-200 bg-brand-50 p-4 text-sm font-medium text-brand-800">{{ session('sukses') }}</p>
         @endif
@@ -48,4 +48,5 @@
             <button type="submit" class="w-full rounded-full bg-ink py-3.5 text-sm font-semibold text-white">Simpan aturan</button>
         </form>
     </main>
+    <x-admin-nav active="streak" />
 </x-app-layout>
