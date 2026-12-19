@@ -205,6 +205,24 @@ class BarangTest extends TestCase
             ->assertSee('Aktif (1)', false)->assertSee('Terjual (1)', false);
         $this->get('/barang-saya?tab=terjual')->assertSee('Milikku terjual');
     }
+
+    public function test_barang_saya_dipecah_per_halaman_dan_tab_tetap_terbawa(): void
+    {
+        foreach (range(1, 13) as $i) {
+            $this->travel(1)->minutes(); // urutan terbaru dulu harus pasti
+            $this->barang(['title' => "Barang Terjual {$i}", 'status' => 'terjual']);
+        }
+        $this->barang(['title' => 'Barang Aktif']);
+
+        $halaman1 = $this->actingAs($this->user)->get('/barang-saya?tab=terjual')->assertOk()
+            ->assertSee('Terjual (13)', false)->assertSee('Aktif (1)', false)
+            ->assertSee('Barang Terjual 13')->assertDontSee('Barang Terjual 1<', false)
+            ->assertSee('tab=terjual&amp;page=2', false);
+        $this->assertSame(12, substr_count($halaman1->getContent(), 'Barang Terjual '));
+
+        $this->get('/barang-saya?tab=terjual&page=2')->assertOk()
+            ->assertSee('Barang Terjual 1<', false)->assertDontSee('Barang Terjual 13');
+    }
     public function test_streak_counts_publication_once_and_ignores_drafts_and_edits(): void
     {
         $this->actingAs($this->user)->post('/jual', $this->payload(['action' => 'draft', 'photos' => []]))->assertRedirect();
