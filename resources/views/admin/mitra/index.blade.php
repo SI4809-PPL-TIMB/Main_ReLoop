@@ -16,7 +16,7 @@
         </x-top-bar>
     </x-slot>
 
-    <main class="space-y-4 px-4 pb-10 pt-4">
+    <main class="space-y-4 px-4 pb-28 pt-4">
         @if (session('sukses'))
             <div role="alert" class="rounded-2xl border border-brand-200 bg-brand-50 p-4 text-sm font-medium text-brand-800">{{ session('sukses') }}</div>
         @endif
@@ -61,4 +61,5 @@
 
         {{ $mitra->links() }}
     </main>
+    <x-admin-nav active="mitra" />
 @endcomponent

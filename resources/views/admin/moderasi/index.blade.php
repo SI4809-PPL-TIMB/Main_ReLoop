@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="title">Reloop Admin · Moderasi & Sengketa</x-slot>
 
-    <div class="relative mx-auto min-h-screen max-w-[420px] bg-white pb-10 shadow-sm">
+    <div class="relative mx-auto min-h-screen max-w-[420px] bg-white pb-28 shadow-sm">
         <header class="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-4">
             <div class="flex items-center gap-3">
                 <a href="{{ route('admin.mitra.index') }}" aria-label="Kembali" class="grid size-10 place-items-center rounded-full border border-slate-200 hover:bg-slate-50 transition">
@@ -157,5 +157,6 @@
                 </div>
             @endif
         </main>
+        <x-admin-nav active="moderasi" />
     </div>
 </x-app-layout>
