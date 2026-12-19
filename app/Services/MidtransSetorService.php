@@ -6,6 +6,7 @@ use App\Models\OrderSetor;
 use App\Models\Payment;
 use App\Models\SetorPayment;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -24,7 +25,14 @@ class MidtransSetorService
      */
     public function createSnapToken(OrderSetor $order): array
     {
-        $order->loadMissing(['user', 'mitra.user', 'category', 'pembayaran']);
+        // Klik ganda: request kedua menunggu lalu memakai token dari request pertama, bukan membuat transaksi Midtrans baru.
+        return Cache::lock('setor-snap:'.$order->id, 30)->block(15, fn () => $this->buatAtauPakaiToken($order));
+    }
+
+    private function buatAtauPakaiToken(OrderSetor $order): array
+    {
+        $order->loadMissing(['user', 'mitra.user', 'category']);
+        $order->load('pembayaran'); // baca ulang setelah lock, bisa saja baru dibuat request lain
         $bayar = $order->pembayaran;
 
         if ($bayar && $bayar->status === Payment::STATUS_MENUNGGU && $bayar->snap_token && $bayar->amount === $order->total_aktual) {
