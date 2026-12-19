@@ -12,8 +12,12 @@ use App\Models\User;
 use App\Models\WilayahKecamatan;
 use Database\Seeders\CategorySeeder;
 use Database\Seeders\WilayahSeeder;
+use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Mockery;
 use Tests\TestCase;
 
 /**
@@ -176,6 +180,43 @@ class PembayaranSetorTest extends TestCase
         $this->actingAs($this->pengepul)
             ->postJson(route('mitra.order-setor.timbang', $order->order_number), ['berat_aktual' => 9])
             ->assertStatus(422);
+    }
+
+    public function test_klik_bayar_dua_kali_hanya_membuat_satu_transaksi_midtrans(): void
+    {
+        $this->fakeSnap();
+        $order = $this->orderDitimbang(OrderSetor::METODE_BAYAR_TRANSFER);
+
+        $this->actingAs($this->pengepul)->postJson(route('mitra.order-setor.bayar', $order->order_number))->assertOk();
+        $midtransOrderId = $order->fresh()->pembayaran->midtrans_order_id;
+
+        $this->actingAs($this->pengepul)
+            ->postJson(route('mitra.order-setor.bayar', $order->order_number))
+            ->assertOk()
+            ->assertJsonPath('token', 'snap-token-123');
+
+        Http::assertSentCount(1);
+        $this->assertSame($midtransOrderId, $order->fresh()->pembayaran->midtrans_order_id);
+        $this->assertSame(1, SetorPayment::where('order_setor_id', $order->id)->count());
+        // Lock dilepas setelah selesai, jadi percobaan berikutnya tidak tertahan.
+        $this->assertTrue(Cache::lock('setor-snap:'.$order->id)->get());
+    }
+
+    public function test_bayar_saat_request_lain_masih_proses_dapat_pesan_tunggu(): void
+    {
+        $this->fakeSnap();
+        $order = $this->orderDitimbang(OrderSetor::METODE_BAYAR_TRANSFER);
+
+        $lock = Mockery::mock(Lock::class);
+        $lock->shouldReceive('block')->andThrow(new LockTimeoutException);
+        Cache::partialMock()->shouldReceive('lock')->with('setor-snap:'.$order->id, 30)->andReturn($lock);
+
+        $this->actingAs($this->pengepul)
+            ->postJson(route('mitra.order-setor.bayar', $order->order_number))
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Pembayaran sedang diproses. Tunggu sebentar lalu coba lagi.');
+
+        Http::assertNothingSent();
     }
 
     public function test_pembayaran_midtrans_gagal_bisa_diulang_dengan_order_id_baru(): void
