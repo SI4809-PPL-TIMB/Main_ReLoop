@@ -11,6 +11,7 @@ use App\Services\MidtransService;
 use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -267,6 +268,12 @@ class MitraOrderSetorController extends Controller
 
         try {
             $snap = $midtrans->createSetorSnapToken($hasil['order']);
+        } catch (LockTimeoutException) {
+            $pesan = 'Pembayaran sedang diproses. Tunggu sebentar lalu coba lagi.';
+
+            return $request->wantsJson()
+                ? response()->json(['message' => $pesan], 409)
+                : back()->with('error', $pesan);
         } catch (\RuntimeException $e) {
             return $request->wantsJson()
                 ? response()->json(['message' => $e->getMessage()], 502)
