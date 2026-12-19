@@ -49,7 +49,7 @@
         </header>
     </x-slot>
 
-    <main class="space-y-4 px-4 pb-12 pt-4">
+    <main class="space-y-4 px-4 pb-28 pt-4">
         @if ($errors->any())
             <div role="alert" class="rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-700">
                 {{ $errors->first() }}
@@ -57,8 +57,8 @@
         @endif
 
         {{-- Filter Rentang Tanggal --}}
-        <section aria-label="Filter rentang tanggal" class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
-            <div class="flex items-center justify-between gap-2">
+        <section aria-label="Filter rentang tanggal" class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="border-b border-slate-200 p-3.5 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 text-xs font-semibold text-ink">
                     <svg class="size-4 text-loop-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" />
@@ -67,8 +67,9 @@
                 </div>
                 <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">{{ $filter['label'] }}</span>
             </div>
+            <div class="p-3.5">
 
-            <nav aria-label="Preset rentang tanggal" class="no-scrollbar -mx-3.5 mt-2.5 flex gap-1.5 overflow-x-auto px-3.5">
+            <nav aria-label="Preset rentang tanggal" class="no-scrollbar -mx-3.5 flex gap-1.5 overflow-x-auto px-3.5">
                 @foreach ($presets as $kode => $label)
                     @php
                         $aktif = $filter['rentang'] === $kode;
@@ -92,17 +93,18 @@
                     <input type="date" name="sampai" value="{{ old('sampai', $filter['sampai']) }}"
                            class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-medium text-ink outline-none focus:border-ink focus:bg-white">
                 </label>
-                <div class="col-span-2 flex gap-2 pt-1">
-                    <button type="submit" data-loading-text="Memuat…" class="flex-1 rounded-full bg-ink py-2 text-xs font-semibold text-white hover:bg-slate-800">
+                <div class="col-span-2 grid gap-2 pt-1">
+                    <button type="submit" data-loading-text="Memuat…" class="w-full rounded-full bg-ink py-2 text-xs font-semibold text-white hover:bg-slate-800">
                         Terapkan filter
                     </button>
                     @if ($filter['is_filtered'])
-                        <a href="{{ route('admin.dashboard') }}" class="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                        <a href="{{ route('admin.dashboard') }}" class="rounded-full border border-slate-200 px-4 py-2 text-center text-xs font-semibold text-slate-600 hover:bg-slate-50">
                             Reset
                         </a>
                     @endif
                 </div>
             </form>
+            </div>
         </section>
 
         {{-- Hero Ringkasan Finansial Platform --}}
@@ -110,15 +112,12 @@
                  class="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-loop-soft via-white to-white p-4 shadow-card">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0 flex-1">
-                    <img src="{{ asset('assets/reloop-wordmark-dark.svg') }}" alt="Reloop" class="h-3.5 w-fit">
-                    <p class="mt-3 text-xs font-medium text-slate-500">Nilai transaksi berhasil (GMV)</p>
+                    <p class="text-xs font-medium text-slate-500">Nilai transaksi berhasil (GMV)</p>
                     <p class="mt-0.5 text-[26px] font-extrabold leading-tight tracking-tight text-ink">{{ $rp($pesanan['nilai_transaksi']) }}</p>
                     <p class="mt-1 text-xs text-slate-500">
                         {{ $pesanan['total_dibayar'] }} pesanan dibayar · {{ $rp($pesanan['nilai_transaksi_selesai']) }} selesai
                     </p>
                 </div>
-                <img src="{{ asset('assets/illust/coin-stack-poin.png') }}" alt="" width="72" height="72"
-                     class="size-[72px] shrink-0 object-contain drop-shadow-sm">
             </div>
 
             <div class="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-200/70 pt-3.5">
@@ -176,14 +175,15 @@
         @endif
 
         {{-- Statistik Pesanan Barang Bekas per Status --}}
-        <section aria-label="Statistik pesanan per status" class="rounded-2xl border border-slate-200 bg-white p-4">
-            <div class="flex items-center justify-between gap-3">
+        <section aria-label="Statistik pesanan per status" class="rounded-2xl border border-slate-200 bg-white">
+            <div class="border-b border-slate-200 p-4 flex items-center justify-between gap-3">
                 <div class="min-w-0 flex-1">
                     <h2 class="text-base font-bold text-ink">Pesanan Barang Bekas</h2>
                     <p class="text-xs text-slate-500">Distribusi {{ $pesanan['total'] }} pesanan berdasarkan status</p>
                 </div>
                 <img src="{{ asset('assets/illust/promo-jual.png') }}" alt="" width="44" height="44" class="size-11 shrink-0 object-contain">
             </div>
+            <div class="px-4 pb-4">
 
             <div class="mt-3 flex h-2.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
                 @foreach ($pesanan['per_status'] as $item)
@@ -211,17 +211,19 @@
                     </li>
                 @endforeach
             </ul>
+            </div>
         </section>
 
         {{-- Statistik Setoran Daur Ulang per Status --}}
-        <section aria-label="Statistik setoran per status" class="rounded-2xl border border-slate-200 bg-white p-4">
-            <div class="flex items-center justify-between gap-3">
+        <section aria-label="Statistik setoran per status" class="rounded-2xl border border-slate-200 bg-white">
+            <div class="border-b border-slate-200 p-4 flex items-center justify-between gap-3">
                 <div class="min-w-0 flex-1">
                     <h2 class="text-base font-bold text-ink">Setoran Daur Ulang</h2>
                     <p class="text-xs text-slate-500">Distribusi {{ $setoran['total'] }} setoran ke mitra pengepul</p>
                 </div>
                 <img src="{{ asset('assets/illust/promo-daur.png') }}" alt="" width="44" height="44" class="size-11 shrink-0 object-contain">
             </div>
+            <div class="px-4 pb-4">
 
             <div class="mt-3 flex h-2.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
                 @foreach ($setoran['per_status'] as $item)
@@ -255,11 +257,12 @@
                     </li>
                 @endforeach
             </ul>
+            </div>
         </section>
 
         {{-- Statistik Pengguna & Mitra --}}
-        <section aria-label="Statistik pengguna platform" class="rounded-2xl border border-slate-200 bg-white p-4">
-            <div class="flex items-center justify-between gap-3">
+        <section aria-label="Statistik pengguna platform" class="rounded-2xl border border-slate-200 bg-white">
+            <div class="border-b border-slate-200 p-4 flex items-center justify-between gap-3">
                 <div class="min-w-0 flex-1">
                     <h2 class="text-base font-bold text-ink">Pengguna &amp; Mitra</h2>
                     <p class="text-xs text-slate-500">
@@ -272,6 +275,7 @@
                 </div>
                 <img src="{{ asset('assets/illust/auth/account-ready.png') }}" alt="" width="44" height="44" class="size-11 shrink-0 object-contain">
             </div>
+            <div class="px-4 pb-4">
 
             <div class="mt-3.5 grid grid-cols-3 gap-2 text-center">
                 <div class="rounded-xl bg-slate-50 p-3">
@@ -295,38 +299,17 @@
                 </span>
                 <a href="{{ route('admin.mitra.index') }}" class="font-semibold text-ink underline underline-offset-2">Kelola</a>
             </div>
-        </section>
-
-        {{-- Ekspor Laporan CSV --}}
-        <section aria-label="Ekspor laporan CSV" class="rounded-2xl border border-slate-200 bg-[#f7f8f5] p-4">
-            <div class="flex items-start justify-between gap-3">
-                <div>
-                    <h2 class="text-sm font-bold text-ink">Ekspor Laporan CSV</h2>
-                    <p class="mt-0.5 text-xs text-slate-500">Unduh data sesuai filter <strong class="text-ink">{{ $filter['label'] }}</strong> dalam format CSV.</p>
-                </div>
-                <span class="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200">.CSV</span>
-            </div>
-            <div class="mt-3 grid grid-cols-3 gap-2">
-                <a href="{{ $exportUrl('lengkap') }}" download
-                   class="rounded-full bg-ink py-2.5 text-center text-xs font-semibold text-white hover:bg-slate-800">
-                    Lengkap
-                </a>
-                <a href="{{ $exportUrl('pesanan') }}" download
-                   class="rounded-full border border-slate-200 bg-white py-2.5 text-center text-xs font-semibold text-ink hover:bg-slate-50">
-                    Pesanan
-                </a>
-                <a href="{{ $exportUrl('setoran') }}" download
-                   class="rounded-full border border-slate-200 bg-white py-2.5 text-center text-xs font-semibold text-ink hover:bg-slate-50">
-                    Setoran
-                </a>
             </div>
         </section>
 
         {{-- Aktivitas Terbaru dalam Periode --}}
         @if ($terbaru['pesanan']->isNotEmpty() || $terbaru['setoran']->isNotEmpty())
-            <section aria-label="Aktivitas terbaru" class="rounded-2xl border border-slate-200 bg-white p-4">
-                <h2 class="text-base font-bold text-ink">Aktivitas Terbaru</h2>
-                <p class="text-xs text-slate-500">Transaksi &amp; setoran terakhir pada periode aktif</p>
+            <section aria-label="Aktivitas terbaru" class="rounded-2xl border border-slate-200 bg-white">
+                <div class="border-b border-slate-200 p-4">
+                    <h2 class="text-base font-bold text-ink">Aktivitas Terbaru</h2>
+                    <p class="text-xs text-slate-500">Transaksi &amp; setoran terakhir pada periode aktif</p>
+                </div>
+                <div class="px-4 pb-4">
 
                 @if ($terbaru['pesanan']->isNotEmpty())
                     <p class="mt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Pesanan</p>
@@ -363,41 +346,10 @@
                         @endforeach
                     </ul>
                 @endif
+                </div>
             </section>
         @endif
-
-        {{-- Navigasi Cepat Admin --}}
-        <section aria-label="Panel admin lainnya">
-            <h2 class="px-1 pb-2 text-xs font-medium text-slate-500">Panel Admin Lainnya</h2>
-            <div class="grid grid-cols-2 gap-2">
-                <a href="{{ route('admin.mitra.index') }}" class="flex items-center gap-2.5 rounded-2xl border border-slate-200 p-3 text-xs font-semibold text-ink hover:bg-slate-50">
-                    <span class="grid size-8 shrink-0 place-items-center rounded-full bg-loop-soft text-loop-dark">
-                        <x-category-icon name="recycle" class="size-4" />
-                    </span>
-                    <span class="truncate">Mitra Pengepul</span>
-                </a>
-                <a href="{{ route('admin.moderasi.index') }}" class="flex items-center gap-2.5 rounded-2xl border border-slate-200 p-3 text-xs font-semibold text-ink hover:bg-slate-50">
-                    <span class="grid size-8 shrink-0 place-items-center rounded-full bg-red-50 text-red-600">
-                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-                    </span>
-                    <span class="truncate">Moderasi</span>
-                </a>
-                @if (Route::has('admin.badge.index'))
-                    <a href="{{ route('admin.badge.index') }}" class="flex items-center gap-2.5 rounded-2xl border border-slate-200 p-3 text-xs font-semibold text-ink hover:bg-slate-50">
-                        <span class="grid size-8 shrink-0 place-items-center rounded-full bg-amber-50 text-amber-700">
-                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="m9 14-2 7 5-3 5 3-2-7"/></svg>
-                        </span>
-                        <span class="truncate">Kelola Badge</span>
-                    </a>
-                @endif
-                <a href="{{ route('admin.streak.edit') }}" class="flex items-center gap-2.5 rounded-2xl border border-slate-200 p-3 text-xs font-semibold text-ink hover:bg-slate-50">
-                    <span class="grid size-8 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700">
-                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                    </span>
-                    <span class="truncate">Aturan Streak</span>
-                </a>
-            </div>
-        </section>
     </main>
+    <x-admin-nav active="dashboard" />
 @endcomponent
 
