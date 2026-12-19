@@ -122,6 +122,11 @@ class PembayaranSetorTest extends TestCase
         $order->refresh();
         $this->assertSame(OrderSetor::STATUS_SELESAI, $order->status);
         $this->assertNotNull($order->completed_at);
+
+        // Mitra ikut diberi tahu bahwa penyetor sudah menerima uangnya
+        $notifMitra = $this->pengepul->notifications()->get()->where('data.event', 'setoran_dikonfirmasi');
+        $this->assertCount(1, $notifMitra);
+        $this->assertStringContainsString('Rp 18.200', $notifMitra->first()->data['body']);
     }
 
     public function test_konfirmasi_ditolak_sebelum_dibayar_dan_hanya_untuk_penyetor(): void
@@ -137,6 +142,7 @@ class PembayaranSetorTest extends TestCase
         $this->actingAs($this->pengepul)->post(route('setor.konfirmasi', $order->order_number))->assertForbidden();
         $this->actingAs(User::factory()->create())->post(route('setor.konfirmasi', $order->order_number))->assertForbidden();
         $this->assertSame(OrderSetor::STATUS_DITIMBANG, $order->fresh()->status);
+        $this->assertCount(0, $this->pengepul->notifications()->get()->where('data.event', 'setoran_dikonfirmasi'));
     }
 
     public function test_bayar_transfer_lewat_midtrans_sukses_dan_webhook_dobel_tidak_diproses_dua_kali(): void
