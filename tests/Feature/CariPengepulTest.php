@@ -46,6 +46,30 @@ class CariPengepulTest extends TestCase
             ->assertDontSee('Lapak Berkah Sukmajaya'); // terverifikasi tapi hanya melayani Sukmajaya
     }
 
+    public function test_hasil_dipecah_per_halaman_sepuluh_mitra(): void
+    {
+        // 2 mitra seeder + 10 salinan = 12 mitra melayani Beji
+        $asal = $this->mitra('CV Daur Jaya');
+        foreach (range(1, 10) as $i) {
+            $salinan = $asal->replicate()->fill(['nama_usaha' => "Lapak Salinan {$i}"]);
+            $salinan->user_id = User::factory()->create(['role' => User::PENGEPUL])->id;
+            $salinan->status = $asal->status;
+            $salinan->save();
+            $salinan->area()->sync($asal->area->modelKeys());
+        }
+
+        $halaman1 = $this->actingAs($this->pembeli)->get('/pengepul')->assertOk()
+            ->assertSee('12 pengepul')
+            ->assertSee('Bank Sampah Hijau Lestari') // terdekat tetap di halaman pertama
+            ->assertSee('page=2');
+        $this->assertSame(10, substr_count($halaman1->getContent(), 'href="'.url('/pengepul').'/'));
+
+        $halaman2 = $this->actingAs($this->pembeli)->get('/pengepul?page=2')->assertOk()
+            ->assertSee('12 pengepul')
+            ->assertDontSee('Bank Sampah Hijau Lestari');
+        $this->assertSame(2, substr_count($halaman2->getContent(), 'href="'.url('/pengepul').'/'));
+    }
+
     public function test_kartu_memuat_nama_daerah_jarak_harga_dan_rating(): void
     {
         $this->mitra('Bank Sampah Hijau Lestari')->user->profile()->updateOrCreate([], ['avg_rating' => 4.8]);
