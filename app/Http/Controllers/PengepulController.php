@@ -6,11 +6,14 @@ use App\Models\Category;
 use App\Models\MitraPengepul;
 use App\Models\WilayahKecamatan;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
 /** 8.3 · Cari pengepul per daerah dan jenis sampah (PPLTIMB-150). Hanya mitra terverifikasi yang tampil. */
 class PengepulController extends Controller
 {
+    private const PER_HALAMAN = 10;
+
     public function index(Request $request): View
     {
         $request->validate([
@@ -28,7 +31,7 @@ class PengepulController extends Controller
             ? WilayahKecamatan::with('kabupaten')->find($request->integer('kecamatan_id'))
             : $lokasi?->kecamatan;
 
-        $mitra = MitraPengepul::terverifikasi()
+        $semua = MitraPengepul::terverifikasi()
             ->melayani($kecamatan?->id)
             ->menerima($jenis?->id)
             ->with(['kelurahan.kecamatan', 'user.profile', 'harga.category'])
@@ -40,6 +43,13 @@ class PengepulController extends Controller
             // Terdekat dulu; dengan filter jenis, harga beli tertinggi dulu; lalu nama.
             ->sortBy([['jarak', 'asc'], ['harga_jenis', 'desc'], ['nama_usaha', 'asc']])
             ->values();
+
+        // shortcut: urutan jarak dihitung di PHP, jadi semua mitra dimuat lalu dipotong per halaman; pindah ke query SQL kalau mitra sudah ribuan.
+        $halaman = LengthAwarePaginator::resolveCurrentPage();
+        $mitra = new LengthAwarePaginator($semua->forPage($halaman, self::PER_HALAMAN)->values(), $semua->count(), self::PER_HALAMAN, $halaman, [
+            'path'  => $request->url(),
+            'query' => $request->query(),
+        ]);
 
         return view('pengepul.index', [
             'mitra'       => $mitra,

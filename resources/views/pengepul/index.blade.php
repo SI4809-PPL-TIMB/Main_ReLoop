@@ -44,7 +44,7 @@
 
         <div data-busy-hide class="space-y-3">
             @if ($mitra->isNotEmpty())
-                <p class="text-sm"><b>{{ $mitra->count() }} pengepul</b> <span class="text-slate-500">terverifikasi{{ $kecamatan ? ' melayani Kec. '.$kecamatan->nama : '' }}{{ $jenis ? ', menerima '.mb_strtolower($jenis->name) : '' }}</span></p>
+                <p class="text-sm"><b>{{ $mitra->total() }} pengepul</b> <span class="text-slate-500">terverifikasi{{ $kecamatan ? ' melayani Kec. '.$kecamatan->nama : '' }}{{ $jenis ? ', menerima '.mb_strtolower($jenis->name) : '' }}</span></p>
             @endif
 
             @forelse ($mitra as $m)
@@ -101,6 +101,10 @@
                     </div>
                 </div>
             @endforelse
+
+            @if ($mitra->hasPages())
+                <div class="pt-2">{{ $mitra->links() }}</div>
+            @endif
         </div>
     </main>
 
