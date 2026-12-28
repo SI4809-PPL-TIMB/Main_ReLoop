@@ -14,7 +14,7 @@ class ListingSeeder extends Seeder
     public function run(): void
     {
         $penjual = User::where('email', 'penjual@reloop.test')->first();
-        $kelurahan = WilayahKelurahan::where('nama', 'Beji')->first() ?? WilayahKelurahan::first();
+        $kelurahan = DemoWilayah::kelurahan([DemoWilayah::KOTA_DEPOK, 'Beji', 'Beji']) ?? WilayahKelurahan::value('id');
         if (! $penjual || ! $kelurahan) {
             return;
         }
@@ -41,7 +41,7 @@ class ListingSeeder extends Seeder
                 ['user_id' => $penjual->id, 'title' => $judul],
                 [
                     'category_id'    => $kategori[$slug],
-                    'kelurahan_id'   => $kelurahan->id,
+                    'kelurahan_id'   => $kelurahan,
                     'description'    => 'Barang contoh untuk pengembangan. '.$judul.' kondisi terawat.',
                     'price'          => $harga,
                     'condition'      => $kondisi,

@@ -7,7 +7,6 @@ use App\Models\Listing;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
-use App\Models\WilayahKelurahan;
 use Illuminate\Database\Seeder;
 
 /**
@@ -25,13 +24,13 @@ class OrderSeeder extends Seeder
         }
 
         $kategoriPerabot = Category::where('slug', 'perabot')->first() ?? Category::first();
-        $kelurahan = WilayahKelurahan::where('nama', 'Paledang')->first();
+        $kelurahan = DemoWilayah::kelurahan([DemoWilayah::KOTA_BOGOR, 'Bogor Tengah', 'Paledang']);
 
         // 1. Pesanan DIBAYAR (Dana Tertahan / Escrow - Siap Diserahkan Penjual)
         $listingDibayar = Listing::firstOrCreate(['user_id' => $seller->id, 'title' => 'Kursi Kayu Jati Ukir Jepara'], [
             'user_id'        => $seller->id,
             'category_id'    => $kategoriPerabot->id,
-            'kelurahan_id'   => $kelurahan?->id,
+            'kelurahan_id'   => $kelurahan,
             'title'          => 'Kursi Kayu Jati Ukir Jepara',
             'description'    => 'Kondisi mulus, kayu jati solid tua tanpa rayap.',
             'price'          => 320000,
@@ -69,7 +68,7 @@ class OrderSeeder extends Seeder
         $listingDiserahkan = Listing::firstOrCreate(['user_id' => $seller->id, 'title' => 'Meja Belajar Minimalis Kayu Pinus'], [
             'user_id'        => $seller->id,
             'category_id'    => $kategoriPerabot->id,
-            'kelurahan_id'   => $kelurahan?->id,
+            'kelurahan_id'   => $kelurahan,
             'title'          => 'Meja Belajar Minimalis Kayu Pinus',
             'description'    => 'Meja kokoh, ada 2 laci penyimpanan.',
             'price'          => 250000,

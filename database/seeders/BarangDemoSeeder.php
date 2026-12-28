@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\Category;
 use App\Models\Listing;
 use App\Models\User;
-use App\Models\WilayahKelurahan;
 use Illuminate\Database\Seeder;
 
 /**
@@ -20,10 +19,14 @@ class BarangDemoSeeder extends Seeder
     public function run(): void
     {
         $penjual = User::where('email', 'penjual@reloop.test')->first();
-        $kelurahan = WilayahKelurahan::whereIn('kode', [
-            '3271010001', '3276010001', '3276010003',
-            '3276010004', '3276010005', '3276010006',
-        ])->orderBy('kode')->pluck('id')->all();
+        $kelurahan = array_values(array_filter(array_map(DemoWilayah::kelurahan(...), [
+            [DemoWilayah::KOTA_BOGOR, 'Bogor Tengah', 'Paledang'],
+            [DemoWilayah::KOTA_DEPOK, 'Beji', 'Beji'],
+            [DemoWilayah::KOTA_DEPOK, 'Beji', 'Pondok Cina'],
+            [DemoWilayah::KOTA_DEPOK, 'Beji', 'Kukusan'],
+            [DemoWilayah::KOTA_DEPOK, 'Beji', 'Tanah Baru'],
+            [DemoWilayah::KOTA_DEPOK, 'Beji', 'Kemiri Muka'],
+        ])));
         $kategori = Category::where('type', Category::TYPE_BEKAS)->pluck('id', 'slug');
         if (! $penjual || ! $kelurahan || $kategori->isEmpty()) {
             $this->command?->warn('Lewati: akun penjual demo, kelurahan, atau kategori belum ada.');
