@@ -23,8 +23,9 @@ class JadiMitraTest extends TestCase
         $user = User::factory()->create(['name' => 'Sari Hijau', 'email' => 'sari@contoh.id']);
 
         $this->actingAs($user)->get('/jadi-mitra')->assertOk()
-            ->assertSee('Pendaftaran pengepul mitra dilakukan oleh admin ReLoop')
+            ->assertSee('Punya lapak atau bank sampah?')
             ->assertSee('Kirim email ke admin')
+            ->assertSee('https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=tim%40contoh.id', false)
             ->assertSee('mailto:tim@contoh.id?subject='.rawurlencode('Daftar jadi pengepul mitra ReLoop'), false)
             ->assertSee(rawurlencode('Email akun ReLoop: sari@contoh.id'), false);
     }
