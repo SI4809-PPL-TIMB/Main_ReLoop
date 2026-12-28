@@ -67,6 +67,20 @@ class FiturMarketplaceTest extends BlackboxTestCase
         });
     }
 
+    // 5.2 Detail barang Positif: buka detail dari hasil pencarian.
+    public function test_buka_detail_barang_dari_hasil_pencarian(): void
+    {
+        $this->scenario('detail-barang-positif', function (Browser $browser): void {
+            $detail = '/barang/'.$this->listing->id;
+            $browser->loginAs($this->buyer)->visitReady('/cari?q=UJI%20Kursi%20Kayu')
+                ->assertSee('UJI Kursi Kayu')->click('a[href$="'.$detail.'"]')
+                ->waitForLocation($detail)->ready()
+                ->assertSeeIn('h1', 'UJI Kursi Kayu')
+                ->assertSeeIn('section[aria-label="Penjual"]', 'UJI Penjual')
+                ->assertPresent('section[aria-label="Penjual"] a[href$="/penjual/'.$this->seller->id.'"]');
+        });
+    }
+
     // Tabel 34 baris 4 Chat dan tawar Positif.
     public function test_tawaran_diterima_menjadi_harga_checkout(): void
     {
