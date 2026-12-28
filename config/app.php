@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // 8.1 · Email admin untuk calon pengepul mitra (halaman Jadi pengepul mitra). Kosong = tombol email disembunyikan.
+    'kontak_admin_email' => env('KONTAK_ADMIN_EMAIL', 'workinreloop@gmail.com'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

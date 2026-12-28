@@ -12,7 +12,7 @@
             ['Riwayat setoran', $user->isPengepul() ? route('aktivitas', ['tab' => 'riwayat']) : route('aktivitas', ['tab' => 'riwayat', 'f' => 'setor']), '<path d="M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7"/><path d="M12 7v5l3 2"/>'],
             $user->isPengepul()
                 ? ['Pengaturan mitra', route('mitra.pengaturan'), '<path d="M3 9 5 4h14l2 5M3 9h18v11H3zM9 20v-6h6v6"/>']
-                : ['Jadi pengepul mitra', '#', '<path d="M3 9 5 4h14l2 5M3 9h18v11H3zM9 20v-6h6v6"/>'],
+                : ['Jadi pengepul mitra', route('jadi-mitra'), '<path d="M3 9 5 4h14l2 5M3 9h18v11H3zM9 20v-6h6v6"/>'],
         ],
         'Akun' => [
             ['Laporan saya', route('laporan.index'), '<path d="M5 21V4h11l-1.5 4L16 12H5"/>'],

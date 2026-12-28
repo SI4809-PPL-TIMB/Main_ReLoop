@@ -51,6 +51,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/setor/{orderNumber}/konfirmasi', [OrderSetorController::class, 'konfirmasi'])->name('setor.konfirmasi');
     Route::get('/profil', [ProfilController::class, 'show'])->name('account');
     Route::get('/profil/ubah', [ProfilController::class, 'edit'])->name('account.edit');
+    // 8.1 · Info pendaftaran pengepul mitra (akun mitra dibuat admin)
+    Route::view('/jadi-mitra', 'mitra.jadi-mitra')->name('jadi-mitra');
     Route::match(['post', 'put'], '/profil', [ProfilController::class, 'update'])->name('account.update');
     Route::post('/profil/avatar', [ProfilController::class, 'uploadAvatar'])->name('account.avatar.upload');
     Route::delete('/profil/avatar', [ProfilController::class, 'hapusAvatar'])->name('account.avatar.delete');
