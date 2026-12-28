@@ -18,6 +18,14 @@ class WilayahSeeder extends Seeder
 {
     public function run(): void
     {
+        // Sudah ada wilayah lengkap dari `wilayah:impor` (kode Kemendagri, mis. Beji = 327606):
+        // jangan tambah wilayah berkode BPS yang jadi dobel.
+        if (WilayahKecamatan::where('kode', '327606')->exists()) {
+            $this->command?->info('Lewati WilayahSeeder: wilayah sudah diimpor.');
+
+            return;
+        }
+
         // -------------------------
         // Provinsi Jawa Barat
         // -------------------------

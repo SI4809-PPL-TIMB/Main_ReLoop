@@ -6,7 +6,6 @@ use App\Models\Category;
 use App\Models\Listing;
 use App\Models\Profile;
 use App\Models\User;
-use App\Models\WilayahKelurahan;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -41,9 +40,9 @@ class DatabaseSeeder extends Seeder
 
     private function seedDemoAccounts(): void
     {
-        // Ambil kelurahan representatif untuk lokasi demo
-        $kelBeji       = WilayahKelurahan::where('nama', 'Beji')->first();
-        $kelBogorTengah = WilayahKelurahan::where('nama', 'Paledang')->first();
+        // Ambil kelurahan representatif untuk lokasi demo (nama "Beji" ada di banyak provinsi setelah wilayah:impor)
+        $kelBeji        = DemoWilayah::kelurahan([DemoWilayah::KOTA_DEPOK, 'Beji', 'Beji']);
+        $kelBogorTengah = DemoWilayah::kelurahan([DemoWilayah::KOTA_BOGOR, 'Bogor Tengah', 'Paledang']);
 
         // -----------------------------------------------
         // Akun Demo Pembeli
@@ -57,7 +56,7 @@ class DatabaseSeeder extends Seeder
         ]);
         Profile::firstOrCreate(['user_id' => $buyer->id], [
             'user_id'      => $buyer->id,
-            'kelurahan_id' => $kelBeji?->id,
+            'kelurahan_id' => $kelBeji,
             'bio'          => 'Akun demo untuk role pembeli di ReLoop.',
             'avg_rating'   => 0.00,
             'total_sold'   => 0,
@@ -78,7 +77,7 @@ class DatabaseSeeder extends Seeder
         ]);
         Profile::firstOrCreate(['user_id' => $seller->id], [
             'user_id'      => $seller->id,
-            'kelurahan_id' => $kelBogorTengah?->id,
+            'kelurahan_id' => $kelBogorTengah,
             'bio'          => 'Akun demo untuk role penjual di ReLoop.',
             'avg_rating'   => 4.80,
             'total_sold'   => 5,
@@ -108,7 +107,7 @@ class DatabaseSeeder extends Seeder
             $laptop = Listing::firstOrCreate(['user_id' => $seller->id, 'title' => 'Laptop Bekas ASUS VivoBook 14 — Mulus'], [
                 'user_id'       => $seller->id,
                 'category_id'   => $catElektronik->id,
-                'kelurahan_id'  => $kelBogorTengah?->id,
+                'kelurahan_id'  => $kelBogorTengah,
                 'title'         => 'Laptop Bekas ASUS VivoBook 14 — Mulus',
                 'description'   => 'Laptop bekas kondisi baik, masih bergaransi resmi 6 bulan. Sudah diupgrade RAM 16GB + SSD 512GB. Cocok untuk kuliah/kerja.',
                 'price'         => 3500000,
@@ -125,7 +124,7 @@ class DatabaseSeeder extends Seeder
             $books = Listing::firstOrCreate(['user_id' => $seller->id, 'title' => 'Paket Buku Pemrograman Laravel & Vue.js'], [
                 'user_id'       => $seller->id,
                 'category_id'   => $catBuku->id,
-                'kelurahan_id'  => $kelBogorTengah?->id,
+                'kelurahan_id'  => $kelBogorTengah,
                 'title'         => 'Paket Buku Pemrograman Laravel & Vue.js',
                 'description'   => 'Bundle 3 buku: Laravel Up & Running (edisi 3), Vue.js in Action, dan Full-Stack Vue with GraphQL. Kondisi baik, tidak ada coretan.',
                 'price'         => 150000,

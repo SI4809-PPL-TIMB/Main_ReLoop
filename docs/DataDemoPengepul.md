@@ -54,5 +54,8 @@ Harga dalam rupiah per kg. Kosong = jenis sampah tidak diterima.
 - Idempoten: akun dicari lewat email, mitra lewat akun. Dijalankan berulang tidak membuat data dobel.
 - Perubahan yang sudah dibuat saat demo (status verifikasi, harga, area, jam) **tidak ditimpa** saat seeder
   dijalankan ulang. Pengaturan hanya diisi kalau masih kosong.
-- Lokasi memakai kode wilayah BPS, bukan nama (ada dua kelurahan "Tanah Baru").
+- Lokasi dicari lewat kode kab/kota + nama kecamatan/kelurahan (`DemoWilayah`), bukan nama saja (ada dua
+  kelurahan "Tanah Baru"). Cara ini cocok dengan data `WilayahSeeder` maupun hasil `php artisan wilayah:impor`
+  (kode Kemendagri), jadi seeder demo aman dijalankan di database yang wilayahnya sudah diimpor.
+  `WilayahSeeder` otomatis dilewati kalau wilayah sudah diimpor, supaya tidak ada wilayah dobel.
 - Untuk mengembalikan semua data ke kondisi awal, pakai `php artisan demo:reset` (lihat README).
