@@ -424,7 +424,7 @@
         {{-- =================== MODAL DIALOGS =================== --}}
 
         {{-- Modal Batal Pesanan --}}
-        <dialog id="modal-batal" class="w-[min(92vw,360px)] rounded-3xl p-0 shadow-2xl backdrop:bg-black/50">
+        <dialog id="modal-batal" class="m-auto w-[min(92vw,360px)] rounded-3xl p-0 shadow-2xl backdrop:bg-black/50">
             <form method="POST" action="{{ route('order.batal', $order->order_number) }}" class="p-5 text-center">
                 @csrf
                 <div class="mx-auto grid size-12 place-items-center rounded-full bg-red-100 text-red-600">
@@ -452,7 +452,7 @@
         </dialog>
 
         {{-- Modal Serah Terima Barang (Penjual) --}}
-        <dialog id="modal-serah" class="w-[min(92vw,360px)] rounded-3xl p-0 shadow-2xl backdrop:bg-black/50">
+        <dialog id="modal-serah" class="m-auto w-[min(92vw,360px)] rounded-3xl p-0 shadow-2xl backdrop:bg-black/50">
             <form method="POST" action="{{ route('order.diserahkan', $order->order_number) }}" class="p-5 text-center">
                 @csrf
                 <div class="mx-auto grid size-12 place-items-center rounded-full bg-loop-soft text-loop-dark">
@@ -474,7 +474,7 @@
         </dialog>
 
         {{-- Modal Konfirmasi Penerimaan Barang (Pembeli) --}}
-        <dialog id="modal-konfirmasi" class="w-[min(92vw,360px)] rounded-3xl p-0 shadow-2xl backdrop:bg-black/50">
+        <dialog id="modal-konfirmasi" class="m-auto w-[min(92vw,360px)] rounded-3xl p-0 shadow-2xl backdrop:bg-black/50">
             <form method="POST" action="{{ route('order.terima', $order->order_number) }}" class="p-6 text-center">
                 @csrf
                 <div class="mx-auto grid size-14 place-items-center rounded-full bg-brand-50 text-brand-600">
@@ -496,7 +496,7 @@
         </dialog>
 
         {{-- Modal Rating / Ulasan Selesai --}}
-        <dialog id="modal-rating" class="w-[min(92vw,360px)] rounded-3xl p-0 shadow-2xl backdrop:bg-black/50">
+        <dialog id="modal-rating" class="m-auto w-[min(92vw,360px)] rounded-3xl p-0 shadow-2xl backdrop:bg-black/50">
             <div class="p-6 text-center">
                 <div class="mx-auto grid size-14 place-items-center rounded-full bg-amber-50 text-amber-500">
                     <svg class="size-7" viewBox="0 0 24 24" fill="currentColor"><path d="m12 17.27 4.15 2.51c.76.46 1.69-.22 1.49-1.08l-1.1-4.72 3.67-3.18c.67-.58.31-1.68-.57-1.75l-4.83-.41-1.89-4.46c-.34-.81-1.5-.81-1.84 0L9.19 8.63l-4.83.41c-.88.07-1.24 1.17-.57 1.75l3.67 3.18-1.1 4.72c-.2.86.73 1.54 1.49 1.08l4.15-2.5Z"/></svg>
