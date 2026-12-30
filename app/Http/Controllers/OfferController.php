@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Conversation;
 use App\Models\Offer;
-use App\Services\NotificationService;
+use App\Services\MarketplaceNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -64,7 +64,7 @@ class OfferController extends Controller
         ]);
 
         $conversation->touch();
-        app(NotificationService::class)->tawaranMasuk($offer);
+        app(MarketplaceNotificationService::class)->tawaranMasuk($offer);
 
         return redirect()->route('pesan.show', $conversation)
             ->with('success', 'Tawaran berhasil dikirim.');
@@ -103,7 +103,7 @@ class OfferController extends Controller
         ]);
 
         $offer->update(['status' => $validated['action']]);
-        app(NotificationService::class)->tawaranDirespons($offer);
+        app(MarketplaceNotificationService::class)->tawaranDirespons($offer);
 
         $pesan = $validated['action'] === Offer::DITERIMA
             ? 'Tawaran diterima! Pembeli sekarang dapat melanjutkan ke pembayaran.'

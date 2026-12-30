@@ -8,7 +8,7 @@ use App\Http\Requests\TolakOrderSetorRequest;
 use App\Models\MitraPengepul;
 use App\Models\OrderSetor;
 use App\Services\MidtransService;
-use App\Services\NotificationService;
+use App\Services\OrderSetorNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -122,7 +122,7 @@ class MitraOrderSetorController extends Controller
         });
 
         if ($hasil['ok']) {
-            app(NotificationService::class)->orderSetorDiterima($hasil['order']);
+            app(OrderSetorNotificationService::class)->orderSetorDiterima($hasil['order']);
         }
 
         return $this->respondAction($request, $hasil);
@@ -153,7 +153,7 @@ class MitraOrderSetorController extends Controller
         });
 
         if ($hasil['ok']) {
-            app(NotificationService::class)->orderSetorDitolak($hasil['order']);
+            app(OrderSetorNotificationService::class)->orderSetorDitolak($hasil['order']);
         }
 
         return $this->respondAction($request, $hasil);
@@ -189,7 +189,7 @@ class MitraOrderSetorController extends Controller
         });
 
         if ($hasil['ok']) {
-            app(NotificationService::class)->orderSetorJadwalDiatur($hasil['order']);
+            app(OrderSetorNotificationService::class)->orderSetorJadwalDiatur($hasil['order']);
         }
 
         return $this->respondAction($request, $hasil);
@@ -227,7 +227,7 @@ class MitraOrderSetorController extends Controller
         });
 
         if ($hasil['ok']) {
-            app(NotificationService::class)->orderSetorDitimbang($hasil['order']);
+            app(OrderSetorNotificationService::class)->orderSetorDitimbang($hasil['order']);
         }
 
         return $this->respondAction($request, $hasil);
@@ -260,7 +260,7 @@ class MitraOrderSetorController extends Controller
 
         if (! $hasil['ok'] || $hasil['tunai']) {
             if ($hasil['ok']) {
-                app(NotificationService::class)->pembayaranSetoranTercatat($hasil['order']);
+                app(OrderSetorNotificationService::class)->pembayaranSetoranTercatat($hasil['order']);
             }
 
             return $this->respondAction($request, $hasil);

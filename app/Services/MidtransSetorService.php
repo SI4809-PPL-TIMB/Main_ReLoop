@@ -135,7 +135,7 @@ class MidtransSetorService
         if ($orderSetorId) {
             $order = OrderSetor::find($orderSetorId);
             if ($order) {
-                app(NotificationService::class)->pembayaranSetoranTercatat($order);
+                app(OrderSetorNotificationService::class)->pembayaranSetoranTercatat($order);
             }
         }
 

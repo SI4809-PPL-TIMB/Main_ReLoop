@@ -6,7 +6,7 @@ use App\Models\Listing;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\MidtransService;
-use App\Services\NotificationService;
+use App\Services\MarketplaceNotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -278,7 +278,7 @@ class MidtransWebhookController extends Controller
             return;
         }
 
-        $notifier = app(NotificationService::class);
+        $notifier = app(MarketplaceNotificationService::class);
         if ($notify['type'] === 'paid') {
             $notifier->pembayaranBerhasil($notify['order']);
         } else {

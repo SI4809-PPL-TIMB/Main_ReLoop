@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Models\WilayahKecamatan;
 use App\Notifications\AppNotification;
 use App\Services\NotificationService;
+use App\Services\OrderSetorNotificationService;
 use Database\Seeders\CategorySeeder;
 use Database\Seeders\WilayahSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -432,7 +433,7 @@ class NotificationTest extends TestCase
             'status'          => OrderSetor::STATUS_SELESAI,
         ]);
 
-        $service = app(NotificationService::class);
+        $service = app(OrderSetorNotificationService::class);
         $service->pembayaranSetoranTercatat($orderSetor);
         $service->ratingSetoranDiterima($orderSetor, 5);
 

@@ -84,7 +84,7 @@ class OrderCheckoutService
         });
 
         $order->load(['listing.primaryPhoto', 'payment', 'seller.profile', 'buyer.profile']);
-        app(NotificationService::class)->pesananDibuat($order);
+        app(MarketplaceNotificationService::class)->pesananDibuat($order);
 
         return $order;
     }

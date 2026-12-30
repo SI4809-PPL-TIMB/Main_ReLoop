@@ -4,7 +4,7 @@ namespace App\Livewire;
 
 use App\Models\Conversation;
 use App\Models\Offer;
-use App\Services\NotificationService;
+use App\Services\MarketplaceNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -128,7 +128,7 @@ class ChatRoom extends Component
         });
 
         if ($createdOffer) {
-            app(NotificationService::class)->tawaranMasuk($createdOffer);
+            app(MarketplaceNotificationService::class)->tawaranMasuk($createdOffer);
         }
 
         $this->dispatch('message-sent');
@@ -140,7 +140,7 @@ class ChatRoom extends Component
         abort_if((int) $offer->offerer_id === (int) Auth::id(), 403);
         if ($offer->status === 'menunggu' && $offer->expires_at?->isFuture()) {
             $offer->update(['status' => $status]);
-            app(NotificationService::class)->tawaranDirespons($offer);
+            app(MarketplaceNotificationService::class)->tawaranDirespons($offer);
         }
     }
 
