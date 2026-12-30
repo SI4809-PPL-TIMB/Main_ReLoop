@@ -10,7 +10,7 @@ use App\Models\WilayahKabupaten;
 use App\Models\WilayahKecamatan;
 use App\Models\WilayahKelurahan;
 use App\Models\WilayahProvinsi;
-use App\Services\NotificationService;
+use App\Services\ModerationNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -102,7 +102,7 @@ class MitraController extends Controller
         ]);
 
         $mitra->verifikasi($data['status'], $request->user(), $data['catatan'] ?? null);
-        app(NotificationService::class)->hasilVerifikasiMitra($mitra);
+        app(ModerationNotificationService::class)->hasilVerifikasiMitra($mitra);
 
         return redirect()->route('admin.mitra.show', $mitra)->with('sukses', match ($data['status']) {
             MitraPengepul::TERVERIFIKASI => 'Mitra terverifikasi dan sekarang bisa dicari pengguna.',

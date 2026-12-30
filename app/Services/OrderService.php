@@ -66,7 +66,7 @@ class OrderService
 
         if ($berubah) {
             $order->refresh();
-            app(NotificationService::class)->pesananDiserahkan($order);
+            app(MarketplaceNotificationService::class)->pesananDiserahkan($order);
         }
 
         return $berubah;
@@ -100,7 +100,7 @@ class OrderService
 
         if ($berubah) {
             $order->refresh();
-            app(NotificationService::class)->pesananSelesai($order, false);
+            app(MarketplaceNotificationService::class)->pesananSelesai($order, false);
         }
 
         return $berubah;
@@ -138,7 +138,7 @@ class OrderService
 
         if ($berubah) {
             $order->refresh();
-            app(NotificationService::class)->pesananDibatalkan($order, $actor);
+            app(MarketplaceNotificationService::class)->pesananDibatalkan($order, $actor);
         }
 
         return $berubah;

@@ -82,7 +82,7 @@ class MidtransOrderSyncService
         });
 
         if ($notify) {
-            $notifier = app(NotificationService::class);
+            $notifier = app(MarketplaceNotificationService::class);
             $notify === 'paid'
                 ? $notifier->pembayaranBerhasil($result)
                 : $notifier->pembayaranGagalAtauKedaluwarsa($result, $notify);

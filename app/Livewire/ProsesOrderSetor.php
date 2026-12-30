@@ -4,7 +4,7 @@ namespace App\Livewire;
 
 use App\Models\OrderSetor;
 use App\Services\MidtransService;
-use App\Services\NotificationService;
+use App\Services\OrderSetorNotificationService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -263,7 +263,7 @@ class ProsesOrderSetor extends Component
             return;
         }
 
-        app(NotificationService::class)->orderSetorDiterima($this->order);
+        app(OrderSetorNotificationService::class)->orderSetorDiterima($this->order);
         $this->modal = ($this->order->isJemput() && $this->lanjutJadwal) ? 'jadwal' : null;
     }
 
@@ -292,7 +292,7 @@ class ProsesOrderSetor extends Component
             return;
         }
 
-        app(NotificationService::class)->orderSetorDitolak($this->order);
+        app(OrderSetorNotificationService::class)->orderSetorDitolak($this->order);
     }
 
     private function prosesTolakOrder(OrderSetor $order, string $alasan): array
@@ -320,7 +320,7 @@ class ProsesOrderSetor extends Component
             return;
         }
 
-        app(NotificationService::class)->orderSetorJadwalDiatur($this->order);
+        app(OrderSetorNotificationService::class)->orderSetorJadwalDiatur($this->order);
     }
 
     private function prosesSimpanJadwal(OrderSetor $order): array
@@ -355,7 +355,7 @@ class ProsesOrderSetor extends Component
             return;
         }
 
-        app(NotificationService::class)->orderSetorDitimbang($this->order);
+        app(OrderSetorNotificationService::class)->orderSetorDitimbang($this->order);
         $this->sedangEditTimbang = false;
     }
 
@@ -391,7 +391,7 @@ class ProsesOrderSetor extends Component
         }
 
         if ($hasil['tunai']) {
-            app(NotificationService::class)->pembayaranSetoranTercatat($this->order);
+            app(OrderSetorNotificationService::class)->pembayaranSetoranTercatat($this->order);
             return;
         }
 

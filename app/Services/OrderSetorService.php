@@ -35,7 +35,7 @@ class OrderSetorService
             'status'          => OrderSetor::STATUS_MENUNGGU,
         ]);
 
-        app(NotificationService::class)->orderSetorMasuk($order);
+        app(OrderSetorNotificationService::class)->orderSetorMasuk($order);
 
         return $order;
     }
@@ -53,7 +53,7 @@ class OrderSetorService
             'cancel_reason' => $alasan ?: 'Dibatalkan oleh customer.',
         ]);
 
-        app(NotificationService::class)->orderSetorDibatalkan($order);
+        app(OrderSetorNotificationService::class)->orderSetorDibatalkan($order);
 
         return true;
     }
@@ -76,7 +76,7 @@ class OrderSetorService
         });
 
         if ($hasil[0]) {
-            $notifier = app(NotificationService::class);
+            $notifier = app(OrderSetorNotificationService::class);
             $notifier->orderSetorSelesai($hasil[1]);
             $notifier->setoranDikonfirmasiPenyetor($hasil[1]);
         }
